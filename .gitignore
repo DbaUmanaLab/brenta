@@ -1,0 +1,37 @@
+# Dipendenze (si rigenerano con npm install)
+node_modules/
+
+# Build di Vite (si rigenera con npm run build)
+dist/
+
+# Cache di Vite
+.vite/
+.vite-cache/
+**/node_modules/.vite/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Log
+*.log
+npm-debug.log*
+
+# Variabili d'ambiente e chiavi (API Google, Mapillary...)
+.env
+.env.*
+!.env.example
+
+# Impostazioni locali di Claude Code
+.claude/settings.local.json
+
+# Editor e sistema operativo
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
