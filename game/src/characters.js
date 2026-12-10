@@ -1,5 +1,6 @@
 // Personaggi procedurali low-poly con animazione di camminata.
 import * as THREE from 'three';
+import MODEL from './models/character.json'; // personaggio low poly fornito dall'utente: esportato da Blender a pezzi rigidi (uno per giunto)
 
 const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...o });
 
@@ -17,9 +18,83 @@ export const LOOKS = {
   bertrando: { skin: '#e9e0c8', top: '#d8d0b4', legs: '#d8d0b4', shoes: '#cfc6aa', hair: '#e9e0c8', height: 1.75, robe: '#d8d0b4', hood: true, ghost: true },
 };
 
+// ---------------------------------------------------------------- personaggio dal modello
+// Il modello (alto 1,80 m, coordinate di gioco, guarda verso +z) è esportato da Blender come un'unica mesh pesata sui
+// 14 giunti del rig procedurale (busto, testa, spalla/gomito/mano, anca/ginocchio/piede). I gruppi del rig fanno da ossa:
+// animate() resta lo stesso e il ponte (bridge.js) passa le loro matrici allo scheletro Babylon (skinning sulla GPU).
+// I colori sono per zona: 0 pelle, 1 maglia, 2 pantaloni, 3 scarpe, 4 capelli, 5 maniche (cappotto se c'è).
+const B = MODEL.bones;
+const HIP0 = [0, B.hips[1], B.hips[2]];
+const ZONE = {
+  torso: (x, y) => (y > 0.9 ? 1 : 2),
+  head: (x, y, z) => (y > 1.715 || (y > 1.56 && z < 0.045) ? 4 : 0),
+  upper: () => 5, fore: () => 5, hand: () => 0,
+  thigh: () => 2, shin: (x, y) => (y < 0.12 ? 3 : 2), foot: () => 3,
+};
+const bodyGeo = new Map();
+function modelGeometry(L, lookName, s) {
+  if (bodyGeo.has(lookName)) return bodyGeo.get(lookName);
+  const n = MODEL.pos.length / 3, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  const cols = [L.skin, L.top, L.legs, L.shoes, L.hair, L.coat || L.top].map((c) => new THREE.Color(c));
+  for (let i = 0; i < n; i++) {
+    const x = MODEL.pos[i * 3], y = MODEL.pos[i * 3 + 1], z = MODEL.pos[i * 3 + 2];
+    pos[i * 3] = x * s; pos[i * 3 + 1] = y * s; pos[i * 3 + 2] = z * s;
+    if (L.heavy) { // corporatura robusta: il busto si allarga quanto pesa sul giunto del busto
+      let w = 0; for (let k = 0; k < 4; k++) if (MODEL.skinIndex[i * 4 + k] === 0) w += MODEL.skinWeight[i * 4 + k];
+      pos[i * 3] *= 1 + 0.12 * w; pos[i * 3 + 2] = ((z - HIP0[2]) * (1 + 0.15 * w) + HIP0[2]) * s;
+    }
+    const kind = MODEL.joints[MODEL.skinIndex[i * 4]].split('.')[0];
+    const c = cols[ZONE[kind](x, y, z)]; col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(MODEL.nrm, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(MODEL.skinIndex, 4));
+  g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(MODEL.skinWeight, 4));
+  g.setIndex(MODEL.idx);
+  bodyGeo.set(lookName, g);
+  return g;
+}
+const sub = (a, b, s) => [(a[0] - b[0]) * s, (a[1] - b[1]) * s, (a[2] - b[2]) * s];
+let modelMat = null, eyeGeo = null, eyeMat = null;
+function modelBody(L, lookName, s, root, hips, neck) {
+  modelMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
+  neck.position.set(...sub(B.neck, HIP0, s));
+  const J = { torso: hips, head: neck };
+  const arms = [], legs = [];
+  for (const sd of ['R', 'L']) { // R = x negativo = lato -1 del rig procedurale
+    const sh = new THREE.Group(); sh.position.set(...sub(B['upper_arm.' + sd], HIP0, s)); hips.add(sh);
+    const elbow = new THREE.Group(); elbow.position.set(...sub(B['forearm.' + sd], B['upper_arm.' + sd], s)); sh.add(elbow);
+    const hand = new THREE.Group(); hand.position.set(...sub(B['hand.' + sd], B['forearm.' + sd], s)); elbow.add(hand);
+    arms.push({ sh, elbow, hand });
+    const hip = new THREE.Group(); hip.position.set(...sub(B['thigh.' + sd], HIP0, s)); hips.add(hip);
+    const knee = new THREE.Group(); knee.position.set(...sub(B['shin.' + sd], B['thigh.' + sd], s)); hip.add(knee);
+    const foot = new THREE.Group(); foot.position.set(...sub(B['foot.' + sd], B['shin.' + sd], s)); knee.add(foot);
+    legs.push({ hip, knee });
+    Object.assign(J, { ['upper.' + sd]: sh, ['fore.' + sd]: elbow, ['hand.' + sd]: hand, ['thigh.' + sd]: hip, ['shin.' + sd]: knee, ['foot.' + sd]: foot });
+  }
+  const bones = MODEL.joints.map((k) => J[k]);
+  // posa di riposo: tutte le rotazioni a zero, la radice nell'origine
+  root.updateMatrixWorld(true);
+  const rootInv = root.matrixWorld.clone().invert();
+  const inverses = bones.map((b) => new THREE.Matrix4().multiplyMatrices(rootInv, b.matrixWorld).invert());
+  const skin = new THREE.Mesh(modelGeometry(L, lookName, s), modelMat);
+  skin.castShadow = true; skin.frustumCulled = false;
+  skin.userData.skin = { bones, inverses };
+  root.add(skin);
+  if (!eyeGeo) {
+    eyeGeo = MODEL.eyes.map((e) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(e.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(e.nrm, 3)); g.setIndex(e.idx); return g; });
+    eyeMat = new THREE.MeshStandardMaterial({ color: '#2a1e16', roughness: 0.3 });
+  }
+  for (const g of eyeGeo) { const e = new THREE.Mesh(g, eyeMat); e.position.set(...sub([0, 0, 0], B.neck, s)); e.scale.setScalar(s); neck.add(e); }
+  return { arms, legs };
+}
+
 export function makeCharacter(lookName) {
   const L = LOOKS[lookName];
   const s = L.height / 1.8;
+  if (!(L.hood || L.mud || L.ghost)) return makeModelCharacter(L, lookName, s);
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
@@ -134,6 +209,24 @@ export function makeCharacter(lookName) {
   return rig;
 }
 
+// Abitanti e giocatore: corpo dal modello; tonaca, gonna, cappotto, grembiule e colletto restano sovrapposti come prima.
+function makeModelCharacter(L, lookName, s) {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const hipY = HIP0[1] * s;
+  const hips = new THREE.Group(); hips.position.y = hipY; body.add(hips);
+  const neck = new THREE.Group(); hips.add(neck);
+  const { arms, legs } = modelBody(L, lookName, s, root, hips, neck);
+  const cloth = (geo, color, y, z = 0) => { const m = new THREE.Mesh(geo, mat(color, { side: THREE.DoubleSide })); m.position.set(0, y, z); m.castShadow = true; body.add(m); return m; };
+  if (L.robe) root.userData.robe = cloth(new THREE.CylinderGeometry(0.19 * s, 0.36 * s, 1.1 * s, 14, 1, true), L.robe, 0.55 * s);
+  if (L.skirt) cloth(new THREE.CylinderGeometry(0.17 * s, 0.28 * s, 0.5 * s, 12, 1, true), L.skirt, 0.68 * s);
+  if (L.coat) cloth(new THREE.CylinderGeometry(0.2 * s, 0.27 * s, 0.72 * s, 12, 1, true), L.coat, 1.02 * s);
+  if (L.apron) cloth(new THREE.BoxGeometry(0.3 * s, 0.6 * s, 0.02), L.apron, 0.78 * s, 0.15 * s);
+  if (L.collar) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.01), new THREE.MeshBasicMaterial({ color: '#fff' })); c.position.set(0, (B.neck[1] - HIP0[1] - 0.02) * s, 0.1 * s); hips.add(c); }
+  const rig = { root, body, hips, neck, arms, legs, hipY, phase: Math.random() * 10, speed: 0, crouch: 0, attack: 0, look: L };
+  root.userData.rig = rig;
+  return rig;
+}
+
 // Anima il rig: speed in m/s, dt in s
 export function animate(rig, dt, opts = {}) {
   const sp = rig.speed;
@@ -153,7 +246,7 @@ export function animate(rig, dt, opts = {}) {
   if (rig.look.mud) { rig.arms[0].sh.rotation.z = 0.3 + Math.sin(ph * 0.7) * 0.2; rig.arms[1].sh.rotation.z = -0.3 - Math.sin(ph * 0.5) * 0.2; }
   // respiro / dondolio
   const t = performance.now() / 1000;
-  rig.hips.position.y = (0.95 * rig.look.height / 1.8) * (1 - rig.crouch * 0.28) + Math.abs(Math.cos(ph)) * 0.04 * amp + Math.sin(t * 1.6) * 0.004;
+  rig.hips.position.y = (rig.hipY ?? 0.95 * rig.look.height / 1.8) * (1 - rig.crouch * 0.28) + Math.abs(Math.cos(ph)) * 0.04 * amp + Math.sin(t * 1.6) * 0.004;
   rig.hips.rotation.x = (rig.look.mud ? 0.35 : 0) + rig.crouch * 0.35 + amp * 0.05;
   rig.hips.rotation.y = Math.sin(ph) * 0.06 * amp;
   // braccio destro: torcia o attacco

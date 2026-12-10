@@ -6,6 +6,7 @@
 //   - mesh / InstancedMesh / LineSegments  → Mesh (thin instances) / LinesMesh, con la matrice mondo di three
 //   - MeshStandard/Basic/Lambert/Phong       → PBRMaterial (unlit per i Basic), texture canvas → DynamicTexture
 //   - PointLight / SpotLight                 → PointLight / SpotLight Babylon (con ombra per la torcia)
+//   - mesh con userData.skin (personaggi)    → Mesh con Skeleton: le ossa sono Object3D di three, copiate a ogni frame
 // I contenuti statici (terreno, strade, edifici, vie ricostruite, arredo) non stanno nella scena three: bake()
 // li converte una volta sola e li congela, e a ogni frame si sincronizzano solo i loro materiali.
 // Gli oggetti rimossi dalla scena three vengono eliminati anche da Babylon. Le parti già riscritte in Babylon
@@ -13,7 +14,7 @@
 import * as THREE from 'three';
 import {
   Mesh, PBRMaterial, DynamicTexture, Texture, Color3, Matrix, Vector3, PointLight, SpotLight, Light,
-  ShadowGenerator, MeshBuilder, SubMesh, MultiMaterial, ClusteredLightContainer, Frustum,
+  ShadowGenerator, MeshBuilder, SubMesh, MultiMaterial, ClusteredLightContainer, Frustum, Skeleton, Bone, VertexBuffer,
 } from '@babylonjs/core';
 import { E, pbr, Hook, geometryFrom, addCaster, removeCaster, addShadowGenerator } from './engine.js';
 
@@ -55,6 +56,7 @@ export class Bridge {
     this.texs = new Map();      // Texture → DynamicTexture/Texture
     this.frame = 0;
     this._tmp = new Float32Array(16);
+    this._ma = new THREE.Matrix4(); this._mb = new THREE.Matrix4();
   }
 
   // ---------------------------------------------------------------- texture
@@ -186,7 +188,8 @@ export class Bridge {
     const colors = mats.some((m) => m.vertexColors) && !!g.attributes.color;
     const m = new Mesh(o.name || 'mesh', E.scene);
     // le thin instance tengono i loro buffer sulla geometria: le InstancedMesh ne hanno una propria
-    (o.isInstancedMesh ? geometryFrom(g, colors) : this._geo(g, colors)).applyToMesh(m);
+    // le thin instance e le mesh con scheletro tengono i loro buffer sulla geometria: ne hanno una propria
+    (o.isInstancedMesh || o.userData.skin ? geometryFrom(g, colors) : this._geo(g, colors)).applyToMesh(m);
     m.isPickable = false;
     m.layerMask = E.MAIN_LAYER;
     if (Array.isArray(o.material)) {
@@ -206,8 +209,32 @@ export class Bridge {
       rec.inst = { version: -1, colorVersion: -1, count: -1 };
       this._instances(o, rec);
     }
+    if (o.userData.skin) this._skeleton(o, rec);
     if (o.castShadow) { addCaster(m); rec.caster = true; }
     return rec;
+  }
+
+  // scheletro Babylon con un osso radice per ogni Object3D di userData.skin.bones; il legame (bind) è l'identità,
+  // perché a ogni frame la matrice dell'osso è già quella di skinning: mondo della mesh⁻¹ · mondo dell'osso · inversa di riposo
+  _skeleton(o, rec) {
+    const m = rec.node, g = o.geometry, S = o.userData.skin;
+    m.setVerticesData(VertexBuffer.MatricesIndicesKind, Float32Array.from(g.attributes.skinIndex.array), false, 4);
+    m.setVerticesData(VertexBuffer.MatricesWeightsKind, Float32Array.from(g.attributes.skinWeight.array), false, 4);
+    const sk = new Skeleton('skel', 'skel' + (Bridge._skId = (Bridge._skId || 0) + 1), E.scene);
+    rec.bones = S.bones.map((b, i) => new Bone('b' + i, sk, null, Matrix.Identity(), Matrix.Identity(), Matrix.Identity(), i));
+    m.numBoneInfluencers = 4;
+    m.skeleton = sk;
+    m.alwaysSelectAsActiveMesh = true; // il riquadro di riposo non segue le pose
+    rec.skel = sk; rec.skin = S;
+  }
+
+  _pose(o, rec) {
+    const inv = this._ma.copy(o.matrixWorld).invert(), M = this._mb, S = rec.skin;
+    for (let i = 0; i < rec.bones.length; i++) {
+      M.multiplyMatrices(inv, S.bones[i].matrixWorld).multiply(S.inverses[i]);
+      Matrix.FromArrayToRef(M.elements, 0, rec.bones[i].getLocalMatrix());
+      rec.bones[i].markAsDirty();
+    }
   }
 
   _instances(o, rec) {
@@ -351,6 +378,7 @@ export class Bridge {
       m._worldMatrixDeterminantIsDirty = true;
     }
     if (rec.inst) this._instances(o, rec);
+    if (rec.skin) this._pose(o, rec);
   }
 
   _dispose(rec) {
@@ -361,6 +389,7 @@ export class Bridge {
       rec.node.dispose(); return;
     }
     if (rec.caster) removeCaster(rec.node);
+    if (rec.skel) { rec.skel.dispose(); rec.node.geometry?.dispose(); }
     rec.node.dispose(false, false); // geometria e materiale possono essere condivisi
   }
 

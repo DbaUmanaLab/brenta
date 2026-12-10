@@ -1,6 +1,8 @@
 // Costruzione del mondo 3D di Fontaniva a partire dalla mappa OSM convertita.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
+import lampObj from './models/streetlamp.obj?raw'; // lampione fornito dall'utente (Cinema 4D, unità in cm, Y in alto, braccio verso +X)
 import { Collision } from './collision.js';
 import { DETAILED, buildLandmarks } from './landmarks.js';
 import { buildCivic } from './civici.js';
@@ -560,21 +562,17 @@ function buildLamps(scene, map, world) {
     }
   }
   const lamps = spots.filter((s) => !world.collision.polyAt(s.x, toZ(s.y)));
-  const poleG = new THREE.CylinderGeometry(0.06, 0.09, 6, 5); poleG.translate(0, 3, 0);
-  const armG = new THREE.BoxGeometry(1.1, 0.08, 0.08); armG.translate(0.5, 6, 0);
-  const pole = mergeGeometries([poleG.toNonIndexed(), armG.toNonIndexed()].map(stripTo(['position', 'normal'])));
-  const poles = new THREE.InstancedMesh(pole, new THREE.MeshStandardMaterial({ color: '#2a2a2a', roughness: 0.6, metalness: 0.5 }), lamps.length);
-  const bulbG = new THREE.SphereGeometry(0.22, 8, 6);
+  const { body: pole, glass: bulbG, bulb: B } = lampModel();
+  const poles = new THREE.InstancedMesh(pole, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.4 }), lamps.length);
   const bulbM = new THREE.MeshBasicMaterial({ color: '#ffd9a0' });
   const bulbs = new THREE.InstancedMesh(bulbG, bulbM, lamps.length);
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
   lamps.forEach((l, i) => {
     q.setFromAxisAngle(up, l.ang);
-    m4.compose(new THREE.Vector3(l.x, 0, toZ(l.y)), q, new THREE.Vector3(1, 1, 1));
-    poles.setMatrixAt(i, m4);
-    const bx = l.x + Math.cos(l.ang) * 1.0, bz = toZ(l.y) - Math.sin(l.ang) * 1.0;
-    l.bulb = new THREE.Vector3(bx, 5.85, bz);
-    m4.makeTranslation(bx, 5.85, bz); bulbs.setMatrixAt(i, m4);
+    m4.compose(new THREE.Vector3(l.x, 0, toZ(l.y)), q, one);
+    poles.setMatrixAt(i, m4); bulbs.setMatrixAt(i, m4);
+    const bx = l.x + Math.cos(l.ang) * B.x, bz = toZ(l.y) - Math.sin(l.ang) * B.x;
+    l.bulb = new THREE.Vector3(bx, B.y, bz);
     world.collision.addPolygon([[l.x - 0.12, toZ(l.y) - 0.12], [l.x + 0.12, toZ(l.y) - 0.12], [l.x + 0.12, toZ(l.y) + 0.12], [l.x - 0.12, toZ(l.y) + 0.12]], 6);
   });
   poles.castShadow = true;
@@ -589,6 +587,33 @@ function buildLamps(scene, map, world) {
     scene.add(L);
     world.lampLights.push(L);
   }
+}
+
+// Geometria del lampione dal modello OBJ: tolta la base quadrata a terra, portato in metri (alto 7 m) col piede del palo
+// nell'origine e il braccio lungo +x locale, come il vecchio palo. Corpo con colori per vertice, vetro a parte (diventa la lampadina).
+let LAMP = null;
+function lampModel() {
+  if (LAMP) return LAMP;
+  const obj = new OBJLoader().parse(lampObj);
+  const COL = { Pole: '#2b302e', 'Cube.1': '#2b302e', 'Cube.1_1': '#2b302e', Root: '#3a3f3c', OutherSide: '#3a3f3c' };
+  const S = 7.0 / 1581, X0 = -132, Y0 = -435; // scala e piede del palo nel sistema del modello
+  const body = [], glass = [];
+  obj.traverse((m) => {
+    if (!m.isMesh || m.name === 'ground') return;
+    const g = m.geometry.clone(); g.applyMatrix4(m.matrixWorld);
+    g.translate(-X0, -Y0, 0); g.scale(S, S, S);
+    if (m.name === 'Glass_Cap') { glass.push(stripTo(['position', 'normal'])(g)); return; }
+    stripTo(['position', 'normal'])(g);
+    const c = new THREE.Color(COL[m.name] || '#2b302e'), n = g.attributes.position.count, arr = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+    body.push(g);
+  });
+  const gl = mergeGeometries(glass.map((g) => (g.index ? g.toNonIndexed() : g)));
+  gl.computeBoundingBox();
+  const bb = gl.boundingBox, bulb = { x: (bb.min.x + bb.max.x) / 2, y: bb.min.y - 0.05 };
+  LAMP = { body: mergeGeometries(body.map((g) => (g.index ? g.toNonIndexed() : g))), glass: gl, bulb };
+  return LAMP;
 }
 
 function buildProps(scene, map, world, T) {
