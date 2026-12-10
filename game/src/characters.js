@@ -71,7 +71,7 @@ function modelBody(L, lookName, s, root, hips, neck) {
     const hip = new THREE.Group(); hip.position.set(...sub(B['thigh.' + sd], HIP0, s)); hips.add(hip);
     const knee = new THREE.Group(); knee.position.set(...sub(B['shin.' + sd], B['thigh.' + sd], s)); hip.add(knee);
     const foot = new THREE.Group(); foot.position.set(...sub(B['foot.' + sd], B['shin.' + sd], s)); knee.add(foot);
-    legs.push({ hip, knee });
+    legs.push({ hip, knee, foot });
     Object.assign(J, { ['upper.' + sd]: sh, ['fore.' + sd]: elbow, ['hand.' + sd]: hand, ['thigh.' + sd]: hip, ['shin.' + sd]: knee, ['foot.' + sd]: foot });
   }
   const bones = MODEL.joints.map((k) => J[k]);
@@ -222,33 +222,64 @@ function makeModelCharacter(L, lookName, s) {
   if (L.coat) cloth(new THREE.CylinderGeometry(0.2 * s, 0.27 * s, 0.72 * s, 12, 1, true), L.coat, 1.02 * s);
   if (L.apron) cloth(new THREE.BoxGeometry(0.3 * s, 0.6 * s, 0.02), L.apron, 0.78 * s, 0.15 * s);
   if (L.collar) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.01), new THREE.MeshBasicMaterial({ color: '#fff' })); c.position.set(0, (B.neck[1] - HIP0[1] - 0.02) * s, 0.1 * s); hips.add(c); }
-  const rig = { root, body, hips, neck, arms, legs, hipY, phase: Math.random() * 10, speed: 0, crouch: 0, attack: 0, look: L };
+  const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * s;
+  const legLen = [len(B['thigh.L'], B['shin.L']), len(B['shin.L'], B['foot.L'])];
+  const rig = { root, body, hips, neck, arms, legs, hipY, legLen, phase: Math.random() * 10, speed: 0, crouch: 0, attack: 0, look: L };
   root.userData.rig = rig;
   return rig;
 }
 
-// Anima il rig: speed in m/s, dt in s
+// Anima il rig: speed in m/s, dt in s.
+// Ciclo del passo: l'anca oscilla di ±A, la lunghezza del passo segue da A e dalla gamba, e la cadenza dalla velocità
+// (i piedi non scivolano). Il ginocchio si piega molto mentre la gamba torna avanti, poco in appoggio. La caviglia
+// tiene piatto il piede a terra. Il bacino scende quanto serve perché il piede d'appoggio tocchi il suolo.
+// Angoli: rotation.x negativa porta avanti gamba o braccio; positiva sul ginocchio piega la tibia indietro.
 export function animate(rig, dt, opts = {}) {
-  const sp = rig.speed;
-  rig.phase += dt * (sp > 0.1 ? 2.2 + sp * 1.25 : 0);
-  const amp = Math.min(1, sp / 3) * (sp > 4.5 ? 1.25 : 1);
-  const ph = rig.phase;
-  const swing = Math.sin(ph) * 0.6 * amp;
-  const lag = rig.look.mud ? 0.5 : 0;
-  rig.legs[0].hip.rotation.x = swing;
-  rig.legs[1].hip.rotation.x = -swing;
-  rig.legs[0].knee.rotation.x = Math.max(0, -Math.sin(ph - 0.6)) * 0.9 * amp + rig.crouch * 1.2;
-  rig.legs[1].knee.rotation.x = Math.max(0, Math.sin(ph - 0.6)) * 0.9 * amp + rig.crouch * 1.2;
-  rig.arms[0].sh.rotation.x = -swing * 0.8 + lag;
-  rig.arms[1].sh.rotation.x = swing * 0.8 + lag;
-  rig.arms[0].elbow.rotation.x = -0.25 - amp * 0.4;
-  rig.arms[1].elbow.rotation.x = -0.25 - amp * 0.4;
-  if (rig.look.mud) { rig.arms[0].sh.rotation.z = 0.3 + Math.sin(ph * 0.7) * 0.2; rig.arms[1].sh.rotation.z = -0.3 - Math.sin(ph * 0.5) * 0.2; }
-  // respiro / dondolio
-  const t = performance.now() / 1000;
-  rig.hips.position.y = (rig.hipY ?? 0.95 * rig.look.height / 1.8) * (1 - rig.crouch * 0.28) + Math.abs(Math.cos(ph)) * 0.04 * amp + Math.sin(t * 1.6) * 0.004;
-  rig.hips.rotation.x = (rig.look.mud ? 0.35 : 0) + rig.crouch * 0.35 + amp * 0.05;
-  rig.hips.rotation.y = Math.sin(ph) * 0.06 * amp;
+  const sp = rig.speed, L = rig.look, s = L.height / 1.8;
+  const [T, S] = rig.legLen ?? [0.44 * s, 0.44 * s];
+  const walk = Math.min(1, sp / 1.2);                         // 0 fermo → 1 in cammino
+  const run = THREE.MathUtils.clamp((sp - 3.8) / 2.5, 0, 1);  // 0 passo → 1 corsa piena
+  const A = walk * (0.3 + Math.min(sp, 3.5) * 0.045) + run * 0.24; // ampiezza dell'anca (rad)
+  // passo geometrico, allungato perché alle velocità del gioco la cadenza non sembri affrettata; in corsa c'è la fase di volo
+  const stride = Math.max(0.25, 2 * (T + S) * Math.sin(A) * 1.55 * (1 + 0.3 * run));
+  if (sp > 0.05) rig.phase += dt * Math.PI * sp / stride;      // mezzo ciclo = un passo
+  const ph = rig.phase, c = rig.crouch;
+  const lean = (L.mud ? 0.35 : 0) + c * 0.35 + walk * 0.04 + run * 0.16;
+  const Kswing = 0.95 + 0.75 * run, Kstance = 0.1 + 0.25 * run;
+  let vmax = 0;
+  for (let i = 0; i < 2; i++) {
+    const p = ph + i * Math.PI, f = A * Math.sin(p), sw = Math.cos(p) > 0;
+    const fwd = f + c * 0.85;                                    // angolo assoluto della coscia in avanti
+    const knee = walk * (sw ? Kswing * Math.pow(Math.cos(p), 1.4) : Kstance * Math.sin(-p * 2 + Math.PI) ** 2) + 0.06 * walk + c * 1.55;
+    const leg = rig.legs[i];
+    leg.hip.rotation.x = -fwd - lean;                           // il busto inclinato non deve trascinare le gambe
+    leg.knee.rotation.x = knee;
+    if (leg.foot) {
+      leg.foot.rotation.x = (fwd - knee) * (sw ? 0.55 : 0.95) + (sw ? 0.25 * walk * Math.sin(p) : 0);
+      // il modello sta a gambe divaricate (piedi a 37 cm): l'anca le chiude verso la linea mediana, poco da fermo e di
+      // più in cammino e in corsa (i piedi cadono quasi uno davanti all'altro); la caviglia compensa e tiene la pianta piatta
+      const add = (0.04 + 0.1 * walk + 0.04 * run) * (i === 0 ? 1 : -1); // legs[0] = destra (x negativo)
+      leg.hip.rotation.z = add; leg.foot.rotation.z = -add;
+    }
+    const shin = fwd - knee;                                     // angolo assoluto della tibia (avanti positivo)
+    vmax = Math.max(vmax, T * Math.cos(fwd) + S * Math.cos(shin));
+  }
+  // braccia in controfase con le gambe, gomiti piegati di più in corsa
+  const lag = L.mud ? 0.5 : 0, armA = walk * (0.32 + 0.26 * run);
+  for (let i = 0; i < 2; i++) {
+    const a = rig.arms[i], f = armA * Math.sin(ph + i * Math.PI);
+    a.sh.rotation.x = f - lean * 0.6 + lag;
+    a.elbow.rotation.x = -(0.15 + 0.15 * walk + 0.7 * run) - Math.max(0, -f) * 0.3; // f < 0: braccio avanti
+  }
+  if (L.mud) { rig.arms[0].sh.rotation.z = 0.3 + Math.sin(ph * 0.7) * 0.2; rig.arms[1].sh.rotation.z = -0.3 - Math.sin(ph * 0.5) * 0.2; }
+  // bacino: scende quanto si accorcia la gamba d'appoggio; in corsa sobbalza nella fase di volo; respiro da fermo
+  const t = performance.now() / 1000, base = rig.hipY ?? 0.95 * s;
+  const flight = run * Math.abs(Math.sin(ph)) * 0.05 * s;
+  rig.hips.position.y = base - (T + S - vmax) + flight + Math.sin(t * 1.6) * 0.004 * (1 - walk);
+  rig.hips.rotation.x = lean;
+  rig.hips.rotation.y = Math.sin(ph) * (0.05 + 0.05 * run) * walk;
+  rig.hips.rotation.z = Math.cos(ph) * 0.03 * walk;
+  rig.neck.rotation.x = -lean * 0.5;                            // lo sguardo resta in avanti
   // braccio destro: torcia o attacco
   if (rig.attack > 0) {
     const a = rig.attack;

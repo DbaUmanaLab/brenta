@@ -559,7 +559,7 @@ function villaBlock(kit, bd, { floors, eave, pitch, center = false }) {
     kit.box('matte', V_TRIM, L - 0.4, L, 0.55, eave - 0.5, 0, 0.06);
     for (const f of floors.slice(1)) kit.box('matte', V_TRIM, 0, L, f[0] - 0.55, f[0] - 0.4, 0, 0.08); // marcapiani
     if (L < 3) continue;
-    const n = Math.max(1, Math.round(L / (center && isF ? 3.6 : 3.0)));
+    const n = Math.max(1, Math.round(L / (center && isF ? 4.4 : 3.8)));
     const mid = Math.floor(n / 2);
     for (let i = 0; i < n; i++) {
       const x = ((i + 0.5) * L) / n;
@@ -571,7 +571,7 @@ function villaBlock(kit, bd, { floors, eave, pitch, center = false }) {
     if (!isF || n % 2 === 0) continue;
     const c = ((mid + 0.5) * L) / n;
     // portale ad arco con cornice in pietra
-    const dh = center ? 3.4 : 2.7, dw = center ? 0.95 : 0.75;
+    const dh = center ? 4.6 : 3.4, dw = center ? 1.3 : 0.95;
     kit.box('matte', '#5a4632', c - dw, c + dw, 0.3, dh, 0, 0.05);
     kit.halfDisk('matte', '#5a4632', c, dh, dw, 0, 0.05, 16);
     kit.box('matte', V_TRIM, c - dw - 0.3, c - dw, 0.3, dh, 0, 0.14);
@@ -608,13 +608,13 @@ function villaBlock(kit, bd, { floors, eave, pitch, center = false }) {
   kit.base = new THREE.Matrix4();
   if (center) {
     // altana (belvedere) quadrata con tre finestre ad arco per lato e tetto a padiglione
-    const A = 4.8, y0 = eave + 1.2, y1 = eave + 5.0;
+    const A = 7.0, y0 = eave + 1.2, y1 = eave + 6.4;
     for (let k = 0; k < 4; k++) {
       kit.base = ob.M.clone().multiply(new THREE.Matrix4().makeRotationY((k * Math.PI) / 2)).multiply(new THREE.Matrix4().makeTranslation(-A / 2, 0, A / 2));
       kit.box('plaster', V_WALL, 0, A, y0, y1, -0.3, 0);
       kit.box('matte', V_TRIM, -0.1, A + 0.1, y1 - 0.35, y1, 0, 0.25);
       kit.box('matte', V_TRIM, 0, 0.3, y0, y1, 0, 0.05);
-      for (const x of [A * 0.25, A * 0.5, A * 0.75]) vWin(kit, x, y0 + 1.1, 0.6, 1.4, rand, true);
+      for (const x of [A * 0.25, A * 0.5, A * 0.75]) vWin(kit, x, y0 + 1.3, 0.9, 2.2, rand, true);
     }
     kit.base = new THREE.Matrix4();
     hipRoof(kit, 'roof', '#a45f42', { M: ob.M, L: A, W: A }, y1, { eave: 0.45, pitch: 0.42 });
@@ -624,8 +624,20 @@ function villaBlock(kit, bd, { floors, eave, pitch, center = false }) {
   }
   bd.h = eave + 2.5; if (bd.collider) bd.collider.height = bd.h;
 }
-const villaCenter = (kit, bd) => villaBlock(kit, bd, { center: true, eave: 12.2, pitch: 0.33, floors: [[1.0, 2.3, 1.15], [5.3, 2.5, 1.2], [9.6, 1.5, 1.0]] });
-const villaWing = (kit, bd) => villaBlock(kit, bd, { eave: 7.8, pitch: 0.42, floors: [[1.0, 2.2, 1.1], [4.9, 1.9, 1.05]] });
+// la villa è più grande di quanto dicono le impronte OSM (si deve vedere da via Marconi, in fondo al viale):
+// growVilla ingrandisce la pianta del complesso di VGS_PLAN, qui i piani si alzano di VGS_UP
+const VGS_PLAN = 1.8, VGS_UP = 1.4;
+const vUp = (floors) => floors.map(([y, h, w]) => [y * VGS_UP, h * VGS_UP, w * 1.2]);
+const villaCenter = (kit, bd) => villaBlock(kit, bd, { center: true, eave: 12.2 * VGS_UP, pitch: 0.33, floors: vUp([[1.0, 2.3, 1.15], [5.3, 2.5, 1.2], [9.6, 1.5, 1.0]]) });
+const villaWing = (kit, bd) => villaBlock(kit, bd, { eave: 7.8 * VGS_UP, pitch: 0.42, floors: vUp([[1.0, 2.2, 1.1], [4.9, 1.9, 1.05]]) });
+function growVilla(map) { // pianta del corpo centrale e delle ali scalata attorno al centro del complesso
+  const bs = [VGS.center, VGS.west, VGS.east].map((id) => map.buildings.find((b) => b.id === id)).filter(Boolean);
+  if (!bs.length || bs[0].grown) return;
+  let cx = 0, cy = 0, n = 0;
+  for (const b of bs) for (const [x, y] of b.poly) { cx += x; cy += y; n++; }
+  cx /= n; cy /= n;
+  for (const b of bs) { b.poly = b.poly.map(([x, y]) => [cx + (x - cx) * VGS_PLAN, cy + (y - cy) * VGS_PLAN]); b.grown = true; }
+}
 
 // ---- cappella funeraria neogotica (1848-50) accanto alla villa: mattoni rosati, frontone acuto con
 // pinnacoli, portale a sesto acuto con ghimberga, rosone e campaniletto a guglia
@@ -892,11 +904,11 @@ function marconiExtras({ kit, ctx, col, rand, pole, tryTree, inBuilding, planeMe
     const vb = world.map.buildings.find((b) => b.id === VGS.center);
     if (vb) {
       let cx = 0, cy = 0; for (const p of vb.poly) { cx += p[0]; cy += p[1]; } cx /= vb.poly.length; cy /= vb.poly.length;
-      const dx = cx - gate.x, dy = cy - 14 - gate.y, L = Math.hypot(dx, dy);
-      const g = new THREE.PlaneGeometry(3.6, L); g.rotateX(-Math.PI / 2); g.rotateY(Math.atan2(dx, dy)); g.translate((gate.x + cx) / 2, 0.08, -(gate.y + cy - 14) / 2);
+      const F = 14 * VGS_PLAN, dx = cx - gate.x, dy = cy - F - gate.y, L = Math.hypot(dx, dy);
+      const g = new THREE.PlaneGeometry(3.6, L); g.rotateX(-Math.PI / 2); g.rotateY(Math.atan2(dx, dy)); g.translate((gate.x + cx) / 2, 0.08, -(gate.y + cy - F) / 2);
       scene.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#cbc4b3', roughness: 1, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -6 })));
       // piazzale di ghiaia davanti alla villa
-      const pz = new THREE.CircleGeometry(13, 28); pz.rotateX(-Math.PI / 2); pz.translate(cx, 0.085, -(cy - 14));
+      const pz = new THREE.CircleGeometry(13 * VGS_PLAN, 36); pz.rotateX(-Math.PI / 2); pz.translate(cx, 0.085, -(cy - F));
       scene.add(new THREE.Mesh(pz, new THREE.MeshStandardMaterial({ color: '#cbc4b3', roughness: 1, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -6 })));
     }
   }
@@ -2158,6 +2170,7 @@ function fontanivaStation(kit, bd, ctx) {
 // Fra la ferrovia e il supermercato, a ovest di via Fornaci (posizione indicata dall'utente sulla foto satellitare):
 // due capannoni in mattoni a vista; sul corpo nord le due ciminiere gemelle con la passerella.
 const FORNACE_N = 367668804, FORNACE_S = 367670170, FORNACE = [FORNACE_N, FORNACE_S];
+const FAR_FOG = 0.3, FAR_IDS = new Set([VGS.center, VGS.west, VGS.east, FORNACE_N, FORNACE_S]); // monumenti visibili da lontano (buildStreets)
 function brickFrustum(kit, color, x, z, y0, y1, w0, w1, rot = 0) { // tronco di piramide quadrata, UV in metri (la texture non si stira)
   const T = 1.6, h = y1 - y0, pos = [], uv = [];
   const c = Math.cos(rot), sn = Math.sin(rot), P = (lx, y, lz) => [x + lx * c + lz * sn, y, z - lx * sn + lz * c];
@@ -2177,7 +2190,7 @@ function brickFrustum(kit, color, x, z, y0, y1, w0, w1, rot = 0) { // tronco di 
   kit.base = new THREE.Matrix4(); kit.add('brick', g, color);
 }
 function fornace(kit, bd, ctx) {
-  const poly = bd.poly.map(W), H = 7.2, BR = '#f2ddd2', BR2 = '#e2c4b4';
+  const poly = bd.poly.map(W), H = 11.5, BR = '#f2ddd2', BR2 = '#e2c4b4';
   // --- capannone del forno: muri in mattoni a vista, archi delle bocche, lesene, tetto a padiglione in coppi
   extrudePoly(kit, poly, H, 'matte', '#8a4a38');
   for (const e of edgesOf(poly)) {
@@ -2195,35 +2208,39 @@ function fornace(kit, bd, ctx) {
       kit.halfDisk('dark', '#241a16', x, 2.0, 0.75, 0.04, 0.06, 14);
       kit.arc('brick', BR2, x, 2.0, 0.86, 0.12, 0.08, Math.PI, 4, 14);                       // ghiera in mattoni
       if (i < n - 1) kit.box('brick', BR2, x + 1.6, x + 2.0, 0.45, H - 0.75, 0.04, 0.24);   // lesena
-      kit.box('dark', '#2a2420', x - 0.5, x + 0.5, 4.3, 5.3, 0.04, 0.06);                    // finestrella alta
-      kit.box('brick', BR2, x - 0.62, x + 0.62, 5.3, 5.5, 0.04, 0.14);
+      for (const y of [4.3, 7.8]) {                                                            // finestrelle dei due essiccatoi
+        kit.box('dark', '#2a2420', x - 0.5, x + 0.5, y, y + 1.3, 0.04, 0.06);
+        kit.box('brick', BR2, x - 0.62, x + 0.62, y + 1.3, y + 1.5, 0.04, 0.14);
+      }
     }
   }
   const ob = obb(poly);
   hipRoof(kit, 'roof', '#8a5a48', ob, H, { eave: 0.6, pitch: 0.3 });
   kit.base = new THREE.Matrix4();
+  bd.h = H + 3; if (bd.collider) bd.collider.height = bd.h;
   // --- le due ciminiere gemelle con la passerella
   if (bd.id !== FORNACE_N) return;
   const C = [-262, 188], u = [0.894, 0.447], rot = Math.atan2(-u[1], u[0]); // mondo (x, z): centro della coppia e direzione fra le due
-  const top = 28.5;
+  const V = 1.6, Q = 1.45, top = 28.5 * V; // ciminiere alte circa 46 m: svettano sui tetti di via Roma
+  const fr = (color, x, z, y0, y1, w0, w1) => brickFrustum(kit, color, x, z, y0 * V, y1 * V, w0 * Q, w1 * Q, rot);
   for (const k of [-1, 1]) {
-    const x = C[0] + u[0] * 3.6 * k, z = C[1] + u[1] * 3.6 * k;
-    brickFrustum(kit, BR, x, z, 0, 3.0, 3.3, 3.2, rot);           // basamento
-    brickFrustum(kit, BR2, x, z, 3.0, 3.5, 3.5, 3.5, rot);        // cornice del basamento
-    brickFrustum(kit, BR, x, z, 3.5, 22.5, 2.7, 1.9, rot);        // fusto rastremato
-    for (const y of [9, 15.5]) brickFrustum(kit, BR2, x, z, y, y + 0.3, 2.6 - (y - 3.5) * 0.042 + 0.2, 2.6 - (y - 3.5) * 0.042 + 0.2, rot); // fasce
-    brickFrustum(kit, BR2, x, z, 22.5, 23.4, 1.9, 2.5, rot);      // mensole del coronamento
-    brickFrustum(kit, BR, x, z, 23.4, 24.6, 2.5, 2.5, rot);       // coronamento
-    brickFrustum(kit, BR2, x, z, 24.6, 25.0, 2.7, 2.7, rot);
-    brickFrustum(kit, BR, x, z, 25.0, 26.2, 1.9, 1.7, rot);       // lanterna
-    brickFrustum(kit, BR, x, z, 26.2, top, 1.7, 0.06, rot);       // cuspide
+    const x = C[0] + u[0] * 3.6 * Q * k, z = C[1] + u[1] * 3.6 * Q * k;
+    fr(BR, x, z, 0, 3.0, 3.3, 3.2);                               // basamento
+    fr(BR2, x, z, 3.0, 3.5, 3.5, 3.5);                            // cornice del basamento
+    fr(BR, x, z, 3.5, 22.5, 2.7, 1.9);                            // fusto rastremato
+    for (const y of [9, 15.5]) { const w = 2.6 - (y - 3.5) * 0.042 + 0.2; fr(BR2, x, z, y, y + 0.3, w, w); } // fasce
+    fr(BR2, x, z, 22.5, 23.4, 1.9, 2.5);                          // mensole del coronamento
+    fr(BR, x, z, 23.4, 24.6, 2.5, 2.5);                           // coronamento
+    fr(BR2, x, z, 24.6, 25.0, 2.7, 2.7);
+    fr(BR, x, z, 25.0, 26.2, 1.9, 1.7);                           // lanterna
+    fr(BR, x, z, 26.2, 28.5, 1.7, 0.06);                          // cuspide
     kit.base = new THREE.Matrix4().makeRotationY(rot).setPosition(x, 0, z);
-    for (const s of [-1, 1]) kit.box('dark', '#1e1814', -0.35, 0.35, 24.6 - 1.05, 24.4, s * 1.25 - 0.02, s * 1.25 + 0.02); // aperture del coronamento
+    for (const s of [-1, 1]) kit.box('dark', '#1e1814', -0.35 * Q, 0.35 * Q, (24.6 - 1.05) * V, 24.4 * V, s * 1.25 * Q - 0.02, s * 1.25 * Q + 0.02); // aperture del coronamento
     kit.base = new THREE.Matrix4();
   }
   kit.base = new THREE.Matrix4().makeRotationY(rot).setPosition(C[0], 0, C[1]);
-  kit.box('brick', BR, -2.75, 2.75, 18.6, 19.6, -0.75, 0.75);              // passerella in mattoni tra le ciminiere
-  for (const s of [-1, 1]) kit.box('metal', '#3a3532', -2.6, 2.6, 19.6, 20.6, s * 0.72 - 0.03, s * 0.72 + 0.03); // parapetti
+  kit.box('brick', BR, -2.75 * Q, 2.75 * Q, 18.6 * V, 18.6 * V + 1.2, -0.75 * Q, 0.75 * Q);          // passerella in mattoni tra le ciminiere
+  for (const s of [-1, 1]) kit.box('metal', '#3a3532', -2.6 * Q, 2.6 * Q, 18.6 * V + 1.2, 18.6 * V + 2.2, s * 0.72 * Q - 0.03, s * 0.72 * Q + 0.03); // parapetti
   kit.base = new THREE.Matrix4(); // il collider è quello del capannone, le ciminiere stanno dentro
 }
 
@@ -4963,6 +4980,7 @@ const STREETS = [
 // ---------------------------------------------------------------- preparazione (prima della costruzione del mondo)
 const PREP = [];
 export function prepareStreets(map) {
+  growVilla(map);
   for (const def of STREETS) {
     def.prepare?.(map);
     const res = def.route ? routeChain(map, def.route) : def.slice ? sliceChain(map, def.match, def.slice[0], def.slice[1]) : streetChain(map, def.match, def.start, def.maxLen);
@@ -4996,8 +5014,14 @@ export function buildStreets(scene, world, T) {
   const mats = world.landmarkMats || makeMats(T);
   const kit = new Kit();
   const ctx = makeCtx(world, 2500); // le vie arrivano fino al Brenta (x -2000)
+  // i monumenti che si devono vedere da lontano (villa da via Marconi, fornace da via Roma) hanno materiali propri
+  // che la nebbia attenua meno: per lei sono FAR_FOG volte più vicini (vedi fogScale in bridge.js)
+  ctx.farKit = new Kit();
   for (const P of PREP) buildStreet(scene, world, P.def, P, kit, ctx);
   kit.build(scene, mats);
+  const farMats = {};
+  for (const [k, m] of Object.entries(mats)) { farMats[k] = m.clone(); farMats[k].userData.fogScale = FAR_FOG; }
+  ctx.farKit.build(scene, farMats);
 }
 
 function buildStreet(scene, world, def, P, kit, ctx) {
@@ -5026,7 +5050,7 @@ function buildStreet(scene, world, def, P, kit, ctx) {
 
   // --- edifici
   for (const { bd } of list) {
-    if (CUSTOM[bd.id]) { CUSTOM[bd.id](kit, bd, ctx); continue; }
+    if (CUSTOM[bd.id]) { CUSTOM[bd.id](FAR_IDS.has(bd.id) ? ctx.farKit : kit, bd, ctx); continue; }
     if (PLANTERS.has(bd.id)) {
       // aiuola rialzata in cemento con arbusti (foto 4)
       const poly = bd.poly.map(W);

@@ -69,7 +69,7 @@ export class Player {
     let wantRun = moving && input.down('ShiftLeft') && this.stamina > 1 && this.staminaLock <= 0 && !this.frozen;
     if (wantRun) this.crouch = false;
     if (this.bike) { this.crouch = false; wantRun = false; }
-    const base = this.bike ? 10 : this.crouch ? 1.5 : wantRun ? (this.easyRun ? 6.4 : 5.6) : 2.7;
+    const base = this.bike ? 10 : this.crouch ? 1.9 : wantRun ? (this.easyRun ? 7.6 : 6.8) : 3.5;
     const waterMul = this.inWater ? 0.55 : 1;
     const target = moving ? base * waterMul * (this.hp < 30 ? 0.8 : 1) : 0;
     this.speed += (target - this.speed) * Math.min(1, dt * 8);
@@ -110,16 +110,15 @@ export class Player {
     this.rig.root.position.y = this.pos.y + (this.inWater ? -0.35 : 0);
 
     // rumore: corsa forte, camminata media, accovacciato quasi nulla; l'ambiente lo maschera
-    const n = this.bike ? 24 : this.speed < 0.2 ? 0 : this.crouch ? 1.5 : this.speed > 4 ? 16 : 7;
+    const n = this.bike ? 24 : this.speed < 0.2 ? 0 : this.crouch ? 1.5 : this.speed > 4.5 ? 16 : 7;
     if (this.bike && !this.bikeMesh) this.bikeMesh = this._makeBike();
     this.noise = Math.max(0, n * (1 - env.masking));
 
-    // passi
-    this.stepAcc += this.speed * dt;
-    const stride = this.speed > 4 ? 1.6 : 1.2;
-    if (this.stepAcc > stride) {
-      this.stepAcc = 0;
-      this.audio.footstep(this.surface(), (this.crouch ? 0.08 : this.speed > 4 ? 0.3 : 0.18));
+    // passi: uno ogni mezzo ciclo dell'animazione, quando il piede tocca terra
+    const stepN = Math.floor(this.rig.phase / Math.PI);
+    if (stepN !== this.lastStep) {
+      this.lastStep = stepN;
+      if (this.speed > 0.3 && !this.bike) this.audio.footstep(this.surface(), (this.crouch ? 0.08 : this.speed > 4.5 ? 0.3 : 0.18));
     }
 
     // --- torcia

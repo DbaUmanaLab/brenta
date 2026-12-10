@@ -38,6 +38,23 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
 #crosshair { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%;
   background: rgba(255,255,255,.35); }
 
+/* foto del luogo dietro il dialogo: sfondo sfocato, foto intera con le bande nere, grana e vignetta */
+#scene { position: fixed; inset: 0; background: #000; overflow: hidden; opacity: 1; transition: opacity .7s ease;
+  display: flex; align-items: center; justify-content: center; }
+#scene.hidden { display: block; opacity: 0; pointer-events: none; }
+#scene .bg { position: absolute; inset: -40px; background-size: cover; background-position: center; filter: blur(28px) brightness(.35) saturate(.6); }
+#scene .frame { position: relative; line-height: 0; transform-origin: 50% 50%; box-shadow: 0 0 60px #000;
+  filter: contrast(1.12) saturate(.72) brightness(.82) sepia(.12); animation: sceneDrift 40s ease-in-out infinite alternate; }
+#scene img { display: block; max-width: 100vw; max-height: 84vh; }
+#scene canvas.stage { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#scene.nightmare .frame { filter: contrast(1.35) saturate(.35) brightness(.55) sepia(.55) hue-rotate(-18deg); }
+#scene .fx { position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,0,0,.85) 100%),
+    repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1px, rgba(0,0,0,0) 1px 3px);
+  box-shadow: inset 0 8vh 0 #000, inset 0 -8vh 0 #000; }
+body.in-scene #hud { visibility: hidden; }
+@keyframes sceneDrift { from { transform: scale(1); } to { transform: translate(-1%, 0.5%) scale(1.06); } }
+
 #dialog { position: fixed; left: 50%; bottom: 6%; transform: translateX(-50%); width: min(820px, 90vw);
   background: rgba(8,8,10,.88); border: 1px solid #443; padding: 18px 24px; }
 #dialog-name { color: #c9a66b; font-size: 15px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }

@@ -96,7 +96,7 @@ export class Story {
     this.g.scene.add(rig.root);
     const npc = { rig, name, pos: rig.root.position, yaw: opts.yaw ?? 0, talk, wander: opts.wander, home: pos.clone(), node: null, prev: null, bark: opts.bark };
     this.npcs.push(npc);
-    if (talk) this.addI('npc_' + name, pos, `Parla con ${name}`, talk, { r: 2.4, marker: false });
+    if (talk) this.addI('npc_' + name, pos, `Parla con ${name}`, opts.scene ? () => this.inPlace(opts.scene, talk, { look: opts.look || look }) : talk, { r: 2.4, marker: false });
     return npc;
   }
 
@@ -107,6 +107,12 @@ export class Story {
 
   say(name, text) { return { name, text }; }
   me(text) { return { name: 'Marco', text }; }
+
+  // il dialogo si svolge dentro il luogo: la sua foto copre la scena 3D finché dura (stile survival horror)
+  async inPlace(key, fn, opts) {
+    this.g.ui.showScene(key, opts);
+    try { return await fn(); } finally { this.g.ui.hideScene(); }
+  }
 
   async fadeOut() { this.g.ui.fade(1); await wait(1300); }
   async fadeIn() { this.g.ui.fade(0); await wait(400); }
@@ -146,7 +152,7 @@ export class Story {
     this.addI('casa', this.door('casa'), 'Entra in casa', () => this.casaD1());
     // la gente del paese, a passeggio verso sera
     this.spawnVillagers(5);
-    this.addNPC('gino', 'Gino', this.door('bar'), () => this.ginoD1(), { yaw: 0 });
+    this.addNPC('gino', 'Gino', this.door('bar'), () => this.ginoD1(), { yaw: 0, scene: 'bar' });
   }
 
   spawnVillagers(n) {
@@ -215,8 +221,8 @@ export class Story {
     this.phase = 'd2';
     this.flags.errands = new Set();
     this.addNPC('impiegato', 'l\'impiegato comunale', this.door('municipio'), () => this.municipio());
-    this.addNPC('carla', 'la Signora Carla', this.door('tabaccheria'), () => this.carlaD2());
-    this.addNPC('lorenzo', 'Don Lorenzo', this.door('duomo'), () => this.lorenzoD2());
+    this.addNPC('carla', 'la Signora Carla', this.door('tabaccheria'), () => this.carlaD2(), { scene: 'tabaccheria' });
+    this.addNPC('lorenzo', 'Don Lorenzo', this.door('duomo'), () => this.lorenzoD2(), { scene: 'duomo' });
     const pz = this.P.piazza.pos;
     this.addNPC('valli', 'il Dottor Valli', new THREE.Vector3(pz.x + 4, 0, pz.z + 3), () => this.valliD2());
     this.spawnVillagers(6);
@@ -428,6 +434,7 @@ export class Story {
     const { ui, env, enemies, player } = this.g;
     this.removeI('duomo');
     await this.fadeOut();
+    ui.showScene('altare', { nightmare: true });
     await this.fadeIn();
     await ui.dialog([
       this.me('La navata è al buio. Sull\'altare maggiore, sotto un telo, il corpo di Don Lorenzo.'),
@@ -436,6 +443,7 @@ export class Story {
     ]);
     this.inv.pagine.add(1);
     await ui.dialog([{ name: 'Diario di Don Lorenzo', text: PAGES[1] }]);
+    ui.hideScene();
     this.inv.acqua = Math.max(this.inv.acqua, 3);
     this.inv.ceri += 1;
     ui.toast('Diario di Don Lorenzo (pag. 1). Acqua benedetta: 3. [Tab] per rileggere', 5000);
@@ -548,13 +556,14 @@ export class Story {
   async tabaccheria() {
     const { ui, enemies } = this.g;
     this.removeI('tabaccheria');
-    await this.fadeOut(); await this.fadeIn();
+    await this.fadeOut(); ui.showScene('tabaccheria', { nightmare: true }); await this.fadeIn();
     await ui.dialog([
       this.me('Dietro il bancone, una porta dà sulle scale per lo scantinato. Faldoni, registri catastali, scatole di ricevute del lotto.'),
       this.me('In fondo, un armadio di ferro. Dentro, registri rilegati in pelle, con le date dal 1921 a oggi. Nomi, date, e una colonna intitolata "OFFERTI".'),
       this.me('Zanon Giovanni. Zanon Elena. 14 novembre 2016. Offerti dalla famiglia Valli.'),
       this.me('Sotto i registri, avvolto in un panno rosso, un frammento d\'osso incastonato nell\'argento. E una pagina strappata dal diario di Don Lorenzo.'),
     ]);
+    ui.hideScene();
     this.note('Registro delle anime', 'Registro dell\'Ordine del Greto. Accanto ai nomi dei genitori di Marco: "Offerti — fam. Valli". Ultima riga, a matita: "ZANON MARCO — quarta notte".');
     this.gotFragment('Tabaccheria');
     await this.gotPage(2);
@@ -580,12 +589,14 @@ export class Story {
   async bar() {
     const { ui, enemies, audio } = this.g;
     this.removeI('bar');
+    ui.showScene('bar', { nightmare: true, look: 'gino' });
     await ui.dialog([
       this.me('La serranda è alzata a metà. Dentro, il bancone è coperto di fango e di radici che salgono dal pavimento.'),
       this.me('Sulle pareti, a vernice rossa, gli stessi tre cerchi con l\'onda. Le bottiglie sono state riempite d\'acqua di fiume.'),
       this.say('Gino', 'Marco! Sei venuto a bere l\'ultima? Siediti. Il fiume offre.'),
       this.say('Gino', 'Il frammento? Ce l\'ho qui, nel petto. Il Beato me l\'ha cucito dentro, una notte. Vieni a prenderlo.'),
     ]);
+    ui.hideScene();
     audio.sting();
     const d = this.door('bar');
     const gino = enemies.spawn('gino', d.x, d.z, { state: 'chase', leash: 300, name: 'Gino', onDefeat: (e) => this.bossDown(e, 'Gino') });

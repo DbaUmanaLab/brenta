@@ -3,10 +3,10 @@ import * as THREE from 'three';
 import { makeCharacter, animate } from './characters.js';
 
 const TYPES = {
-  cultist: { look: 'cultist', hp: 3, walk: 1.3, run: 4.4, sight: 15, dmg: 11, sanityDmg: 2, cd: 1.5 },
-  mud: { look: 'mud', hp: 5, walk: 0.9, run: 2.6, sight: 11, dmg: 10, sanityDmg: 9, cd: 1.6 },
-  carla: { look: 'carla', hp: 4, walk: 1.5, run: 5.0, sight: 40, dmg: 14, sanityDmg: 4, cd: 0.9, boss: true },
-  gino: { look: 'gino', hp: 8, walk: 1.5, run: 4.0, sight: 40, dmg: 17, sanityDmg: 3, cd: 1.8, boss: true },
+  cultist: { look: 'cultist', hp: 3, walk: 1.6, run: 5.4, sight: 15, dmg: 11, sanityDmg: 2, cd: 1.5 },
+  mud: { look: 'mud', hp: 5, walk: 1.1, run: 3.2, sight: 11, dmg: 10, sanityDmg: 9, cd: 1.6 },
+  carla: { look: 'carla', hp: 4, walk: 1.8, run: 6.1, sight: 40, dmg: 14, sanityDmg: 4, cd: 0.9, boss: true },
+  gino: { look: 'gino', hp: 8, walk: 1.8, run: 5.0, sight: 40, dmg: 17, sanityDmg: 3, cd: 1.8, boss: true },
 };
 
 export class Enemies {

@@ -50,6 +50,18 @@ export class UI {
     if (canvas) canvas.style.filter = s > 0.55 ? `saturate(${1 - (s - 0.55)}) hue-rotate(${Math.sin(performance.now() / 900) * (s - 0.55) * 40}deg)` : '';
   }
 
+  // ---- foto statica del luogo durante i dialoghi (public/scenes/<key>.jpg); nightmare = viraggio rosso-seppia degli atti notturni
+  // look = aspetto del personaggio con cui si parla: lo stage (stage.js) lo disegna dentro la foto, illuminato come il luogo
+  showScene(key, { nightmare = false, look = null } = {}) {
+    const el = $('scene'), img = el.querySelector('img'), url = `${import.meta.env.BASE_URL}scenes/${key}.jpg`;
+    img.src = url; el.querySelector('.bg').style.backgroundImage = `url("${url}")`;
+    el.classList.toggle('nightmare', nightmare);
+    el.classList.remove('hidden');
+    document.body.classList.add('in-scene');
+    this.stage?.show(key, look, img, el.querySelector('canvas.stage'));
+  }
+  hideScene() { $('scene').classList.add('hidden'); document.body.classList.remove('in-scene'); this.stage?.hide(); }
+
   // ---- dialoghi: lines = [{name, text, choices:[...] }] → Promise<indice ultima scelta>
   async dialog(lines) {
     this.dialogActive = true;

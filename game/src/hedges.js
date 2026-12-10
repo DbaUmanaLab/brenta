@@ -124,10 +124,14 @@ function push(px, py, pz, basis, sc, col, cell) {
  * Disegna il nucleo scuro (materiale 'leaf' del kit) e registra i ciuffi di foglie sulla superficie.
  * o.ends = [bool, bool]: metti foglie anche sulle testate (x0, x1); o.dens: moltiplicatore di densità.
  */
+const HEDGE_KNEE = 1.2, HEDGE_TOP = 0.55;
 export function hedgeBox(kit, x0, x1, y0, y1, z0, z1, kind = 'laurel', o = {}) {
   const K = KINDS[kind] || KINDS.laurel;
   if (z0 > z1) [z0, z1] = [z1, z0];
   if (x0 > x1) [x0, x1] = [x1, x0];
+  // siepi più basse in tutto il gioco: la parte sopra HEDGE_KNEE si accorcia di HEDGE_TOP
+  // (un lauro di 3,1 m scende a 2,25 m, un bosso di 1,7 m a 1,5 m; quelle sotto il metro restano come sono)
+  if (y1 > HEDGE_KNEE) y1 = Math.max(y0 + 0.3, HEDGE_KNEE + (y1 - HEDGE_KNEE) * HEDGE_TOP);
   const ins = Math.min(0.1, (z1 - z0) * 0.15);
   kit.box('leaf', K.core, x0 + (o.ends?.[0] ? ins : 0), x1 - (o.ends?.[1] ? ins : 0), y0, y1 - ins, z0 + ins, z1 - ins);
   const M = kit.base;

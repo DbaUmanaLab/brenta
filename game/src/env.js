@@ -8,16 +8,16 @@ import { invACES } from './sky.js';
 export const PRESETS = {
   // Giorno 1, tardo pomeriggio d'autunno
   tramonto: { fog: '#8d7f78', density: 0.0042, sky: '#e0a77a', ground: '#3a3026', hemi: 1.98, sun: '#ffb27a', sunI: 2.88, sunDir: [-0.8, 0.25, 0.3], lamps: 0.6, exposure: 1.0, moon: 0, elev: 5, turb: 9, ray: 2.2, cloud: 0.45, haze: 0.2, skyGain: 0.9, rain: 0, ash: 0, rays: 0.9 },
-  sera: { fog: '#2a2c36', density: 0.006, sky: '#4a5070', ground: '#141210', hemi: 0.99, sun: '#6c7aa8', sunI: 0.45, sunDir: [-0.6, 0.5, 0.2], lamps: 1, exposure: 1.0, moon: 0.6, elev: -5, turb: 6, ray: 2.5, cloud: 0.55, haze: 0.5, skyGain: 1.6, rain: 0.25, ash: 0, rays: 0 },
+  sera: { fog: '#16171d', density: 0.008, sky: '#262a3c', ground: '#0a0908', hemi: 0.42, sun: '#56638a', sunI: 0.2, sunDir: [-0.6, 0.5, 0.2], lamps: 1, exposure: 0.85, moon: 0.4, elev: -5, turb: 6, ray: 2.5, cloud: 0.7, haze: 0.6, skyGain: 0.7, rain: 0.25, ash: 0, rays: 0 },
   // Giorno 2, mattina coperta
   mattina: { fog: '#aab1b5', density: 0.0035, sky: '#c9d0d4', ground: '#4a4a40', hemi: 2.75, sun: '#e9ecef', sunI: 2.16, sunDir: [0.3, 0.8, 0.4], lamps: 0, exposure: 1.0, moon: 0, elev: 30, turb: 10, ray: 0.6, cloud: 0.85, haze: 0.55, skyGain: 0.7, rain: 0, ash: 0, rays: 0.2 },
   nebbia_sale: { fog: '#7c8286', density: 0.014, sky: '#8a9095', ground: '#2f2f2a', hemi: 1.76, sun: '#c0c4c8', sunI: 0.9, sunDir: [-0.5, 0.4, 0.3], lamps: 0.8, exposure: 1.0, moon: 0, elev: 20, turb: 10, ray: 0.5, cloud: 0.9, haze: 0.85, skyGain: 0.6, rain: 0, ash: 0, rays: 0.5 },
   // Notte del giorno 2
-  notte: { fog: '#12161e', density: 0.018, sky: '#2c3650', ground: '#07080a', hemi: 0.95, sun: '#7d8cb6', sunI: 0.7, sunDir: [0.4, 0.7, -0.3], lamps: 1, exposure: 1.1, moon: 1, elev: -18, turb: 2, ray: 1, cloud: 0.6, haze: 0.75, skyGain: 1, rain: 0.55, ash: 0, rays: 0.6 },
+  notte: { fog: '#07090d', density: 0.022, sky: '#141a28', ground: '#030304', hemi: 0.3, sun: '#5a6890', sunI: 0.18, sunDir: [0.4, 0.7, -0.3], lamps: 1, exposure: 0.8, moon: 0.6, elev: -18, turb: 2, ray: 1, cloud: 0.8, haze: 0.8, skyGain: 0.5, rain: 0.55, ash: 0, rays: 0.4 },
   // Atto II: incubo nella nebbia
-  incubo: { fog: '#1c2024', density: 0.03, sky: '#3a4450', ground: '#0a0b0c', hemi: 1.1, sun: '#4c5a6e', sunI: 0.22, sunDir: [0.4, 0.7, -0.3], lamps: 0.35, exposure: 1.15, moon: 0.4, elev: -18, turb: 2, ray: 1, cloud: 0.8, haze: 0.92, skyGain: 1, rain: 0.8, ash: 0, rays: 0.45 },
+  incubo: { fog: '#0e1012', density: 0.032, sky: '#1c2228', ground: '#050506', hemi: 0.45, sun: '#3c4858', sunI: 0.1, sunDir: [0.4, 0.7, -0.3], lamps: 0.35, exposure: 0.9, moon: 0.25, elev: -18, turb: 2, ray: 1, cloud: 0.9, haze: 0.94, skyGain: 0.6, rain: 0.8, ash: 0, rays: 0.3 },
   // Atto III: eclissi
-  eclissi: { fog: '#220c0a', density: 0.026, sky: '#5a1c14', ground: '#0a0404', hemi: 0.84, sun: '#a03020', sunI: 0.54, sunDir: [0.2, 0.6, -0.5], lamps: 0, exposure: 1.2, moon: 1, moonRed: true, elev: -3, turb: 20, ray: 4, cloud: 0.5, haze: 0.8, skyGain: 1, rain: 0, ash: 0.8, rays: 0.7 },
+  eclissi: { fog: '#160706', density: 0.028, sky: '#3a120c', ground: '#050202', hemi: 0.45, sun: '#8a2618', sunI: 0.3, sunDir: [0.2, 0.6, -0.5], lamps: 0, exposure: 0.95, moon: 1, moonRed: true, elev: -3, turb: 20, ray: 4, cloud: 0.5, haze: 0.8, skyGain: 0.75, rain: 0, ash: 0.8, rays: 0.5 },
   alba: { fog: '#c9b8a8', density: 0.004, sky: '#f0d0b0', ground: '#4a4038', hemi: 2.42, sun: '#ffd0a0', sunI: 2.52, sunDir: [0.8, 0.2, 0.2], lamps: 0, exposure: 1.0, moon: 0, elev: 4, turb: 6, ray: 2, cloud: 0.35, haze: 0.2, skyGain: 1, rain: 0, ash: 0, rays: 0.6 },
 };
 

@@ -150,7 +150,8 @@ const USIZE = { float: 1, vec2: 2, vec3: 3, vec4: 4 };
 
 /**
  * Inietta GLSL nei punti CUSTOM_* del materiale.
- * spec = { uniforms: { nome: { value } }, attributes: ['aX'], vertex: { PUNTO: codice }, fragment: { PUNTO: codice } }
+ * spec = { uniforms: { nome: { value } }, samplers: { nome: { value: texture } }, attributes: ['aX'], vertex: { PUNTO: codice }, fragment: { PUNTO: codice } }
+ * (i sampler vanno dichiarati nel codice GLSL, per esempio in CUSTOM_FRAGMENT_DEFINITIONS)
  * I valori delle uniform sono letti a ogni bind: lo stesso oggetto { value } può essere condiviso tra più materiali.
  */
 export class Hook extends MaterialPluginBase {
@@ -180,7 +181,9 @@ export class Hook extends MaterialPluginBase {
       else if (t === 'vec3') { if (v.r !== undefined) ub.updateFloat3(k, v.r, v.g, v.b); else ub.updateFloat3(k, v.x, v.y, v.z); }
       else ub.updateFloat4(k, v.x, v.y, v.z, v.w);
     }
+    for (const [k, t] of Object.entries(this.spec.samplers || {})) if (t.value) ub.setTexture(k, t.value);
   }
+  getSamplers(samplers) { for (const k of Object.keys(this.spec.samplers || {})) samplers.push(k); }
   getAttributes(attributes) { for (const a of this.spec.attributes || []) attributes.push(a); }
   getCustomCode(shaderType) { return (shaderType === 'vertex' ? this.spec.vertex : this.spec.fragment) || null; }
 }

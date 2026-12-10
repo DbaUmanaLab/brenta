@@ -16,6 +16,7 @@ import {
   Mesh, PBRMaterial, DynamicTexture, Texture, Color3, Matrix, Vector3, PointLight, SpotLight, Light,
   ShadowGenerator, MeshBuilder, SubMesh, MultiMaterial, ClusteredLightContainer, Frustum, Skeleton, Bone, VertexBuffer,
 } from '@babylonjs/core';
+import { puddleHook, puddleable } from './puddles.js';
 import { E, pbr, Hook, geometryFrom, addCaster, removeCaster, addShadowGenerator } from './engine.js';
 
 const WRAP = { [THREE.RepeatWrapping]: Texture.WRAP_ADDRESSMODE, [THREE.ClampToEdgeWrapping]: Texture.CLAMP_ADDRESSMODE, [THREE.MirroredRepeatWrapping]: Texture.MIRROR_ADDRESSMODE };
@@ -108,6 +109,8 @@ export class Bridge {
     this._matMaps(rec);
     this._matParams(rec, true);
     if (src.userData.carpaint) carPaint(m);
+    if (!basic && puddleable(src)) puddleHook(m); // suolo bagnato e pozzanghere quando piove
+    if (src.userData.fogScale) new Hook(m, 'fogscale', { uniforms: { fogK: { value: src.userData.fogScale } }, vertex: { CUSTOM_VERTEX_MAIN_END: '#ifdef FOG\n  vFogDistance *= fogK;\n#endif' } }); // nebbia attenuata (monumenti lontani)
     return m;
   }
 

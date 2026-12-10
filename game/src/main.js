@@ -6,6 +6,8 @@ import { Player } from './player.js';
 import { Enemies } from './enemies.js';
 import { Env } from './env.js';
 import { UI } from './ui.js';
+import { Stage } from './stage.js';
+import { Puddles } from './puddles.js';
 import { Input } from './input.js';
 import { Audio } from './audio.js';
 import { Story } from './story.js';
@@ -39,6 +41,7 @@ const env = new Env();
 const sky = new SkySystem();
 const post = new Post(sky, env);
 const precip = new Precipitation();
+const puddles = new Puddles(); // pozzanghere (puddles.js): i materiali del suolo le ricevono dal ponte
 
 const map = await (await fetch('/map/fontaniva.json')).json();
 await loadCarPack();
@@ -54,12 +57,13 @@ const player = new Player(scene, world, audio);
 player.halo.userData.priority = 7;
 const enemies = new Enemies(scene, world, audio);
 const ui = new UI(world, input);
+ui.stage = new Stage(scene); // personaggi dentro le foto dei luoghi
 const vehicle = new Vehicle(scene, world, audio, world.car);
 const grass = new Grass(world, statics);
 const leaves = new Leaves(world, statics);
 const trees = new NearTrees();
 await trees.ready;
-const game = { scene, camera, engine: E.engine, babylon: E.scene, bridge, post, sky, precip, grass, leaves, trees, world, player, enemies, env, ui, input, audio, vehicle };
+const game = { scene, camera, engine: E.engine, babylon: E.scene, bridge, post, sky, precip, puddles, grass, leaves, trees, world, player, enemies, env, ui, input, audio, vehicle };
 const story = new Story(game);
 const locator = new Locator(world);
 game.story = story;
@@ -310,6 +314,7 @@ function frame() {
   const c = env.cur;
   sky.update(dt, camera, c, env.fogHDR);
   precip.update(dt, camera, c.rain, c.ash, env.fogHDR);
+  puddles.update(dt, precip.level);
   grass.update(dt, camera, player.pos);
   leaves.update(dt, camera, player.pos);
   trees.update(dt, camera.position);
