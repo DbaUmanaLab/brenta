@@ -7,6 +7,7 @@ import { DETAILED, SPEC_H, Kit, W, palazzo, makeCtx, makeMats, mulberry, railing
 import { makeCarModel, addStaticCar } from './vehicle.js';
 import { addTree, leafTint } from './trees.js';
 import { hedgeBox } from './hedges.js';
+import { addRaised, groundY } from './underpass.js';
 
 // ---------------------------------------------------------------- asse stradale
 class Chain {
@@ -168,6 +169,8 @@ function signTex(type) {
     } else if (type === 'chevron') { // delineatore di curva: frecce bianche su rosso
       g.fillStyle = '#d0202a'; g.fillRect(14, 0, 100, 128); g.strokeStyle = '#f4f4f0'; g.lineWidth = 14;
       for (const yy of [22, 64, 106]) { g.beginPath(); g.moveTo(40, yy - 18); g.lineTo(84, yy); g.lineTo(40, yy + 18); g.stroke(); }
+    } else if (type === 'deadEnd') { // strada senza uscita: T bianca con la barra rossa
+      blueSq(); g.fillStyle = '#fff'; g.fillRect(54, 46, 20, 64); g.fillStyle = '#d0202a'; g.fillRect(26, 22, 76, 22);
     } else if (type === 'stop') {
       g.fillStyle = '#d0202a'; g.beginPath();
       for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + Math.PI / 8; g.lineTo(64 + Math.cos(a) * 62, 64 + Math.sin(a) * 62); }
@@ -176,7 +179,7 @@ function signTex(type) {
   });
 }
 
-const SIGN_SHAPE = { pedestrian: 'sq', oneWay: 'sq', parking: 'sq', tabacchi: 'sq', chevron: 'sq' };
+const SIGN_SHAPE = { deadEnd: 'sq', pedestrian: 'sq', oneWay: 'sq', parking: 'sq', tabacchi: 'sq', chevron: 'sq' };
 
 // ---------------------------------------------------------------- vegetazione
 function palm(kit, x, z, rand, h = 6) { // ez-tree (trees.js)
@@ -1209,7 +1212,87 @@ function romaExtras({ kit, ctx, col, rand, pole, tryTree, inBuilding, planeMesh,
   pole(...(() => { const { q, x, y } = at(126, -1, W2 + 0.8); return [x, y, -q.tx, -q.ty]; })(), ['limit30']);
   pole(...(() => { const { q, x, y } = at(62, 1, W2 + 0.9); return [x, y, -q.tx, -q.ty]; })(), ['dir:CENTRO', 'dir:MUNICIPIO', 'dir:ZONA ARTIGIANALE'], 1.6);
   pole(...(() => { const { q, x, y } = at(118, 1, W2 + 0.9); return [x, y, q.tx, q.ty]; })(), ['parking']);
+  viaFornaci({ kit, col, pole, scene, ctx });
   void planeMesh; void world; void rand;
+}
+
+// ---------------------------------------------------------------- via Fornaci: strada senza uscita tagliata in due dalla ferrovia
+// (Street View fornaci2: cartello di fondo cieco all'imbocco da via Roma, a sud recinzione dell'azienda e staccionata bianca,
+// portale di limitazione d'altezza). Il vecchio passaggio a livello è chiuso: restano l'asfalto, le lastre fra le rotaie e le barriere abbassate.
+function viaFornaci({ kit, col, pole, scene, ctx }) {
+  const TRK = [-135.75, -139.4], X0 = -262, X1 = -196;          // binari (y mappa) e tratto ricostruito
+  const box = (mat, c, x0, x1, y0, y1, n0, n1) => kit.box(mat, c, x0, x1, y0, y1, -n0, -n1); // n = y mappa (nord)
+  const colRect = (x0, x1, n0, n1, h) => col.addPolygon([[x0, -n0], [x1, -n0], [x1, -n1], [x0, -n1]], h);
+  kit.base = new THREE.Matrix4();
+  // --- binari: traversine, rotaie e lastre del vecchio attraversamento
+  for (const ty of TRK) {
+    for (let x = X0; x < X1; x += 0.62) box('matte', '#77706a', x, x + 0.24, 0.1, 0.2, ty + 1.25, ty - 1.25);
+    for (const g of [-0.72, 0.72]) {
+      box('metal', '#6a6460', X0, X1, 0.2, 0.3, ty + g + 0.04, ty + g - 0.04);
+      box('metal', '#a9a49c', X0, X1, 0.3, 0.33, ty + g + 0.035, ty + g - 0.035);
+    }
+    for (const [n0, n1] of [[ty + 1.6, ty + 0.8], [ty + 0.62, ty - 0.62], [ty - 0.8, ty - 1.6]]) box('matte', '#6f6b66', -233.6, -224.0, 0.1, 0.3, n0, n1);
+  }
+  box('matte', '#3b3b3d', -233.0, -225.2, 0.02, 0.093, -120.9, -134.1);  // asfalto rimasto fino ai binari (nord)
+  box('matte', '#3b3b3d', -230.4, -223.6, 0.02, 0.093, -137.4, -137.7);
+  box('matte', '#3b3b3d', -230.0, -223.4, 0.02, 0.093, -141.0, -145.6);  // (sud)
+  // --- pali della linea aerea e fili
+  for (const x of [-250, -214]) for (const [n, sd] of [[-132.9, 1], [-142.3, -1]]) {
+    box('metal', '#8d9298', x - 0.12, x + 0.12, 0, 7.4, n + 0.09, n - 0.09);
+    box('metal', '#8d9298', x - 0.05, x + 0.05, 6.6, 6.7, n, n - sd * 4.6);
+    box('metal', '#8d9298', x - 0.04, x + 0.04, 6.0, 6.06, n, n - sd * 3.6);
+    colRect(x - 0.2, x + 0.2, n + 0.2, n - 0.2, 7);
+  }
+  { const pts = [];
+    for (const ty of TRK) for (const [h, sag] of [[5.7, 0], [6.6, 0.45]]) for (let x = X0 - 30; x < X1 + 30; x += 6) {
+      const sg = (t) => h - sag * Math.sin(((((t + 250) % 36) + 36) % 36) / 36 * Math.PI);
+      pts.push(x, sg(x), -ty, x + 6, sg(x + 6), -ty);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#2a2a2a' })));
+  }
+  // --- barriere del passaggio a livello, abbassate per sempre, con i loro armadietti
+  for (const [xb, n, dir] of [[-234.4, -133.0, 1], [-223.2, -142.0, -1]]) {
+    box('metal', '#d9d6cf', xb - 0.28, xb + 0.28, 0, 1.15, n + 0.28, n - 0.28);
+    box('dark', '#3a3a3a', xb - 0.1, xb + 0.1, 1.15, 1.45, n + 0.1, n - 0.1);
+    for (let k = 0; k < 9; k++) { const xa = xb + dir * (0.3 + k * 0.85); box('matte', k % 2 ? '#f2f2ee' : '#c8202a', Math.min(xa, xa + dir * 0.85), Math.max(xa, xa + dir * 0.85), 0.95, 1.07, n + 0.05, n - 0.05); }
+    const xt = xb + dir * 8.0; box('metal', '#d9d6cf', xt - 0.05, xt + 0.05, 0, 0.95, n + 0.05, n - 0.05); // forcella d'appoggio
+    colRect(xb - 0.3, xb + 0.3, n + 0.3, n - 0.3, 1.5);
+  }
+  // --- nord: recinzione verde della ferrovia che chiude la strada
+  for (let x = -246; x < -213.9; x += 2.5) {
+    const ds = Math.min(2.5, -213.5 - x), n = -131.6;
+    box('metal', '#3e5a3a', x - 0.03, x + 0.03, 0, 1.8, n + 0.03, n - 0.03);
+    for (let y = 0.15; y < 1.8; y += 0.15) box('dark', '#4a6a44', x, x + ds, y - 0.006, y + 0.006, n + 0.006, n - 0.006);
+    for (let xx = x + 0.15; xx < x + ds; xx += 0.15) box('dark', '#4a6a44', xx - 0.006, xx + 0.006, 0, 1.8, n + 0.006, n - 0.006);
+  }
+  colRect(-246, -213.5, -131.5, -131.7, 1.8);
+  for (const x of [-233.5, -224.6]) box('matte', '#e8e6e0', x - 0.1, x + 0.1, 0, 1.0, -131.2, -131.4); // paracarri bianchi
+  // --- sud: staccionata bianca verso i binari, muro dell'azienda col pannello fotografico (generico, senza marchio)
+  for (let x = -240; x < -216; x += 0.22) box('matte', '#f2f2ee', x, x + 0.1, 0, 1.2, -143.1, -143.15);
+  for (const y of [0.3, 0.95]) box('matte', '#f2f2ee', -240, -216, y, y + 0.08, -143.15, -143.22);
+  colRect(-240, -216, -143.05, -143.25, 1.3);
+  box('matte', '#d8d6d0', -223.0, -222.6, 0, 0.9, -143.4, -160.0);                      // muretto
+  box('matte', '#2b2b2d', -223.0, -222.75, 0.9, 2.6, -143.6, -154.0);                     // pannello scuro
+  box('matte', '#c8202a', -223.04, -222.75, 0.9, 1.15, -143.6, -154.0);                   // fascia rossa
+  { const r = mulberry(1947);
+    for (let i = 0; i < 26; i++) { const nn = -143.9 - (i % 13) * 0.78, yy = 1.25 + Math.floor(i / 13) * 0.66, v = Math.floor(90 + r() * 140);
+      box('matte', `rgb(${v},${v},${v})`, -223.05, -223.0, yy, yy + 0.6, nn, nn - 0.72); } }   // collage di foto in bianco e nero
+  for (let nn = -154.4; nn > -160; nn -= 0.16) box('dark', '#1c1c1c', -222.95, -222.85, 0.9, 2.1, nn, nn - 0.03); // cancello
+  colRect(-223.1, -222.5, -143.4, -160, 2.6);
+  // --- portale di limitazione d'altezza a strisce (Street View fornaci2/06)
+  { const n = -178, xc = -225.9;
+    for (const sx of [-3.1, 3.1]) for (let k = 0; k < 10; k++) box('matte', k % 2 ? '#f2f2ee' : '#1a1a1a', xc + sx - 0.12, xc + sx + 0.12, k * 0.48, (k + 1) * 0.48, n + 0.12, n - 0.12);
+    box('metal', '#9aa0a5', xc - 3.25, xc + 3.25, 4.5, 4.68, n + 0.1, n - 0.1);
+    for (let k = 0; k < 10; k++) box('matte', k % 2 ? '#f2f2ee' : '#c8202a', xc - 3.0 + k * 0.6, xc - 2.4 + k * 0.6, 4.2, 4.5, n + 0.04, n - 0.04);
+    for (const sx of [-3.1, 3.1]) colRect(xc + sx - 0.15, xc + sx + 0.15, n + 0.15, n - 0.15, 4.7);
+  }
+  // --- cartelli
+  pole(-233.8, -78.0, 0, 1, ['deadEnd']);                         // imbocco da via Roma
+  pole(-233.6, -129.8, 0, 1, ['noEntry']);                        // fondo nord
+  pole(-224.0, -146.2, 0, -1, ['noEntry']);                       // fondo sud
+  pole(-222.2, -179.4, 0, -1, ['height450'], 2.3);
+  void ctx;
 }
 
 
@@ -1616,12 +1699,6 @@ function vrBakery(kit, d) { // panificio: tenda bianca sopra la vetrina e scritt
   const g = new THREE.BoxGeometry(a1 - a0, 0.05, 1.1); g.rotateX(0.35); g.translate((a0 + a1) / 2, groundH - 0.6, 0.52); kit.add('matte', g, '#f2f0ea');
   ctx.sign(F, (a0 + a1) / 2, groundH - 0.95, 0.1, Math.min(2.4, a1 - a0), 0.26, 'PANIFICIO', { bg: '#f2f0ea', fg: '#5a3a22', font: 'italic bold 56px Georgia' });
 }
-function vrStation(kit, d) { // fabbricato viaggiatori: archi al piano terra, nome della stazione
-  const { L, groundH, ctx, F } = d;
-  for (let x = 1.6; x < L - 1; x += 3.0) archBay(kit, 'matte', '#f4ead2', x - 0.75, x + 0.75, 2.4, 3.15, 0, 0.12);
-  ctx.sign(F, L / 2, groundH + 0.25, 0.08, 3.0, 0.4, 'FONTANIVA', { bg: '#f4f4f0', fg: '#1d3f7a', font: 'bold 60px Arial' });
-  kit.box('matte', '#f4ead2', -0.05, L + 0.05, groundH - 0.05, groundH + 0.12, 0, 0.18);
-}
 function vrBar(kit, d) { // bar: avancorpo con la facciata in legno scuro e l'insegna
   const { L, ctx, F } = d, a0 = L * 0.35, a1 = L - 0.2, D = 4.5;
   kit.box('matte', '#f2efe8', a0, a1, 0, 3.4, 0, D); kit.box('matte', '#e6e2da', a0 - 0.2, a1 + 0.2, 3.4, 3.7, -0.2, D + 0.3);
@@ -1684,9 +1761,475 @@ function muralShed({ roof = 'blue', wall = '#cfe0ec', h } = {}) {
   };
 }
 
+// ================================================================ stazione ferroviaria di Fontaniva (foto di riferimento)
+// Fabbricato viaggiatori ottocentesco a due piani: intonaco crema, cornici bianche, finestre del piano alto ad arco
+// con le persiane brune, porte ad arco sul lato ovest, cornice marcapiano a dentelli, tetto a padiglione con la gronda scura.
+// Intorno: due binari con traversine e linea aerea, due marciapiedi rialzati (calpestabili: vedi addRaised), le scale
+// del sottopassaggio pedonale, pensiline rosse a botte, cippo commemorativo, panchine, lampioni, cartelli col nome,
+// recinzioni (muretto bianco, ringhiere nere, rete verso i campi).
+const ST_T1 = [[-483.6, -185.2], [-503.4, -194.8], [-527.5, -207.6], [-681.6, -294.0]]; // binario 1 (lato fabbricato), da est a ovest
+const ST_T2 = [[-481.4, -188.9], [-501.6, -198.8], [-525.2, -211.5], [-679.8, -297.4]]; // binario 2
+const ST_SHELTER2 = 1240212428; // la piccola costruzione sul secondo marciapiede: la pensilina
+function fontanivaStation(kit, bd, ctx) {
+  const world = ctx.world, col = world.collision, scene = ctx.scene;
+  const G = 0.55;                                    // quota dei marciapiedi e del pavimento del fabbricato
+  const H = 8.75 + G, WALL = '#efe3bf', TRIM = '#f6f3ea', PLINTH = '#e4e0d6', RED = '#8a2a30';
+  const T1 = new Chain(ST_T1), T2 = new Chain(ST_T2);
+  const frameAt = (C, s, off = 0, rot = 0) => {
+    const q = C.at(s);
+    const M = new THREE.Matrix4().makeRotationY(Math.atan2(q.ty, q.tx)).setPosition(q.x + q.rx * off, 0, -(q.y + q.ry * off));
+    return rot ? M.multiply(new THREE.Matrix4().makeRotationY(rot)) : M;
+  };
+  const ptAt = (C, s, off = 0) => { const q = C.at(s); return [q.x + q.rx * off, q.y + q.ry * off]; };
+  const colBox = (C, s, off, hl, hw, h) => { const q = C.at(s), [x, y] = ptAt(C, s, off); col.addPolygon(boxPolyRot(x, -y, hl, hw, Math.atan2(q.ty, q.tx)), h); };
+  const so = (C, x, y) => { const p = C.project(x, y); return { s: p.s, off: p.dist * p.side }; };
+  const signAt = (M, x, y, z, w, h, text, o) => ctx.sign({ M }, x, y, z, w, h, text, o);
+
+  // --- dove sta il fabbricato rispetto al binario 1
+  const cs = bd.poly.map(([x, y]) => so(T1, x, y));
+  const sE = Math.min(...cs.map((c) => c.s)), sW = Math.max(...cs.map((c) => c.s));
+  const offF = Math.min(...cs.map((c) => c.off)), offN = Math.max(...cs.map((c) => c.off));
+
+  // ================================================================ fabbricato
+  const poly = bd.poly.map(W);
+  extrudePoly(kit, poly, H, 'plaster', WALL);
+  const edges = edgesOf(poly).filter((e) => e.len > 3);
+  const q0 = T1.at((sE + sW) / 2), west = [q0.tx, -q0.ty], south = [-q0.rx, q0.ry];
+  const pick = (v) => edges.reduce((b, e) => (e.N[0] * v[0] + e.N[1] * v[1] > b.N[0] * v[0] + b.N[1] * v[1] ? e : b));
+  const eS = pick(south), eW = pick(west), eN = pick([-south[0], -south[1]]), eE = pick([-west[0], -west[1]]);
+
+  const upperWin = (x, open = false) => { // finestra del piano alto: arco a tutto sesto, cornice e sopracciglio
+    const w = 1.12, y0 = G + 5.15, y1 = G + 6.95, r = w / 2;
+    if (open) { kit.box('glass', '#1b2127', x - r, x + r, y0, y1, 0.005, 0.02); kit.halfDisk('glass', '#1b2127', x, y1, r, 0.005, 0.02); kit.box('matte', '#a8322a', x - 0.03, x + 0.03, y0, y1 + r, 0.02, 0.05); kit.box('matte', '#a8322a', x - r, x + r, y1 - 0.4, y1 - 0.35, 0.02, 0.05); }
+    else { kit.box('slats', '#5e3a2e', x - r, x + r, y0, y1, 0.005, 0.025); kit.halfDisk('dark', '#3a2620', x, y1, r, 0.005, 0.025); }
+    kit.box('matte', TRIM, x - r - 0.14, x - r, y0 - 0.04, y1, 0, 0.08);
+    kit.box('matte', TRIM, x + r, x + r + 0.14, y0 - 0.04, y1, 0, 0.08);
+    kit.arc('matte', TRIM, x, y1, r + 0.07, 0.07, 0.05, Math.PI, 6, 18);
+    kit.arc('matte', TRIM, x, y1 - 0.05, r + 0.32, 0.06, 0.1, Math.PI, 5, 18);                 // sopracciglio
+    for (const sx of [-1, 1]) kit.box('matte', TRIM, x + sx * (r + 0.32) - 0.1, x + sx * (r + 0.32) + 0.1, y1 - 0.16, y1 - 0.02, 0, 0.16);
+    kit.box('matte', TRIM, x - 0.07, x + 0.07, y1 + r + 0.02, y1 + r + 0.36, 0, 0.13);         // chiave
+    kit.box('matte', TRIM, x - r - 0.22, x + r + 0.22, y0 - 0.14, y0, 0, 0.15);                // davanzale
+  };
+  const groundArch = (x, kind) => { // apertura ad arco del piano terra: 'door' (portone a vetri con grata), 'win', 'blind'
+    const w = kind === 'door' ? 1.3 : 1.4, r = w / 2, ys = G + (kind === 'door' ? 2.55 : 2.75), yb = kind === 'door' ? G : G + 0.9;
+    if (kind === 'blind') { kit.box('plaster', '#e2d4aa', x - r, x + r, yb, ys, 0.002, 0.012); kit.halfDisk('plaster', '#e2d4aa', x, ys, r, 0.002, 0.012); kit.box('glass', '#1f262c', x - 0.45, x + 0.45, yb + 0.25, ys - 0.1, 0.012, 0.022); }
+    else {
+      kit.box(kind === 'door' ? 'dark' : 'glass', kind === 'door' ? '#2f3437' : '#1f262c', x - r, x + r, yb, ys, 0.005, 0.03);
+      kit.halfDisk('glass', '#1f262c', x, ys, r, 0.005, 0.03);
+      for (let k = x - r + 0.11; k < x + r; k += 0.13) kit.box('dark', '#18191b', k - 0.012, k + 0.012, kind === 'door' ? ys - 0.9 : yb, ys + Math.sqrt(Math.max(0, r * r - (k - x) ** 2)), 0.03, 0.045);
+      if (kind === 'door') { kit.box('dark', '#18191b', x - r, x + r, ys - 0.95, ys - 0.88, 0.03, 0.05); kit.box('dark', '#18191b', x - 0.02, x + 0.02, yb, ys - 0.9, 0.03, 0.05); }
+    }
+    kit.box('matte', TRIM, x - r - 0.16, x - r, yb - (kind === 'door' ? 0 : 0.06), ys, 0, 0.09);
+    kit.box('matte', TRIM, x + r, x + r + 0.16, yb - (kind === 'door' ? 0 : 0.06), ys, 0, 0.09);
+    kit.arc('matte', TRIM, x, ys, r + 0.08, 0.09, 0.05, Math.PI, 6, 18);
+    for (const sx of [-1, 1]) kit.box('matte', TRIM, x + sx * (r + 0.08) - 0.13, x + sx * (r + 0.08) + 0.13, ys - 0.12, ys + 0.02, 0, 0.12); // imposte
+    kit.box('matte', TRIM, x - 0.08, x + 0.08, ys + r + 0.02, ys + r + 0.32, 0, 0.12);         // chiave
+    if (kind !== 'door') kit.box('matte', TRIM, x - r - 0.2, x + r + 0.2, yb - 0.12, yb, 0, 0.14);
+  };
+  const bracketLamp = (x, y) => { // lampada a braccio ricurvo sopra le porte
+    kit.box('metal', '#d8d8d4', x - 0.04, x + 0.04, y - 0.05, y + 0.05, 0, 0.55);
+    kit.box('metal', '#d8d8d4', x - 0.18, x + 0.18, y - 0.12, y - 0.04, 0.45, 0.75);
+    kit.box('glass', '#f2efe2', x - 0.15, x + 0.15, y - 0.15, y - 0.12, 0.47, 0.73);
+  };
+  const pipe = (x) => { kit.box('metal', '#6a3a2c', x - 0.05, x + 0.05, 0, H - 0.2, 0.06, 0.16); kit.box('metal', '#6a3a2c', x - 0.05, x + 0.05, H - 0.3, H - 0.2, 0.06, 0.55); };
+
+  for (const e of edges) {
+    const F = facadeFrame(e.A, e.B, e.N), L = F.len;
+    kit.base = F.M;
+    kit.box('matte', PLINTH, -0.05, L + 0.05, 0, G + 0.45, -0.01, 0.05);                      // zoccolo
+    kit.box('matte', TRIM, -0.12, L + 0.12, G + 4.2, G + 4.55, 0, 0.14);                     // cornice marcapiano
+    kit.box('matte', TRIM, -0.08, L + 0.08, G + 4.55, G + 4.64, 0, 0.08);
+    for (let x = 0.16; x < L - 0.1; x += 0.32) kit.box('matte', TRIM, x - 0.06, x + 0.06, G + 4.05, G + 4.2, 0, 0.09); // dentelli
+    kit.box('matte', TRIM, -0.05, L + 0.05, G + 4.98, G + 5.03, 0, 0.06);                    // fascia dei davanzali
+    kit.box('matte', TRIM, -0.15, L + 0.15, H - 0.5, H - 0.3, 0, 0.12);                      // cornicione
+    kit.box('matte', TRIM, -0.3, L + 0.3, H - 0.3, H, -0.05, 0.3);
+    for (let x = 0.3; x < L - 0.2; x += 0.6) kit.box('matte', TRIM, x - 0.07, x + 0.07, H - 0.43, H - 0.3, 0.12, 0.26); // mensoline
+    kit.box('dark', '#4a2e24', -0.85, L + 0.85, H - 0.24, H - 0.16, 0.3, 0.9);                // sottogronda in legno
+    // finestre del piano alto: tre per lato, come in foto
+    const xs = e === eS ? [L * 0.245, L * 0.53, L * 0.805] : [L * 0.2, L * 0.5, L * 0.8];
+    xs.forEach((x, i) => upperWin(x, e === eS && i === 2));
+    if (e === eW) { // lato ovest: due portoni ad arco, finestrella con grata, bacheca, cassetta, lampade
+      const L1 = L * 0.2, L2 = L * 0.8;
+      groundArch(L1, 'door'); groundArch(L2, 'door');
+      kit.box('glass', '#1f262c', L * 0.5 - 0.45, L * 0.5 + 0.45, G + 1.05, G + 2.35, 0.005, 0.03);
+      for (let k = L * 0.5 - 0.38; k < L * 0.5 + 0.45; k += 0.13) kit.box('dark', '#18191b', k - 0.012, k + 0.012, G + 1.05, G + 2.35, 0.03, 0.05);
+      kit.box('matte', TRIM, L * 0.5 - 0.6, L * 0.5 + 0.6, G + 2.35, G + 2.5, 0, 0.09); kit.box('matte', TRIM, L * 0.5 - 0.6, L * 0.5 + 0.6, G + 0.95, G + 1.05, 0, 0.12);
+      kit.box('matte', '#f4f4f2', L * 0.63 - 0.45, L * 0.63 + 0.45, G + 1.1, G + 2.3, 0, 0.12);  // bacheca con l'orario
+      ctx.sign(F, L * 0.63, G + 1.7, 0.125, 0.75, 1.05, 'ORARIO', { bg: '#f2d23a', fg: '#1a1a1a', font: 'bold 64px Arial', h: 700 });
+      kit.box('dark', '#2a2a2a', L2 + 1.05, L2 + 1.65, G + 1.35, G + 1.85, 0, 0.22);             // cassetta
+      ctx.sign(F, L1 + 0.95, G + 3.55, 0.05, 1.35, 0.46, 'Fontaniva', { bg: '#1f4c9c', fg: '#ffffff', font: 'bold 72px Arial', border: '#dfe8f6' });
+      ctx.sign(F, L - 0.75, G + 2.55, 0.05, 0.42, 0.42, '→', { bg: '#1f4c9c', fg: '#ffffff', font: 'bold 80px Arial', border: '#dfe8f6' });
+      bracketLamp(L1, G + 3.75); bracketLamp(L2, G + 3.75);
+      kit.box('dark', '#3a3d40', L * 0.5 - 0.25, L * 0.5 + 0.25, G + 3.0, G + 3.35, 0, 0.3);       // faro
+      pipe(0.35); pipe(L - 0.35);
+    } else if (e === eS) { // lato binari: archi ciechi al piano terra, grande nome, condizionatore
+      xs.forEach((x) => groundArch(x, 'blind'));
+      ctx.sign(F, 1.95, G + 3.6, 0.05, 2.9, 0.62, 'Fontaniva', { bg: '#1f4c9c', fg: '#ffffff', font: 'bold 78px Arial', border: '#dfe8f6' });
+      kit.box('matte', '#ecece8', L * 0.53 + 1.05, L * 0.53 + 1.85, G + 2.9, G + 3.5, 0, 0.28);     // condizionatore
+      bracketLamp(L * 0.53 - 1.3, G + 3.85); bracketLamp(L - 1.0, G + 3.85);
+    } else if (e === eN) { // verso il piazzale: portone in legno con tre gradini, finestre ad arco
+      groundArch(L * 0.5, 'door');
+      kit.box('dark', '#5a3a24', L * 0.5 - 0.65, L * 0.5 + 0.65, G, G + 2.55, 0.03, 0.05);
+      for (let k = 0; k < 3; k++) kit.box('matte', '#cfcac0', L * 0.5 - 1.1, L * 0.5 + 1.1, k * G / 3, (k + 1) * G / 3, 0, 1.0 - k * 0.3);
+      groundArch(L * 0.2, 'win'); groundArch(L * 0.8, 'win');
+      ctx.sign(F, L * 0.5, G + 3.65, 0.05, 2.0, 0.46, 'Fontaniva', { bg: '#1f4c9c', fg: '#ffffff', font: 'bold 72px Arial', border: '#dfe8f6' });
+      pipe(0.35); pipe(L - 0.35);
+    } else { // lato est: finestre ad arco
+      groundArch(L * 0.3, 'win'); groundArch(L * 0.7, 'win');
+    }
+  }
+  kit.base = new THREE.Matrix4();
+  const ob = obb(poly);
+  hipRoof(kit, 'roof', '#93533f', ob, H + 0.12, { eave: 0.85, pitch: 0.36 });
+  kit.base = ob.M; // comignolo
+  kit.box('plaster', '#ece2c4', ob.L * 0.18 - 0.3, ob.L * 0.18 + 0.3, H, H + 2.9, -0.3, 0.3);
+  kit.box('matte', '#d8d2c2', ob.L * 0.18 - 0.38, ob.L * 0.18 + 0.38, H + 2.9, H + 3.05, -0.38, 0.38);
+  kit.box('matte', '#d8d2c2', ob.L * 0.18 - 0.2, ob.L * 0.18 + 0.2, H + 3.05, H + 3.35, -0.2, 0.2);
+  kit.base = new THREE.Matrix4();
+  bd.h = H + 2.5; if (bd.collider) bd.collider.height = bd.h;
+
+  // ================================================================ marciapiedi rialzati
+  // zone in coordinate (s, off) del binario: piani, rampe alle testate, fori per le scale del sottopassaggio
+  const st1 = so(T1, -532.4, -205.0), st1b = so(T1, -542.0, -210.5);   // scale del sottopassaggio, marciapiede 1
+  const st2 = so(T2, -526.0, -216.7), st2b = so(T2, -536.1, -222.2);   // marciapiede 2
+  const W1 = { s0: st1.s, s1: st1b.s, o0: st1.off - 1.0, o1: st1.off + 1.0 };
+  const W2s = { s0: st2.s, s1: st2b.s, o0: st2.off - 1.0, o1: st2.off + 1.0 };
+  const P1 = { C: T1, s0: 4, s1: 176, o0: 1.65, o1: offF, holes: [W1], ramps: true };
+  const YARD = { C: T1, s0: sW - 0.2, s1: sW + 8, o0: offF - 0.01, o1: offN - 0.5, holes: [], ramps: false };
+  const P2 = { C: T2, s0: 4, s1: 176, o0: -5.5, o1: -1.65, holes: [W2s], ramps: true };
+  const gap = so(T1, -516.6, -196.6); // il vialetto dal piazzale arriva all'angolo est del fabbricato
+  const STEP = { C: T1, s0: gap.s - 1.3, s1: gap.s + 1.3, o0: offF, o1: offF + 1.6 };
+  const hAt = (Z, s) => (Z.ramps ? G * Math.max(0, Math.min(1, (s - Z.s0) / 6, (Z.s1 - s) / 6)) : G);
+  const slab = (Z) => {
+    const { C } = Z;
+    for (let s = Z.s0; s < Z.s1 - 0.01; s += 3) {
+      const ds = Math.min(3, Z.s1 - s), m = s + ds / 2;
+      // fasce trasversali fuori dai fori
+      let ranges = [[Z.o0, Z.o1]];
+      for (const h of Z.holes) {
+        if (m < Math.min(h.s0, h.s1) || m > Math.max(h.s0, h.s1)) continue;
+        ranges = ranges.flatMap(([a, b]) => [[a, Math.min(b, h.o0)], [Math.max(a, h.o1), b]]).filter(([a, b]) => b - a > 0.05);
+      }
+      kit.base = frameAt(C, s);
+      const ramp0 = Z.ramps && s < Z.s0 + 6 - 0.01, ramp1 = Z.ramps && s + ds > Z.s1 - 6 + 0.01;
+      for (const [a, b] of ranges) {
+        if (ramp0 || ramp1) { // rampa alle testate: cuneo
+          const y0 = hAt(Z, s), y1 = hAt(Z, s + ds);
+          kit.prism('matte', '#b3aea4', [[0, 0], [ds + 0.02, 0], [ds + 0.02, y1], [0, y0]], a, b);
+        } else {
+          kit.box('matte', '#9f9a90', 0, ds + 0.02, 0, G - 0.05, a, b);              // muro del marciapiede
+          kit.box('matte', '#b3aea4', 0, ds + 0.02, G - 0.05, G, a, b);               // pavimento
+        }
+      }
+      if (!ramp0 && !ramp1 && Z.C === T1 && Z.ramps) { // cordolo chiaro e linea gialla sul bordo
+        kit.box('matte', '#cdc9bf', 0, ds + 0.02, G - 0.04, G + 0.005, Z.o0, Z.o0 + 0.45);
+        kit.box('matte', '#e3c23a', 0, ds + 0.02, G, G + 0.008, Z.o0 + 0.75, Z.o0 + 0.85);
+      }
+      if (!ramp0 && !ramp1 && Z.C === T2) {
+        kit.box('matte', '#cdc9bf', 0, ds + 0.02, G - 0.04, G + 0.005, Z.o1 - 0.45, Z.o1);
+        kit.box('matte', '#e3c23a', 0, ds + 0.02, G, G + 0.008, Z.o1 - 0.85, Z.o1 - 0.75);
+      }
+    }
+    kit.base = new THREE.Matrix4();
+  };
+  slab(P1); slab(YARD); slab(P2);
+  { // gradini dal vialetto al marciapiede (angolo est)
+    kit.base = frameAt(T1, STEP.s0);
+    for (let k = 0; k < 3; k++) kit.box('matte', '#b3aea4', 0, STEP.s1 - STEP.s0, 0, G * (3 - k) / 3, STEP.o0, STEP.o0 + 0.55 * (k + 1));
+    kit.base = new THREE.Matrix4();
+  }
+  // quota calpestabile (giocatore, nemici, auto)
+  const raised = (C, zones) => {
+    const pts = zones.flatMap((Z) => [ptAt(C, Z.s0, Z.o0), ptAt(C, Z.s0, Z.o1), ptAt(C, Z.s1, Z.o0), ptAt(C, Z.s1, Z.o1), ptAt(C, (Z.s0 + Z.s1) / 2, Z.o0), ptAt(C, (Z.s0 + Z.s1) / 2, Z.o1)]);
+    const xs = pts.map((p) => p[0]), zs = pts.map((p) => -p[1]);
+    addRaised({
+      box: [Math.min(...xs) - 1, Math.min(...zs) - 1, Math.max(...xs) + 1, Math.max(...zs) + 1],
+      h: (x, z) => {
+        const p = so(C, x, -z);
+        for (const Z of zones) {
+          if (p.s < Z.s0 || p.s > Z.s1 || p.off < Z.o0 || p.off > Z.o1) continue;
+          if (Z === STEP) return G * Math.max(0, Math.min(1, 1 - (p.off - Z.o0 - 0.3) / 1.4));
+          return hAt(Z, p.s);
+        }
+        return null;
+      },
+    });
+  };
+  raised(T1, [P1, YARD, STEP]); raised(T2, [P2]);
+  world.groundY = groundY;
+
+  // ================================================================ binari: massicciata, traversine, rotaie
+  for (const C of [T1, T2]) {
+    const [b0, b1] = C === T1 ? [-2.4, 1.7] : [-1.7, 2.4]; // la massicciata riempie anche l'interbinario
+    for (let s = 0; s < 200; s += 3) {
+      kit.base = frameAt(C, s);
+      kit.box('pebble', '#8b847a', 0, 3.02, 0.06, 0.15, b0, b1);
+      for (let k = 0.3; k < 3; k += 0.62) kit.box('matte', '#9a958c', k - 0.12, k + 0.12, 0.13, 0.24, -1.25, 1.25);
+      for (const z of [-0.7175, 0.7175]) {
+        kit.box('metal', '#4e4844', 0, 3.02, 0.24, 0.36, z - 0.035, z + 0.035);
+        kit.box('metal', '#b4b2ae', 0, 3.02, 0.36, 0.375, z - 0.03, z + 0.03);
+      }
+    }
+  }
+  kit.base = new THREE.Matrix4();
+
+  // ================================================================ linea aerea
+  const wires = [];
+  for (const [C, side] of [[T1, 1], [T2, -1]]) {
+    const poles = [];
+    for (let s = 8; s < 200; s += 46) {
+      const off = side * 2.55, base = (C === T1 ? P1 : P2), onP = s > base.s0 + 6 && s < base.s1 - 6;
+      kit.base = frameAt(C, s, off);
+      const y0 = onP ? G : 0;
+      kit.box('metal', '#8d9298', -0.13, 0.13, y0, 8.0, -0.1, 0.1);                               // palo
+      kit.box('metal', '#8d9298', -0.05, 0.05, 6.85, 6.95, Math.min(0, -side * 2.9), Math.max(0, -side * 2.9)); // mensola
+      kit.box('metal', '#8d9298', -0.04, 0.04, 5.95, 6.0, Math.min(0, -side * 2.6), Math.max(0, -side * 2.6));
+      const tie = new THREE.BoxGeometry(0.05, 0.05, 1.5); tie.rotateX(side * 0.62); tie.translate(0, 6.45, -side * 0.65); kit.add('metal', tie, '#8d9298');
+      kit.box('dark', '#6a5a3a', -0.06, 0.06, 5.75, 5.95, -side * 2.55 - 0.06, -side * 2.55 + 0.06); // isolatore
+      colBox(C, s, off, 0.18, 0.18, 8);
+      poles.push(s);
+    }
+    for (let i = 1; i < poles.length; i++) {
+      const a = poles[i - 1], b = poles[i];
+      for (let t = a; t < b; t += 3) {
+        const t1 = Math.min(b, t + 3), sg = (u) => 6.75 - 0.55 * Math.sin(((u - a) / (b - a)) * Math.PI);
+        const A = ptAt(C, t), B = ptAt(C, t1);
+        wires.push(A[0], 5.8, -A[1], B[0], 5.8, -B[1]);         // filo di contatto
+        wires.push(A[0], sg(t), -A[1], B[0], sg(t1), -B[1]);     // corda portante
+        wires.push(A[0], 5.8, -A[1], A[0], sg(t), -A[1]);        // pendini
+      }
+    }
+  }
+  { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3)); scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#262626' }))); }
+
+  // ================================================================ arredo dei marciapiedi
+  const lamp = (C, s, off, face) => { // lampione del marciapiede: stelo grigio e braccio verso il binario
+    kit.base = frameAt(C, s, off);
+    kit.box('metal', '#7f858a', -0.06, 0.06, G, G + 4.6, -0.06, 0.06);
+    kit.box('metal', '#7f858a', -0.04, 0.04, G + 4.5, G + 4.58, Math.min(0, face * 0.9), Math.max(0, face * 0.9));
+    kit.box('dark', '#4a4e52', -0.22, 0.22, G + 4.38, G + 4.55, face * 0.9 - 0.15, face * 0.9 + 0.15);
+    kit.box('glass', '#f4f0dc', -0.18, 0.18, G + 4.36, G + 4.38, face * 0.9 - 0.12, face * 0.9 + 0.12);
+    colBox(C, s, off, 0.1, 0.1, 5);
+  };
+  const bench = (M, x, z, rot) => { // panchina in metallo a tre posti
+    kit.base = M.clone().multiply(new THREE.Matrix4().makeRotationY(rot).setPosition(x, 0, z));
+    for (const lx of [-0.75, 0.75]) kit.box('metal', '#5a6066', lx - 0.04, lx + 0.04, G, G + 0.45, -0.22, 0.22);
+    for (let k = -1; k <= 1; k++) {
+      kit.box('metal', '#a4aaae', k * 0.55 - 0.25, k * 0.55 + 0.25, G + 0.43, G + 0.47, -0.22, 0.2);
+      const b = new THREE.BoxGeometry(0.5, 0.42, 0.03); b.rotateX(-0.18); b.translate(k * 0.55, G + 0.7, -0.24); kit.add('metal', b, '#a4aaae');
+    }
+  };
+  const nameBoard = (C, s, off, face) => { // cartello col nome su due paline, leggibile da entrambi i lati
+    kit.base = frameAt(C, s, off);
+    for (const x of [-1.15, 1.15]) kit.box('metal', '#8d9298', x - 0.04, x + 0.04, G, G + 2.85, -0.04, 0.04);
+    kit.box('matte', '#1f4c9c', -1.3, 1.3, G + 2.2, G + 2.75, -0.03, 0.03);
+    kit.base = new THREE.Matrix4();
+    for (const f of [1, -1]) signAt(frameAt(C, s, off, f > 0 ? 0 : Math.PI), 0, G + 2.475, 0.035, 2.5, 0.5, 'Fontaniva', { bg: '#1f4c9c', fg: '#ffffff', font: 'bold 76px Arial', border: '#dfe8f6' });
+    colBox(C, s, off, 1.2, 0.08, 2.8);
+  };
+  const shelter = (C, s, off, len = 3.4, dep = 1.9) => { // pensilina rossa con la copertura a botte trasparente
+    const M = frameAt(C, s, off), r = dep / 2, yS = G + 2.25;
+    kit.base = M;
+    for (const x of [-len / 2, len / 2]) for (const z of [-r, r]) kit.box('metal', RED, x - 0.05, x + 0.05, G, yS, z - 0.05, z + 0.05);
+    for (const z of [-r, r]) kit.box('metal', RED, -len / 2, len / 2, yS - 0.08, yS, z - 0.06, z + 0.06);
+    kit.box('metal', '#9aa0a4', -len / 2 + 0.2, len / 2 - 0.2, G + 0.75, G + 0.8, r - 0.12, r - 0.06);   // appoggio
+    kit.box('metal', '#9aa0a4', -len / 2 + 0.2, len / 2 - 0.2, G + 0.95, G + 1.0, r - 0.12, r - 0.06);
+    for (const x of [-len / 2 + 0.25, len / 2 - 0.25]) kit.box('metal', '#9aa0a4', x - 0.03, x + 0.03, G, G + 1.0, r - 0.12, r - 0.06);
+    kit.base = M.clone().multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2));
+    for (const x of [-len / 2, 0, len / 2]) kit.arc('metal', RED, 0, yS, r, 0.05, x, Math.PI, 5, 16);
+    kit.base = M;
+    const v = new THREE.CylinderGeometry(r + 0.02, r + 0.02, len + 0.1, 16, 1, true, Math.PI, Math.PI);
+    v.rotateZ(-Math.PI / 2); v.translate(0, yS, 0); kit.add('glass', v, '#9fb0b6');
+    kit.base = new THREE.Matrix4();
+    colBox(C, s, off - r, len / 2, 0.08, 1.1); // l'appoggio sul retro
+  };
+  const railingRun = (C, s0, s1, off, h = 1.15, y0 = 0) => { // ringhiera nera a bacchette
+    for (let s = s0; s < s1 - 0.01; s += 2.5) {
+      const ds = Math.min(2.5, s1 - s);
+      kit.base = frameAt(C, s, off);
+      for (let x = 0.06; x < ds; x += 0.13) kit.box('dark', '#232323', x - 0.012, x + 0.012, y0, y0 + h, -0.012, 0.012);
+      kit.box('dark', '#232323', 0, ds, y0 + h - 0.05, y0 + h, -0.03, 0.03); kit.box('dark', '#232323', 0, ds, y0 + 0.1, y0 + 0.14, -0.02, 0.02);
+      kit.box('dark', '#232323', -0.04, 0.04, y0, y0 + h + 0.05, -0.04, 0.04);
+      colBox(C, s + ds / 2, off, ds / 2, 0.06, y0 + h);
+    }
+    kit.base = new THREE.Matrix4();
+  };
+  const meshRun = (C, s0, s1, off, h = 1.6) => { // rete verde plastificata sui paletti
+    for (let s = s0; s < s1 - 0.01; s += 2.5) {
+      const ds = Math.min(2.5, s1 - s);
+      kit.base = frameAt(C, s, off);
+      kit.box('metal', '#3e5a3a', -0.03, 0.03, 0, G + h, -0.03, 0.03);
+      for (let y = G + 0.15; y < G + h; y += 0.15) kit.box('dark', '#4a6a44', 0, ds, y - 0.006, y + 0.006, -0.006, 0.006);
+      for (let x = 0.15; x < ds; x += 0.15) kit.box('dark', '#4a6a44', x - 0.006, x + 0.006, G, G + h, -0.006, 0.006);
+      colBox(C, s + ds / 2, off, ds / 2, 0.05, G + h);
+    }
+    kit.base = new THREE.Matrix4();
+  };
+  const stairWell = (C, W, label) => { // scale del sottopassaggio: parapetti in cemento, gradini che scendono nel buio
+    const dir = Math.sign(W.s1 - W.s0), len = Math.abs(W.s1 - W.s0), sA = Math.min(W.s0, W.s1);
+    const M = frameAt(C, sA);
+    kit.base = M;
+    const z0 = W.o0, z1 = W.o1;
+    for (const [a, b] of [[z0 - 0.22, z0], [z1, z1 + 0.22]]) {
+      kit.box('matte', '#aaa59b', 0, len, 0, G + 1.0, a, b);
+      kit.box('metal', '#7f858a', 0, len, G + 1.0, G + 1.05, (a + b) / 2 - 0.03, (a + b) / 2 + 0.03);
+    }
+    const xEnd = dir > 0 ? len : 0; // testata chiusa in fondo alla scala
+    kit.box('matte', '#aaa59b', xEnd - 0.11, xEnd + 0.11, 0, G + 1.0, z0 - 0.22, z1 + 0.22);
+    for (let k = 0; k < 6; k++) { // primi gradini, poi il buio
+      const x = dir > 0 ? k * 0.32 : len - (k + 1) * 0.32;
+      kit.box('matte', '#b8b3a9', x, x + 0.32, 0, G - (k + 1) * (G / 6.5), z0, z1);
+    }
+    const xd0 = dir > 0 ? 6 * 0.32 : 0, xd1 = dir > 0 ? len : len - 6 * 0.32;
+    kit.box('dark', '#0b0b0c', xd0, xd1, 0, 0.015, z0, z1);
+    kit.box('dark', '#26282a', xd0, xd1, 0, G - 0.02, z0, z0 + 0.02); kit.box('dark', '#26282a', xd0, xd1, 0, G - 0.02, z1 - 0.02, z1);
+    kit.base = new THREE.Matrix4();
+    colBox(C, sA + len / 2, (z0 + z1) / 2, len / 2, (z1 - z0) / 2 + 0.22, G + 1.05);
+    // cartello del sottopassaggio all'imbocco
+    const sTop = W.s0 - dir * 0.6;
+    kit.base = frameAt(C, sTop, z1 + 0.35);
+    kit.box('metal', '#8d9298', -0.04, 0.04, G, G + 2.6, -0.04, 0.04);
+    kit.base = new THREE.Matrix4();
+    signAt(frameAt(C, sTop, z1 + 0.35, dir > 0 ? Math.PI / 2 : -Math.PI / 2), 0, G + 2.35, 0.05, 1.5, 0.4, label, { bg: '#1f4c9c', fg: '#ffffff', font: 'bold 48px Arial', border: '#dfe8f6' });
+    signAt(frameAt(C, sTop, z1 + 0.35, dir > 0 ? -Math.PI / 2 : Math.PI / 2), 0, G + 2.35, 0.05, 1.5, 0.4, label, { bg: '#1f4c9c', fg: '#ffffff', font: 'bold 48px Arial', border: '#dfe8f6' });
+  };
+  const endSign = (C, s, off, rot) => { // testata del marciapiede: divieto di attraversare i binari
+    kit.base = frameAt(C, s, off);
+    kit.box('metal', '#8d9298', -0.03, 0.03, 0, 2.2, -0.03, 0.03);
+    kit.base = new THREE.Matrix4();
+    signAt(frameAt(C, s, off, rot), 0, 1.85, 0.04, 0.9, 0.55, 'VIETATO ATTRAVERSARE I BINARI', { bg: '#f4f4f0', fg: '#c8202a', font: 'bold 34px Arial', border: '#c8202a' });
+  };
+
+  // marciapiede 1
+  const inBld = (s) => s > sE - 1 && s < sW + 1;
+  for (let s = 12; s < 172; s += 16) if (!inBld(s) && !(s > W1.s0 - 1.5 && s < W1.s1 + 1.5)) lamp(T1, s, offF - 0.6, -1);
+  nameBoard(T1, sE - 24, offF - 0.7, -1); nameBoard(T1, sW + 34, offF - 0.7, -1);
+  shelter(T1, sW - 4.4, offF - 1.45);
+  { // cippo commemorativo davanti all'angolo est del fabbricato
+    kit.base = frameAt(T1, sE + 1.2, offF - 1.5);
+    kit.box('matte', '#bdb8ae', -1.6, 1.6, G, G + 0.3, -0.6, 0.6);
+    kit.box('matte', '#ebe8e0', 0.4, 1.3, G + 0.3, G + 1.45, -0.45, -0.05);
+    kit.box('dark', '#4a4a46', 0.5, 1.2, G + 0.45, G + 1.3, -0.47, -0.45);
+    for (const [x, y] of [[0.7, 1.15], [1.0, 1.15], [0.85, 0.9]]) kit.disk('metal', '#b8a060', x, G + y, 0.07, -0.49, -0.47, 10);
+    kit.box('matte', '#a9a49a', -1.2, 0.2, G + 0.3, G + 2.9, -0.15, 0.25);
+    kit.box('matte', '#a9a49a', -0.55, 0.2, G + 2.9, G + 3.3, -0.15, 0.25);
+    const fin = new THREE.BoxGeometry(1.3, 0.04, 0.5); fin.rotateZ(0.5); fin.translate(-0.9, G + 2.3, 0.1); kit.add('metal', fin, '#6a6e72');
+    kit.base = new THREE.Matrix4();
+    colBox(T1, sE + 1.2, offF - 1.5, 1.6, 0.6, 3.3);
+  }
+  bench(frameAt(T1, sW + 1.1), 0, offF + 3.6, Math.PI / 2);        // davanti al lato ovest
+  bench(frameAt(T1, sW + 1.1), 0, offF + 6.8, Math.PI / 2);
+  bench(frameAt(T1, sE - 9), 0, offF - 0.7, Math.PI);
+  bench(frameAt(T1, sW + 22), 0, offF - 0.7, Math.PI);
+  kit.base = new THREE.Matrix4();
+  stairWell(T1, W1, 'SOTTOPASSAGGIO');
+  // recinzioni del marciapiede 1: ringhiera sul retro, muretto bianco alla fine del piazzaletto ovest
+  railingRun(T1, P1.s0 + 6, STEP.s0, offF + 0.08, 1.15, G);
+  railingRun(T1, STEP.s1, sE, offF + 0.08, 1.15, G);
+  railingRun(T1, sW + 8, P1.s1 - 6, offF + 0.08, 1.15, G);
+  railingRun(T1, sW - 0.2, sW + 8, offN - 0.42, 1.15, G);
+  {
+    kit.base = frameAt(T1, sW + 8);
+    kit.box('matte', '#eeebe4', -0.13, 0.13, 0, G + 0.8, offF, offN - 0.45);
+    kit.box('matte', '#dcd8d0', -0.17, 0.17, G + 0.8, G + 0.87, offF, offN - 0.45);
+    kit.base = new THREE.Matrix4();
+    colBox(T1, sW + 8, (offF + offN - 0.45) / 2, 0.15, (offN - 0.45 - offF) / 2, G + 1);
+  }
+  endSign(T1, P1.s0 + 0.6, 3.6, 0); endSign(T1, P1.s1 - 0.6, 3.6, 0);
+
+  // marciapiede 2
+  for (let s = 12; s < 172; s += 16) if (!(s > W2s.s0 - 2 && s < W2s.s1 + 2)) lamp(T2, s, -5.0, 1);
+  nameBoard(T2, sE - 18, -4.6, 1); nameBoard(T2, sW + 30, -4.6, 1);
+  { // pensilina: la costruzione della mappa sul secondo marciapiede
+    const sb = world.map.buildings.find((b) => b.id === ST_SHELTER2);
+    let px = -519.6, py = -213.3;
+    if (sb) { px = 0; py = 0; for (const p of sb.poly) { px += p[0]; py += p[1]; } px /= sb.poly.length; py /= sb.poly.length; }
+    const p = so(T2, px, py);
+    shelter(T2, p.s, Math.max(-4.4, Math.min(-3.1, p.off)), 4.2, 1.9);
+  }
+  bench(frameAt(T2, sE - 6), 0, -4.4, 0); bench(frameAt(T2, sW + 14), 0, -4.4, 0);
+  kit.base = new THREE.Matrix4();
+  stairWell(T2, W2s, 'SOTTOPASSAGGIO');
+  meshRun(T2, P2.s0 + 6, P2.s1 - 6, -5.42, 1.6);
+  endSign(T2, P2.s0 + 0.6, -3.6, Math.PI); endSign(T2, P2.s1 - 0.6, -3.6, Math.PI);
+}
+
+// ---------------------------------------------------------------- vecchia fornace di via Fornaci
+// Fra la ferrovia e il supermercato, a ovest di via Fornaci (posizione indicata dall'utente sulla foto satellitare):
+// due capannoni in mattoni a vista; sul corpo nord le due ciminiere gemelle con la passerella.
+const FORNACE_N = 367668804, FORNACE_S = 367670170, FORNACE = [FORNACE_N, FORNACE_S];
+function brickFrustum(kit, color, x, z, y0, y1, w0, w1, rot = 0) { // tronco di piramide quadrata, UV in metri (la texture non si stira)
+  const T = 1.6, h = y1 - y0, pos = [], uv = [];
+  const c = Math.cos(rot), sn = Math.sin(rot), P = (lx, y, lz) => [x + lx * c + lz * sn, y, z - lx * sn + lz * c];
+  const a = w0 / 2, b = w1 / 2, sl = Math.hypot(h, a - b);
+  for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { // le quattro facce, viste da fuori
+    const tx = -dz, tz = dx;               // tangente (antioraria vista dall'alto)
+    const q = (hw, y, side) => P(dx * hw + tx * hw * side, y, dz * hw + tz * hw * side);
+    const A = q(a, y0, -1), B = q(a, y0, 1), C = q(b, y1, 1), D = q(b, y1, -1);
+    const uB = w0 / T, uC = (a + b) / T, uD = (a - b) / T, v1 = sl / T;
+    pos.push(...A, ...C, ...B, ...A, ...D, ...C);                  // ordine che dà la normale verso l'esterno
+    uv.push(0, 0, uC, v1, uB, 0, 0, 0, uD, v1, uC, v1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  kit.base = new THREE.Matrix4(); kit.add('brick', g, color);
+}
+function fornace(kit, bd, ctx) {
+  const poly = bd.poly.map(W), H = 7.2, BR = '#f2ddd2', BR2 = '#e2c4b4';
+  // --- capannone del forno: muri in mattoni a vista, archi delle bocche, lesene, tetto a padiglione in coppi
+  extrudePoly(kit, poly, H, 'matte', '#8a4a38');
+  for (const e of edgesOf(poly)) {
+    const F = facadeFrame(e.A, e.B, e.N), L = F.len;
+    kit.base = F.M;
+    kit.box('brick', BR, 0, L, 0, H, 0, 0.04);
+    kit.box('brick', BR2, -0.05, L + 0.05, H - 0.55, H, 0.04, 0.16);                       // cornice a dentelli
+    for (let x = 0.4; x < L - 0.2; x += 0.5) kit.box('brick', BR2, x, x + 0.24, H - 0.75, H - 0.55, 0.04, 0.12);
+    kit.box('brick', BR2, -0.05, L + 0.05, 0, 0.45, 0.04, 0.14);                             // zoccolo
+    if (L < 6) continue;
+    const n = Math.floor((L - 1.5) / 3.6), x0 = (L - (n - 1) * 3.6) / 2;
+    for (let i = 0; i < n; i++) {
+      const x = x0 + i * 3.6;
+      kit.box('dark', '#241a16', x - 0.75, x + 0.75, 0.45, 2.0, 0.04, 0.06);               // bocca del forno
+      kit.halfDisk('dark', '#241a16', x, 2.0, 0.75, 0.04, 0.06, 14);
+      kit.arc('brick', BR2, x, 2.0, 0.86, 0.12, 0.08, Math.PI, 4, 14);                       // ghiera in mattoni
+      if (i < n - 1) kit.box('brick', BR2, x + 1.6, x + 2.0, 0.45, H - 0.75, 0.04, 0.24);   // lesena
+      kit.box('dark', '#2a2420', x - 0.5, x + 0.5, 4.3, 5.3, 0.04, 0.06);                    // finestrella alta
+      kit.box('brick', BR2, x - 0.62, x + 0.62, 5.3, 5.5, 0.04, 0.14);
+    }
+  }
+  const ob = obb(poly);
+  hipRoof(kit, 'roof', '#8a5a48', ob, H, { eave: 0.6, pitch: 0.3 });
+  kit.base = new THREE.Matrix4();
+  // --- le due ciminiere gemelle con la passerella
+  if (bd.id !== FORNACE_N) return;
+  const C = [-262, 188], u = [0.894, 0.447], rot = Math.atan2(-u[1], u[0]); // mondo (x, z): centro della coppia e direzione fra le due
+  const top = 28.5;
+  for (const k of [-1, 1]) {
+    const x = C[0] + u[0] * 3.6 * k, z = C[1] + u[1] * 3.6 * k;
+    brickFrustum(kit, BR, x, z, 0, 3.0, 3.3, 3.2, rot);           // basamento
+    brickFrustum(kit, BR2, x, z, 3.0, 3.5, 3.5, 3.5, rot);        // cornice del basamento
+    brickFrustum(kit, BR, x, z, 3.5, 22.5, 2.7, 1.9, rot);        // fusto rastremato
+    for (const y of [9, 15.5]) brickFrustum(kit, BR2, x, z, y, y + 0.3, 2.6 - (y - 3.5) * 0.042 + 0.2, 2.6 - (y - 3.5) * 0.042 + 0.2, rot); // fasce
+    brickFrustum(kit, BR2, x, z, 22.5, 23.4, 1.9, 2.5, rot);      // mensole del coronamento
+    brickFrustum(kit, BR, x, z, 23.4, 24.6, 2.5, 2.5, rot);       // coronamento
+    brickFrustum(kit, BR2, x, z, 24.6, 25.0, 2.7, 2.7, rot);
+    brickFrustum(kit, BR, x, z, 25.0, 26.2, 1.9, 1.7, rot);       // lanterna
+    brickFrustum(kit, BR, x, z, 26.2, top, 1.7, 0.06, rot);       // cuspide
+    kit.base = new THREE.Matrix4().makeRotationY(rot).setPosition(x, 0, z);
+    for (const s of [-1, 1]) kit.box('dark', '#1e1814', -0.35, 0.35, 24.6 - 1.05, 24.4, s * 1.25 - 0.02, s * 1.25 + 0.02); // aperture del coronamento
+    kit.base = new THREE.Matrix4();
+  }
+  kit.base = new THREE.Matrix4().makeRotationY(rot).setPosition(C[0], 0, C[1]);
+  kit.box('brick', BR, -2.75, 2.75, 18.6, 19.6, -0.75, 0.75);              // passerella in mattoni tra le ciminiere
+  for (const s of [-1, 1]) kit.box('metal', '#3a3532', -2.6, 2.6, 19.6, 20.6, s * 0.72 - 0.03, s * 0.72 + 0.03); // parapetti
+  kit.base = new THREE.Matrix4(); // il collider è quello del capannone, le ciminiere stanno dentro
+}
+
 const VR_ROOF = { roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 };
 const VR_STATION = 367672921;
-const VR_CLAIM = [VR_STATION, 367675906, 367670540, 367672846, 367670552, 367670553, 367670301];
+const VR_CLAIM = [VR_STATION, ST_SHELTER2, 367675906, 367670540, 367672846, 367670552, 367670553, 367670301];
 const VR_SPECS = {
   367675693: { h: 13.0, floors: 4, groundH: 3.0, wall: '#e08a4e', trim: '#f0c8a8', shutter: '#6a4a30', shutterType: 'roller', balconies: true, railCol: '#3a3a38', ...VR_ROOF, eave: 0.9 },
   367675317: { h: 10.4, floors: 3, wall: '#e08a4e', trim: '#f0c8a8', shutter: '#6a4a30', shutterType: 'roller', balconies: true, railCol: '#3a3a38', ...VR_ROOF },
@@ -1701,7 +2244,6 @@ const VR_SPECS = {
   367675093: { h: 7.6, floors: 2, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#f4f2ec', trim: '#e6e2d8', shutter: '#2f8a5a', shutterType: 'roller', ...VR_ROOF, decorate: vrBakery },
   367675025: { h: 9.6, floors: 3, groundH: 3.0, wall: '#dccaa4', trim: '#e9dcc0', shutter: '#6a4a30', shutterType: 'wood', balcony: true, railCol: '#2a2a28', ...VR_ROOF },
   367671515: { h: 9.6, floors: 3, groundH: 3.0, wall: '#dccaa4', trim: '#e9dcc0', shutter: '#6a4a30', shutterType: 'wood', ...VR_ROOF },
-  [VR_STATION]: { h: 9.6, floors: 2, groundH: 4.0, wall: '#ead28e', trim: '#f4ead2', shutter: '#6a4a30', shutterType: 'wood', ...VR_ROOF, roofCol: '#8f5a46', chimneys: 2, decorate: vrStation },
   367675786: { h: 9.6, floors: 3, wall: '#efe6d2', trim: '#f6f0e2', shutter: '#8a4a2a', shutterType: 'wood', balcony: true, railCol: '#2a2a28', ...VR_ROOF, decorate: vrBar },
   367669949: { h: 8.0, floors: 2, blank: true, wall: '#e9e9e4', trim: '#d9d9d4', roof: 'flat', decorate: vrFins },
   367675219: { h: 7.4, floors: 2, groundH: 3.6, wall: '#9fb6dc', trim: '#f2f2ee', shutter: '#5a5e62', shutterType: 'roller', roof: 'flat', decorate: vrOffice },
@@ -1721,6 +2263,10 @@ const VR_SPECS = {
   367675542: { h: 7.4, floors: 2, wall: '#ead27a', trim: '#f4e8c0', shutter: '#6a4a30', shutterType: 'roller', ...VR_ROOF },
 };
 const VR_CUSTOM = {
+  [VR_STATION]: fontanivaStation,
+  [ST_SHELTER2]: () => {}, // pensilina del secondo marciapiede, costruita con la stazione
+  [FORNACE_N]: fornace,
+  [FORNACE_S]: fornace,
   367670326: muralShed({ roof: 'blue' }),
   367673020: muralShed({ roof: 'tile', wall: '#cfdcea' }),
   367670301: muralShed({ roof: 'blue', wall: '#eef0f2' }),
@@ -2755,21 +3301,6 @@ function vrExtras({ kit, col, rand, pole, tryTree, inBuilding, planeMesh, chain,
   for (let s = 396; s < 414; s += 1.2) { const { x, y } = at(s, -1, W2 + 2.2); const g = new THREE.IcosahedronGeometry(0.55, 1); g.scale(1, 0.7, 1); g.translate(x, 0.45, -y); kit.add('leaf', g, '#c9b84a'); }
   car(404, -1, W2 + 7, false);
 
-  // --- le due torri della vecchia fornace dietro il muro di mattoni (s 440-560)
-  {
-    for (const dx of [-4.2, 4.2]) {
-      kit.base = local(505, -1, W2 + 46, dx);
-      const t = new THREE.CylinderGeometry(1.4, 2.5, 26, 8); t.translate(0, 13, 0); kit.add('brick', t, '#ffffff');
-      const c = new THREE.ConeGeometry(1.65, 5, 8); c.translate(0, 28.5, 0); kit.add('brick', c, '#e0c0b0');
-      for (const y of [7, 15, 23]) { const b = new THREE.CylinderGeometry(2.5 - y * 0.042 + 0.12, 2.5 - y * 0.042 + 0.12, 0.35, 8); b.translate(0, y, 0); kit.add('matte', b, '#9a5a44'); }
-    }
-    kit.base = local(505, -1, W2 + 46);
-    kit.box('brick', '#ffffff', -3.0, 3.0, 19.5, 21.0, -0.7, 0.7);  // passerella tra le torri
-    kit.box('brick', '#ffffff', -9, 9, 0, 5.5, -5, 5);              // corpo basso della fornace
-    const rf = new THREE.BoxGeometry(19, 0.2, 11); rf.translate(0, 5.6, 0); kit.add('roof', rf, '#9a5c44');
-    kit.base = new THREE.Matrix4();
-    const p = at(505, -1, W2 + 46); col.addPolygon(boxPolyRot(p.x, -p.y, 9.5, 5.5, Math.atan2(p.q.ty, p.q.tx)), 6);
-  }
   for (const [s, off] of [[470, 10], [486, 14], [520, 12], [455, 8]]) tree(s, -1, W2 + off, 'broad', 9 + r() * 4, 1.0, '#4a7a34');
   tree(498, -1, W2 + 9, 'pine', 10, 0.35, '#3a5a30');
   // --- tettoia a capanna verde (s 478) e campo di alberi giovani a nord (s 490-640)
@@ -3913,6 +4444,7 @@ const STREETS = [
   },
   {
     key: 'roma', start: [-71, -19], W2: 3.6, maxLen: 250,
+    claim: FORNACE, // la fornace di via Fornaci (viaFornaci è chiamata da romaExtras)
     match: (r) => r.t === 'secondary' && (!r.name || r.name === 'Via Roma'),
     sidewalk: (q, s) => s > 7,
     fence: () => false,
@@ -4032,7 +4564,7 @@ const STREETS = [
       { sd: -1, s0: 186, s1: 336, style: 'none' },                   // piazzale della stazione e uffici
       { sd: -1, s0: 390, s1: 420, style: 'none' },
       { sd: -1, s0: 420, s1: 468, style: 'guardrail', gate: false },
-      { sd: -1, s0: 468, s1: 532, style: 'brickWall' },              // muro della fornace
+      { sd: -1, s0: 468, s1: 532, style: 'brickWall' },              // muro di mattoni
       { sd: -1, s0: 740, s1: 1072, style: 'none' },                  // capannoni e parcheggio camion
       { sd: -1, s0: 1072, s1: 1530, style: 'guardrail', gate: false },
       { sd: -1, s0: 1530, s1: 1645, style: 'none' },
@@ -4484,6 +5016,7 @@ function buildStreet(scene, world, def, P, kit, ctx) {
     m.matrix.copy(F.M).multiply(new THREE.Matrix4().makeTranslation(x, y, z));
     scene.add(m); flat.push(m);
   };
+  ctx.scene = scene;
   ctx.sign = (F, x, y, z, w, h, text, o = {}) => {
     const tex = textTex(text, { ...o, w: 512, h: o.h ?? Math.round(512 * h / w) });
     const m = planeMesh(w, h, tex, !o.bg);
@@ -4815,7 +5348,7 @@ function buildStreet(scene, world, def, P, kit, ctx) {
           for (const yy of [0.5, 1.05]) kit.box('metal', '#7a4a2e', x0, x1, yy, yy + 0.06, zb - 0.03, zb + 0.03);
           if (i % 2 === 0) kit.box('metal', '#6a3e26', x0 - 0.04, x0 + 0.04, 0, 1.15, zb - 0.04, zb + 0.04);
         }
-      } else if (run.style === 'brickWall') { // muro alto in mattoni con la copertina (fornace, s 470-530)
+      } else if (run.style === 'brickWall') { // muro alto in mattoni con la copertina (s 470-530)
         kit.box('brick', '#ffffff', x0, x1, 0, 2.1, -0.17, 0.17);
         kit.box('matte', '#c9bfae', x0, x1, 2.1, 2.2, -0.2, 0.2);
         if (i % 5 === 0) kit.box('brick', '#ffffff', x0 - 0.25, x0 + 0.25, 0, 2.4, -0.25, 0.25);

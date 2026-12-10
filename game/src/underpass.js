@@ -85,8 +85,18 @@ export function prepareUnderpasses(map) {
 
 export function underpassHoles() { return UP.map((u) => u.poly); }
 
+// superfici rialzate calpestabili (marciapiedi della stazione): { box: [x0, z0, x1, z1] in mondo, h(x, z) → quota o null }
+const RAISED = [];
+export function addRaised(r) { RAISED.push(r); }
+
 // quota del suolo (coordinate three: x, z = -y)
 export function groundY(x, z) {
+  for (const r of RAISED) {
+    const [x0, z0, x1, z1] = r.box;
+    if (x < x0 || x > x1 || z < z0 || z > z1) continue;
+    const h = r.h(x, z);
+    if (h != null) return h;
+  }
   const y = -z;
   for (const u of UP) {
     const [x0, y0, x1, y1] = u.box;
