@@ -18,6 +18,7 @@ import { Precipitation } from './rain.js';
 import { Grass } from './grass.js';
 import { NearTrees } from './trees.js';
 import { updateHedges } from './hedges.js';
+import { Leaves } from './leaves.js';
 
 // --- motore: Babylon.js. three resta come libreria di geometria e grafo logico della scena (vedi bridge.js)
 const canvas = document.createElement('canvas');
@@ -55,9 +56,10 @@ const enemies = new Enemies(scene, world, audio);
 const ui = new UI(world, input);
 const vehicle = new Vehicle(scene, world, audio, world.car);
 const grass = new Grass(world, statics);
+const leaves = new Leaves(world, statics);
 const trees = new NearTrees();
 await trees.ready;
-const game = { scene, camera, engine: E.engine, babylon: E.scene, bridge, post, sky, precip, grass, trees, world, player, enemies, env, ui, input, audio, vehicle };
+const game = { scene, camera, engine: E.engine, babylon: E.scene, bridge, post, sky, precip, grass, leaves, trees, world, player, enemies, env, ui, input, audio, vehicle };
 const story = new Story(game);
 const locator = new Locator(world);
 game.story = story;
@@ -309,6 +311,7 @@ function frame() {
   sky.update(dt, camera, c, env.fogHDR);
   precip.update(dt, camera, c.rain, c.ash, env.fogHDR);
   grass.update(dt, camera, player.pos);
+  leaves.update(dt, camera, player.pos);
   trees.update(dt, camera.position);
   updateHedges(dt, camera.position);
   // copia della scena logica in Babylon, poi rendering

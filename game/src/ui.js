@@ -164,34 +164,156 @@ export class UI {
     this.mapImg = c; this.mapScale = S;
   }
 
+  // indice di ricerca della mappa: luoghi del gioco, vie, aree con nome, frazioni, punti di interesse
+  _searchIndex() {
+    if (this._index) return this._index;
+    const map = this.world.map, out = [];
+    const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const add = (name, kind, x, y, lines) => { if (name) out.push({ name, kind, x, y, lines, key: norm(name) }); };
+    for (const p of Object.values(this.world.places)) add(p.label, 'luogo', p.x, p.y);
+    const roads = new Map();
+    for (const r of map.roads) if (r.name) (roads.get(r.name) || roads.set(r.name, []).get(r.name)).push(r.pts);
+    for (const [name, lines] of roads) {
+      // il vertice più vicino al baricentro della via
+      let cx = 0, cy = 0, n = 0;
+      for (const l of lines) for (const [x, y] of l) { cx += x; cy += y; n++; }
+      cx /= n; cy /= n;
+      let best = lines[0][0], bd = Infinity;
+      for (const l of lines) for (const q of l) { const d = Math.hypot(q[0] - cx, q[1] - cy); if (d < bd) { bd = d; best = q; } }
+      add(name, 'via', best[0], best[1], lines);
+    }
+    for (const a of map.named || []) {
+      let cx = 0, cy = 0; for (const [x, y] of a.poly) { cx += x; cy += y; }
+      add(a.name, 'area', cx / a.poly.length, cy / a.poly.length);
+    }
+    for (const l of map.localities || []) add(l.name, l.k === 'village' ? 'paese' : 'frazione', l.x, l.y);
+    for (const p of map.pois || []) add(p.name, p.k, p.x, p.y);
+    this._norm = norm;
+    return (this._index = out);
+  }
+
   fullMap(player, state) {
     const B = this.world.map.bounds, S = this.mapScale;
-    this.openPanel('<h3>Mappa di Fontaniva</h3><canvas id="bigmap"></canvas><div style="font-size:12px;color:#888;margin-top:6px">Dati cartografici © OpenStreetMap contributors (ODbL) · Foto di riferimento © Mapillary contributors (CC BY-SA 4.0)</div>', (el) => {
+    this.openPanel(`<h3>Mappa di Fontaniva</h3>
+      <div id="mapsearch" style="position:sticky;top:-1px;z-index:2;background:rgba(10,9,8,.97);padding:4px 0 8px">
+        <input id="mapq" type="text" placeholder="Cerca una via o un luogo…  (Invio: mostra · doppio clic o ›: vai)" autocomplete="off"
+          style="width:100%;box-sizing:border-box;padding:7px 10px;background:#1b1916;border:1px solid #554;color:#e8dcc4;font:14px Georgia">
+        <div id="mapres" style="max-height:220px;overflow-y:auto"></div>
+      </div>
+      <canvas id="bigmap"></canvas><div style="font-size:12px;color:#888;margin-top:6px">Dati cartografici © OpenStreetMap contributors (ODbL) · Foto di riferimento © Mapillary contributors (CC BY-SA 4.0)</div>`, (el) => {
       const cv = el.querySelector('#bigmap');
       cv.width = this.mapImg.width; cv.height = this.mapImg.height;
       const g = cv.getContext('2d');
-      g.drawImage(this.mapImg, 0, 0);
-      g.font = 'bold 13px Georgia';
-      for (const [k, p] of Object.entries(this.world.places)) {
-        if (!state.known.has(k)) continue;
-        const x = (p.x - B.minX) * S, y = (B.maxY - p.y) * S;
-        g.fillStyle = '#5a140c'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill();
-        g.fillStyle = '#2a1a10'; g.fillText(p.label, x + 8, y + 4);
-      }
-      if (state.target) {
-        const tx = (state.target.x - B.minX) * S, ty = (B.maxY + state.target.z) * S;
-        g.fillStyle = '#ffcc33'; g.strokeStyle = '#000'; g.lineWidth = 2;
-        g.beginPath(); g.moveTo(tx, ty - 10); g.lineTo(tx + 8, ty); g.lineTo(tx, ty + 10); g.lineTo(tx - 8, ty); g.closePath(); g.stroke(); g.fill();
-        g.fillStyle = '#000'; g.font = 'bold 13px Georgia'; g.fillText('Obiettivo', tx + 12, ty + 4);
-      }
-      const px = (player.pos.x - B.minX) * S, py = (B.maxY + player.pos.z) * S;
-      g.save(); g.translate(px, py); g.rotate(-player.yaw + Math.PI);
-      g.fillStyle = '#0a3a8a'; g.beginPath(); g.moveTo(0, -9); g.lineTo(6, 7); g.lineTo(-6, 7); g.closePath(); g.fill();
-      g.restore();
-      // centra lo scroll sul giocatore
+      const MX = (x) => (x - B.minX) * S, MY = (y) => (B.maxY - y) * S;
+      let sel = null;
+      const draw = () => {
+        g.drawImage(this.mapImg, 0, 0);
+        g.font = 'bold 13px Georgia';
+        for (const [k, p] of Object.entries(this.world.places)) {
+          if (!state.known.has(k)) continue;
+          const x = MX(p.x), y = MY(p.y);
+          g.fillStyle = '#5a140c'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill();
+          g.fillStyle = '#2a1a10'; g.fillText(p.label, x + 8, y + 4);
+        }
+        if (state.target) {
+          const tx = MX(state.target.x), ty = MY(-state.target.z);
+          g.fillStyle = '#ffcc33'; g.strokeStyle = '#000'; g.lineWidth = 2;
+          g.beginPath(); g.moveTo(tx, ty - 10); g.lineTo(tx + 8, ty); g.lineTo(tx, ty + 10); g.lineTo(tx - 8, ty); g.closePath(); g.stroke(); g.fill();
+          g.fillStyle = '#000'; g.font = 'bold 13px Georgia'; g.fillText('Obiettivo', tx + 12, ty + 4);
+        }
+        const px = MX(player.pos.x), py = MY(-player.pos.z);
+        g.save(); g.translate(px, py); g.rotate(-player.yaw + Math.PI);
+        g.fillStyle = '#0a3a8a'; g.beginPath(); g.moveTo(0, -9); g.lineTo(6, 7); g.lineTo(-6, 7); g.closePath(); g.fill();
+        g.restore();
+        if (sel) { // risultato della ricerca: via evidenziata e segnaposto
+          g.lineCap = 'round'; g.lineJoin = 'round';
+          for (const l of sel.lines || []) {
+            g.strokeStyle = 'rgba(230,60,20,0.75)'; g.lineWidth = 6;
+            g.beginPath(); l.forEach(([x, y], i) => (i ? g.lineTo(MX(x), MY(y)) : g.moveTo(MX(x), MY(y)))); g.stroke();
+          }
+          const x = MX(sel.x), y = MY(sel.y);
+          g.strokeStyle = '#e63c14'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 12, 0, 7); g.stroke();
+          g.fillStyle = '#e63c14'; g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill();
+          g.font = 'bold 14px Georgia'; g.lineWidth = 4; g.strokeStyle = '#f4efe4';
+          g.strokeText(sel.name, x + 16, y + 5); g.fillStyle = '#7a1a08'; g.fillText(sel.name, x + 16, y + 5);
+        }
+      };
+      draw();
       const panel = document.getElementById('panel');
-      requestAnimationFrame(() => { panel.scrollTop = py * (cv.clientWidth / cv.width) - panel.clientHeight / 2; });
+      const scrollTo = (y) => { panel.scrollTop = cv.offsetTop + y * (cv.clientWidth / cv.width) - panel.clientHeight / 2; };
+      // DEBUG: doppio clic sulla mappa = teletrasporto in quel punto (fuori da edifici e acqua)
+      cv.style.cursor = 'crosshair';
+      cv.title = 'Doppio clic: vai qui (debug)';
+      cv.addEventListener('dblclick', (ev) => {
+        const r = cv.getBoundingClientRect();
+        const mx = ((ev.clientX - r.left) * (cv.width / r.width)) / S + B.minX;
+        const my = B.maxY - ((ev.clientY - r.top) * (cv.height / r.height)) / S;
+        this._teleport(player, state, mx, my);
+      });
+
+      // ricerca
+      const q = el.querySelector('#mapq'), res = el.querySelector('#mapres');
+      const index = this._searchIndex(), norm = this._norm;
+      let hits = [];
+      const show = (h) => { sel = h; draw(); scrollTo(MY(h.y)); };
+      const render = () => {
+        const s = norm(q.value.trim());
+        if (!s) { hits = []; res.innerHTML = ''; return; }
+        const words = s.split(/\s+/);
+        hits = index.map((h) => {
+          if (!words.every((w) => h.key.includes(w))) return null;
+          // prima chi comincia con la parola cercata (anche dopo "via", "piazza"...), poi i luoghi del gioco
+          const starts = h.key.startsWith(s) || h.key.split(/[\s'-]+/).some((t) => t.startsWith(words[0]));
+          return { h, score: (starts ? 0 : 10) + (h.kind === 'luogo' ? 0 : h.kind === 'via' ? 1 : 2) + h.name.length / 100 };
+        }).filter(Boolean).sort((a, b) => a.score - b.score).slice(0, 30).map((r) => r.h);
+        res.innerHTML = hits.length ? hits.map((h, i) => `<div data-i="${i}" style="display:flex;gap:8px;align-items:center;padding:4px 8px;cursor:pointer;border-bottom:1px solid #2a2622">
+            <span style="flex:1;color:#e8dcc4">${h.name.replace(/[<&]/g, (c) => (c === '<' ? '&lt;' : '&amp;'))}</span>
+            <span style="color:#8a7a60;font-size:12px">${h.kind}</span>
+            <span data-go="${i}" title="Vai qui (debug)" style="color:#c9a66b;padding:0 6px;font-weight:bold">›</span></div>`).join('')
+          : '<div style="padding:4px 8px;color:#777">Nessun risultato</div>';
+      };
+      q.addEventListener('input', render);
+      // i tasti restano alla casella (M, Tab, WASD... non devono arrivare al gioco); Esc chiude la mappa
+      q.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape') return;
+        ev.stopPropagation();
+        if (ev.key === 'Enter' && hits[0]) show(hits[0]);
+      });
+      q.addEventListener('keyup', (ev) => { if (ev.key !== 'Escape') ev.stopPropagation(); });
+      res.addEventListener('click', (ev) => {
+        const go = ev.target.closest('[data-go]');
+        if (go) { const h = hits[+go.dataset.go]; this._teleport(player, state, h.x, h.y); return; }
+        const row = ev.target.closest('[data-i]');
+        if (row) show(hits[+row.dataset.i]);
+      });
+      res.addEventListener('dblclick', (ev) => {
+        const row = ev.target.closest('[data-i]');
+        if (row) { const h = hits[+row.dataset.i]; this._teleport(player, state, h.x, h.y); }
+      });
+      res.addEventListener('mouseover', (ev) => { for (const r of res.children) r.style.background = r.contains(ev.target) ? '#2a2420' : ''; });
+      setTimeout(() => q.focus(), 0);
+      // centra lo scroll sul giocatore
+      requestAnimationFrame(() => scrollTo(MY(-player.pos.z)));
     });
+  }
+
+  // DEBUG: porta il giocatore nel punto libero più vicino a (mx, my) in coordinate mappa (fuori da edifici e acqua)
+  _teleport(player, state, mx, my) {
+    const col = this.world.collision, mz = -my;
+    const wet = (x, z) => this.world.riverPolys.some((p) => col.constructor.pointInPoly(x, z, p));
+    let x = mx, z = mz;
+    search: for (let d = 0; d <= 60; d += 1.5) {
+      for (let a = 0, n = Math.max(1, Math.round(d * 4)); a < n; a++) {
+        const px = mx + Math.cos((a / n) * 6.283) * d, pz = mz + Math.sin((a / n) * 6.283) * d;
+        if (!col.polyAt(px, pz) && !wet(px, pz)) { x = px; z = pz; break search; }
+      }
+    }
+    const veh = state.g?.vehicle;
+    if (veh?.driving) veh.exit(true);
+    player.pos.set(x, this.world.groundY(x, z), z);
+    this.closePanel();
+    this.input.lock();
+    this.toast(`Teletrasporto (debug): x ${x.toFixed(0)}, y ${(-z).toFixed(0)}`, 2500);
   }
 
   minimap(player, target, disturbed) {
