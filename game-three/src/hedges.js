@@ -1,0 +1,218 @@
+// Siepi realistiche, con la tecnica standard dei videogiochi:
+//  - un NUCLEO interno opaco e scuro (blocca la luce, dà corpo, resta visibile da lontano);
+//  - migliaia di "LEAF CARD" (ciuffi di piani incrociati con una texture di rametti a sfondo trasparente)
+//    distribuiti sulla superficie del nucleo e disegnati con InstancedMesh, una draw call per cella di mappa.
+// Accorgimenti: alphaTest invece della trasparenza (niente problemi di ordinamento), normali "gonfiate"
+// verso l'esterno della siepe (la luce la avvolge come un volume morbido), colore per istanza più scuro
+// alla base (occlusione ambientale simulata), punte rosse della fotinia, vento nel vertex shader,
+// ciuffi che si rimpiccioliscono e celle nascoste con la distanza.
+// Le texture sono disegnate via codice (nessun asset esterno).
+import * as THREE from 'three';
+
+const CELL = 64;          // lato (m) delle celle in cui si raggruppano le istanze (frustum culling per cella)
+const FAR = 95;           // oltre questa distanza restano solo i nuclei
+
+// tipi di siepe: tinta delle foglie, nucleo, densità (ciuffi per m²), lato del ciuffo (m), cella dell'atlante
+const KINDS = {
+  laurel: { tint: '#4b7a37', core: '#26401d', dens: 6.5, size: 0.62, cell: 0 },              // lauro / alloro
+  box: { tint: '#527f3a', core: '#28421e', dens: 9, size: 0.42, cell: 2 },                   // ligustro, bosso
+  leyland: { tint: '#3d6235', core: '#1f3519', dens: 6.5, size: 0.66, cell: 1 },             // cipresso di Leyland
+  photinia: { tint: '#4e7336', core: '#28401d', dens: 7, size: 0.52, cell: 0, tip: '#b3382c' }, // fotinia con le punte rosse
+  wild: { tint: '#5a873a', core: '#283f1d', dens: 6, size: 0.66, cell: 3, mix: ['#6f9442', '#3e6a2e', '#7a8a3e', '#8aa04a', '#4b7a37', '#5a7038'] }, // siepe incolta mista
+  ivy: { tint: '#3f6a2e', core: '#22391b', dens: 8, size: 0.48, cell: 3 },                   // edera su rete
+  barberry: { tint: '#9a3036', core: '#4a1a1e', dens: 9, size: 0.4, cell: 2 },               // crespino rosso (aiuole basse)
+};
+
+// ---------------------------------------------------------------- atlante delle texture (2×2 celle da 256 px)
+function leafAtlas() {
+  const S = 256, c = document.createElement('canvas'); c.width = c.height = S * 2;
+  const g = c.getContext('2d');
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // foglie in grigio-verde chiaro: la tinta vera arriva dal colore per istanza
+  const leafCol = () => { const l = 62 + rnd() * 30, h = 80 + rnd() * 30; return `hsl(${h},${18 + rnd() * 14}%,${l}%)`; };
+  const leaf = (x, y, ang, len, wid, col, vein = true) => {
+    g.save(); g.translate(x, y); g.rotate(ang);
+    g.fillStyle = col; g.beginPath(); g.moveTo(0, 0);
+    g.quadraticCurveTo(wid, -len * 0.45, 0, -len); g.quadraticCurveTo(-wid, -len * 0.45, 0, 0); g.fill();
+    if (vein) { g.strokeStyle = 'rgba(40,60,30,0.35)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, -2); g.lineTo(0, -len * 0.9); g.stroke(); }
+    g.fillStyle = 'rgba(255,255,255,0.12)'; g.beginPath(); g.ellipse(wid * 0.2, -len * 0.55, wid * 0.25, len * 0.25, 0, 0, 7); g.fill();
+    g.restore();
+  };
+  const cellAt = (k) => [(k % 2) * S, (1 - Math.floor(k / 2)) * S]; // flipY: la riga 0 dell'atlante è in basso
+  // 0: lauro (foglie grandi, ellittiche, lucide) su rametti
+  { const [ox, oy] = cellAt(0);
+    for (let b = 0; b < 5; b++) {
+      const bx = ox + 40 + rnd() * 176, by = oy + S - 10, ang = (rnd() - 0.5) * 0.9;
+      g.strokeStyle = '#6a6250'; g.lineWidth = 3; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + Math.sin(ang) * 170, by - Math.cos(ang) * 170); g.stroke();
+      for (let i = 0; i < 9; i++) { const t = 0.15 + i * 0.1, px = bx + Math.sin(ang) * 170 * t, py = by - Math.cos(ang) * 170 * t; leaf(px, py, ang + (i % 2 ? 0.9 : -0.9) + (rnd() - 0.5) * 0.4, 52 + rnd() * 22, 16 + rnd() * 5, leafCol()); }
+      leaf(bx + Math.sin(ang) * 170, by - Math.cos(ang) * 170, ang, 56, 15, leafCol());
+    } }
+  // 1: Leyland (ventagli piumosi di squame)
+  { const [ox, oy] = cellAt(1);
+    for (let b = 0; b < 7; b++) {
+      const bx = ox + 30 + rnd() * 196, by = oy + S - 8, ang = (rnd() - 0.5) * 1.0, L = 150 + rnd() * 70;
+      for (let i = 0; i < 40; i++) {
+        const t = i / 40, px = bx + Math.sin(ang) * L * t, py = by - Math.cos(ang) * L * t, sideL = (1 - t) * 38 + 8;
+        for (const sd of [-1, 1]) {
+          const a2 = ang + sd * 1.0;
+          g.strokeStyle = leafCol(); g.lineWidth = 5 - t * 3; g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.sin(a2) * sideL, py - Math.cos(a2) * sideL); g.stroke();
+        }
+      }
+    } }
+  // 2: foglie piccole e fitte (ligustro, bosso)
+  { const [ox, oy] = cellAt(2);
+    for (let i = 0; i < 260; i++) { const r = Math.sqrt(rnd()) * 118, a = rnd() * 6.283; leaf(ox + 128 + Math.cos(a) * r, oy + 128 + Math.sin(a) * r, rnd() * 6.283, 18 + rnd() * 10, 7 + rnd() * 3, leafCol(), false); } }
+  // 3: foglie miste a cuore e lobate (edera, rampicanti, siepe incolta)
+  { const [ox, oy] = cellAt(3);
+    for (let i = 0; i < 70; i++) {
+      const r = Math.sqrt(rnd()) * 110, a = rnd() * 6.283, x = ox + 128 + Math.cos(a) * r, y = oy + 128 + Math.sin(a) * r, s = 14 + rnd() * 14;
+      g.save(); g.translate(x, y); g.rotate(rnd() * 6.283); g.fillStyle = leafCol();
+      g.beginPath(); g.moveTo(0, s * 0.9); g.bezierCurveTo(-s * 1.3, 0, -s * 0.5, -s * 1.1, 0, -s * 0.45); g.bezierCurveTo(s * 0.5, -s * 1.1, s * 1.3, 0, 0, s * 0.9); g.fill();
+      g.strokeStyle = 'rgba(40,60,30,0.3)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, s * 0.8); g.lineTo(0, -s * 0.4); g.stroke();
+      g.restore();
+    } }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  return tex;
+}
+
+// ---------------------------------------------------------------- geometria del ciuffo
+// tre piani: uno quasi parallelo alla superficie e due inclinati verso l'esterno (silhouette frastagliata).
+// Tutte le normali puntano verso l'esterno (+z locale, un po' in su): illuminazione "gonfiata".
+function cardGeometry() {
+  const pos = [], uv = [], idx = [];
+  const quad = (P) => { const b = pos.length / 3; for (const p of P) pos.push(...p); uv.push(0, 0, 1, 0, 1, 1, 0, 1); idx.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+  quad([[-0.5, -0.5, 0.02], [0.5, -0.5, 0.02], [0.5, 0.5, 0.06], [-0.5, 0.5, 0.06]]);
+  for (const s of [-1, 1]) {
+    const a = s * 0.9, ca = Math.cos(a), sa = Math.sin(a); // ruotato attorno a z, poi inclinato fuori dalla superficie
+    const P = [[-0.45, -0.1], [0.45, -0.1], [0.45, 0.7], [-0.45, 0.7]].map(([x, y]) => { const t = (y + 0.1) / 0.8; return [x * ca - y * sa * 0.6, x * sa + y * ca * 0.6, 0.02 + t * 0.42]; });
+    quad(P);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  const n = new THREE.Vector3(0, 0.3, 1).normalize(), nr = [];
+  for (let i = 0; i < pos.length / 3; i++) nr.push(n.x, n.y, n.z);
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nr, 3));
+  g.setIndex(idx);
+  return g;
+}
+
+// ---------------------------------------------------------------- raccolta delle istanze
+const CHUNKS = new Map(); // "cx,cz" -> { m: number[], c: number[], k: number[] }
+let rnd = (() => { let s = 99991; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
+const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _n = new THREE.Vector3(), _r = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _c = new THREE.Color(), _t = new THREE.Color();
+const _nm = new THREE.Matrix3(), _ctr = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
+
+function push(px, py, pz, basis, sc, col, cell) {
+  const key = Math.floor(px / CELL) + ',' + Math.floor(pz / CELL);
+  let ch = CHUNKS.get(key);
+  if (!ch) { ch = { m: [], c: [], k: [] }; CHUNKS.set(key, ch); }
+  const [X, Y, Z] = basis;
+  ch.m.push(X.x * sc, X.y * sc, X.z * sc, 0, Y.x * sc, Y.y * sc, Y.z * sc, 0, Z.x * sc, Z.y * sc, Z.z * sc, 0, px, py, pz, 1);
+  ch.c.push(col.r, col.g, col.b);
+  ch.k.push(cell);
+}
+
+/**
+ * Siepe a parallelepipedo nella terna corrente del kit (x lungo la siepe, y in su, z di traverso).
+ * Disegna il nucleo scuro (materiale 'leaf' del kit) e registra i ciuffi di foglie sulla superficie.
+ * o.ends = [bool, bool]: metti foglie anche sulle testate (x0, x1); o.dens: moltiplicatore di densità.
+ */
+export function hedgeBox(kit, x0, x1, y0, y1, z0, z1, kind = 'laurel', o = {}) {
+  const K = KINDS[kind] || KINDS.laurel;
+  if (z0 > z1) [z0, z1] = [z1, z0];
+  if (x0 > x1) [x0, x1] = [x1, x0];
+  const ins = Math.min(0.1, (z1 - z0) * 0.15);
+  kit.box('leaf', K.core, x0 + (o.ends?.[0] ? ins : 0), x1 - (o.ends?.[1] ? ins : 0), y0, y1 - ins, z0 + ins, z1 - ins);
+  const M = kit.base;
+  _nm.getNormalMatrix(M);
+  _ctr.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2).applyMatrix4(M);
+  const H = y1 - y0, Wd = z1 - z0, L = x1 - x0, dens = K.dens * (o.dens ?? 1);
+  const faces = [ // [normale locale, area, campionatore]
+    [[0, 0, 1], L * H, () => [x0 + rnd() * L, y0 + rnd() * H, z1]],
+    [[0, 0, -1], L * H, () => [x0 + rnd() * L, y0 + rnd() * H, z0]],
+    [[0, 1, 0], L * Wd, () => [x0 + rnd() * L, y1, z0 + rnd() * Wd]],
+  ];
+  if (o.ends?.[0]) faces.push([[-1, 0, 0], Wd * H, () => [x0, y0 + rnd() * H, z0 + rnd() * Wd]]);
+  if (o.ends?.[1]) faces.push([[1, 0, 0], Wd * H, () => [x1, y0 + rnd() * H, z0 + rnd() * Wd]]);
+  const tint = new THREE.Color(K.tint), tip = K.tip ? new THREE.Color(K.tip) : null;
+  for (const [nl, area, sample] of faces) {
+    let n = area * dens; n = Math.floor(n) + (rnd() < n % 1 ? 1 : 0);
+    for (let i = 0; i < n; i++) {
+      const [lx, ly, lz] = sample();
+      const rel = (ly - y0) / Math.max(0.01, H); // 0 alla base, 1 in cima
+      _p.set(lx, ly, lz).applyMatrix4(M);
+      _n.set(nl[0], nl[1], nl[2]).applyMatrix3(_nm).normalize();
+      // normale "gonfiata": un po' radiale rispetto al centro della siepe, un po' casuale
+      _r.copy(_p).sub(_ctr); _r.y *= 0.6; _r.normalize();
+      _z.copy(_n).multiplyScalar(0.72).addScaledVector(_r, 0.28);
+      _z.x += (rnd() - 0.5) * 0.35; _z.y += (rnd() - 0.5) * 0.35; _z.z += (rnd() - 0.5) * 0.35; _z.normalize();
+      // asse "su" del ciuffo: verso l'alto sui fianchi, casuale sulla cima
+      _y.set(0, 1, 0); if (Math.abs(_z.y) > 0.8) _y.set(rnd() - 0.5, 0, rnd() - 0.5).normalize();
+      _y.applyAxisAngle(_z, (rnd() - 0.5) * 1.6);
+      _x.crossVectors(_y, _z).normalize(); _y.crossVectors(_z, _x).normalize();
+      const out = (rnd() - 0.35) * 0.12; // leggero rilievo o rientro rispetto al nucleo
+      _p.addScaledVector(_n, out);
+      const sc = K.size * (0.75 + rnd() * 0.55);
+      // colore: variazione, occlusione alla base, punte chiare (o rosse) in alto
+      if (K.mix) _c.set(K.mix[Math.floor(rnd() * K.mix.length)]); else _c.copy(tint);
+      const sh = 0.78 + rnd() * 0.4, ao = 0.5 + 0.5 * Math.min(1, rel * 1.6 + (nl[1] > 0 ? 0.4 : 0));
+      _c.multiplyScalar(sh * ao * 0.92);
+      { const l = _c.r * 0.3 + _c.g * 0.59 + _c.b * 0.11; _c.lerp(_t.setRGB(l, l, l), 0.22); } // meno saturo: il verde vero è spento
+      if (tip && (nl[1] > 0 || rel > 0.82) && rnd() < 0.38) _c.lerp(_t.copy(tip), 0.35 + rnd() * 0.35);
+      else if (rel > 0.85 || nl[1] > 0) _c.lerp(_t.set('#a8c070'), 0.12 * rnd());
+      push(_p.x, _p.y, _p.z, [_x, _y, _z], sc, _c, K.cell);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- costruzione delle mesh
+const U = { uTime: { value: 0 }, uFar: { value: FAR } };
+const MESHES = [];
+let total = 0;
+
+export function buildHedges(scene) {
+  if (!CHUNKS.size) return;
+  const atlas = leafAtlas();
+  const mat = new THREE.MeshLambertMaterial({ map: atlas, alphaTest: 0.5, side: THREE.DoubleSide });
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uFar; attribute float aCell;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\n vMapUv = vMapUv * 0.49 + 0.005 + vec2(mod(aCell, 2.0), floor(aCell / 2.0)) * 0.5;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec3 rootW = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+        float dc = distance(rootW, cameraPosition);
+        float fade = smoothstep(uFar, uFar - 22.0, dc);
+        float tip = max(0.0, transformed.z) * 2.0 + max(0.0, transformed.y + 0.5) * 0.3;
+        float w = sin(uTime * 1.9 + rootW.x * 0.8 + rootW.z * 0.6) * 0.6 + sin(uTime * 3.3 + rootW.z * 1.7 + rootW.y) * 0.4;
+        transformed.x += w * 0.035 * tip; transformed.z += w * 0.025 * tip;
+        transformed *= fade;`);
+    sh.fragmentShader = sh.fragmentShader
+      // le due facce del ciuffo prendono la stessa luce (normali sempre verso l'esterno della siepe)
+      .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;');
+  };
+  const base = cardGeometry();
+  for (const [key, ch] of CHUNKS) {
+    const n = ch.k.length; if (!n) continue;
+    const geo = base.clone();
+    geo.setAttribute('aCell', new THREE.InstancedBufferAttribute(new Float32Array(ch.k), 1));
+    const mesh = new THREE.InstancedMesh(geo, mat, n);
+    mesh.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(ch.m), 16);
+    mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(ch.c), 3);
+    mesh.computeBoundingSphere();
+    mesh.receiveShadow = true; mesh.castShadow = false; // l'ombra la proietta il nucleo
+    const [cx, cz] = key.split(',').map(Number);
+    mesh.userData.center = new THREE.Vector3((cx + 0.5) * CELL, 0, (cz + 0.5) * CELL);
+    scene.add(mesh); MESHES.push(mesh); total += n;
+  }
+  CHUNKS.clear();
+  console.info(`siepi: ${total} ciuffi in ${MESHES.length} celle`);
+}
+
+export function updateHedges(dt, camPos) {
+  U.uTime.value += dt;
+  const lim = FAR + CELL * 0.75;
+  for (const m of MESHES) m.visible = Math.hypot(m.userData.center.x - camPos.x, m.userData.center.z - camPos.z) < lim;
+}

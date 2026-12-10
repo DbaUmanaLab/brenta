@@ -1,0 +1,237 @@
+// Erba attorno al giocatore: decine di migliaia di ciuffi disegnati come thin instances di Babylon, con vento
+// e piegatura al passaggio calcolati nel vertex shader (plugin del materiale PBR). Dove cresce lo decide una
+// "maschera" ottenuta rendendo dall'alto il terreno di ogni riquadro (RenderTargetTexture con camera
+// ortografica): dove si vede prato, campo o bosco (e non strade, marciapiedi, piazze, acqua...) nasce l'erba.
+// La distribuzione è Poisson-disk.
+import * as THREE from 'three';
+import {
+  Mesh, VertexData, RenderTargetTexture, StandardMaterial, Color3, Color4, Camera, Constants,
+} from '@babylonjs/core';
+import { E, pbr, Hook, LookCamera } from './engine.js';
+import { poissonDisk } from './poisson.js';
+
+const TILE = 16, RES = 32, RADIUS = 38;
+// altezza (m) e tinta per tipo di terreno
+const KIND = {
+  base: { h: 0.32, tint: 0 }, grass: { h: 0.38, tint: 0 }, park: { h: 0.26, tint: 0 }, cemetery: { h: 0.22, tint: 0.1 },
+  forest: { h: 0.5, tint: 0.25 }, scrub: { h: 0.6, tint: 0.35 }, farmland: { h: 0.75, tint: 0.85 },
+};
+
+function bladeClump() {
+  // quattro fili per ciuffo, ognuno: quad alla base + punta (3 triangoli). y locale = altezza relativa 0..1
+  const pos = [], idx = [], nor = [];
+  for (let b = 0; b < 4; b++) {
+    const a = (b / 4) * Math.PI + Math.random() * 0.6, ca = Math.cos(a), sa = Math.sin(a);
+    const ox = (Math.random() - 0.5) * 0.18, oz = (Math.random() - 0.5) * 0.18;
+    const lean = (Math.random() - 0.5) * 0.3, w = 0.018 + Math.random() * 0.014, hh = 0.75 + Math.random() * 0.25;
+    const base = pos.length / 3;
+    const P = [[-w, 0], [w, 0], [-w * 0.6, 0.5 * hh], [w * 0.6, 0.5 * hh], [0, hh]];
+    for (const [u, v] of P) { pos.push(ox + ca * u + sa * lean * v, v, oz - sa * u + ca * lean * v); nor.push(0, 1, 0); }
+    idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2, base + 2, base + 3, base + 4);
+  }
+  const m = new Mesh('grassClump', E.scene);
+  const vd = new VertexData(); vd.positions = pos; vd.indices = idx; vd.normals = nor;
+  vd.applyToMesh(m);
+  return m;
+}
+
+// camera ortografica che guarda in basso, appena sopra il suolo, con "su" verso nord (-z)
+class MaskCamera extends LookCamera {
+  constructor(scene) { super('grassMaskCam', scene); this.up.set(0, 0, -1); }
+  place(x, z) { this.position.set(x, 0.6, z); this.target.set(x, -1, z); }
+}
+
+export class Grass {
+  constructor(world, statics) {
+    this.world = world;
+    const scene = E.scene;
+    this.base = bladeClump();
+    this.base.setEnabled(false);
+    this.pattern = poissonDisk(TILE, TILE, 0.3, Math.random, true);
+    // ordine casuale: i primi N punti sono un sottoinsieme uniforme (diradamento con la distanza)
+    for (let i = this.pattern.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [this.pattern[i], this.pattern[j]] = [this.pattern[j], this.pattern[i]]; }
+    this.U = { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uPlayer: { value: new THREE.Vector3() }, uR: { value: RADIUS } };
+    const mat = (this.mat = pbr('grass', { roughness: 1, doubleSided: true, noFlip: true }));
+    new Hook(mat, 'grass', {
+      uniforms: this.U,
+      vertex: {
+        CUSTOM_VERTEX_DEFINITIONS: 'varying float vGrassH;',
+        CUSTOM_VERTEX_UPDATE_WORLDPOS: `
+          {
+            float hgt = clamp(positionUpdated.y, 0.0, 1.0);
+            vGrassH = hgt;
+            vec3 root = finalWorld[3].xyz;
+            float d = distance(root.xz, uCam.xz);
+            float fade = smoothstep(uR, uR - 9.0, d);
+            worldPos.y = root.y + (worldPos.y - root.y) * fade;
+            float k = hgt * hgt;
+            // vento: raffiche lente + tremolio
+            float gust = sin(uTime * 0.9 + root.x * 0.05 + root.z * 0.04) * 0.5 + 0.5;
+            worldPos.x += (sin(uTime * 2.1 + root.x * 0.7 + root.z * 0.3) * 0.08 + gust * 0.12) * k * fade;
+            worldPos.z += cos(uTime * 1.7 + root.z * 0.6) * 0.05 * k * fade;
+            // il giocatore schiaccia l'erba
+            vec2 away = root.xz - uPlayer.xz; float pd = length(away);
+            float push = smoothstep(0.9, 0.2, pd);
+            worldPos.xz += normalize(away + 1e-4) * push * 0.35 * k;
+            worldPos.y -= push * 0.5 * (worldPos.y - root.y);
+            vPositionW = worldPos.xyz;
+          }`,
+      },
+      fragment: {
+        CUSTOM_FRAGMENT_DEFINITIONS: 'varying float vGrassH;',
+        CUSTOM_FRAGMENT_UPDATE_ALBEDO: 'surfaceAlbedo *= mix(0.5, 1.15, vGrassH);',
+      },
+    });
+    this.base.material = mat;
+
+    // --- maschera: render target 32×32 visto dall'alto, appena sopra il suolo (sotto marciapiedi e muretti)
+    this.maskCam = new MaskCamera(scene);
+    this.maskCam.mode = Camera.ORTHOGRAPHIC_CAMERA;
+    this.maskCam.orthoLeft = -TILE / 2; this.maskCam.orthoRight = TILE / 2; this.maskCam.orthoTop = TILE / 2; this.maskCam.orthoBottom = -TILE / 2;
+    this.maskCam.minZ = 0.01; this.maskCam.maxZ = 0.7;
+    this.maskCam.layerMask = 0xffffffff;
+    const rtt = (this.rtt = new RenderTargetTexture('grassMask', RES, scene, { generateMipMaps: false, type: Constants.TEXTURETYPE_UNSIGNED_BYTE }));
+    rtt.activeCamera = this.maskCam;
+    rtt.clearColor = new Color4(0, 0, 0, 1);
+    rtt.renderParticles = false; rtt.renderSprites = false;
+    rtt.refreshRate = 0;
+    rtt.setRenderingAutoClearDepthStencil(1, false, false, false);
+    const black = new StandardMaterial('grassBlack', scene);
+    black.disableLighting = true; black.emissiveColor = new Color3(0, 0, 0); black.diffuseColor = new Color3(0, 0, 0); black.fogEnabled = false;
+    black.backFaceCulling = false;
+    // superfici dell'erba: le stesse geometrie del terreno, disegnate col colore della maschera dopo il nero
+    this.sources = [];
+    for (const { mesh, kind } of world.grassSources) {
+      const src = E.bridge.nodeOf(mesh);
+      if (!src) continue;
+      const K = KIND[kind];
+      const mm = new StandardMaterial('grassMask-' + kind, scene);
+      // il materiale linearizza l'emissivo: codifico in gamma perché i canali arrivino intatti nella maschera
+      mm.disableLighting = true; mm.emissiveColor = new Color3(1, K.h, K.tint).toGammaSpace(); mm.diffuseColor = new Color3(0, 0, 0); mm.fogEnabled = false;
+      mm.depthFunction = Constants.LEQUAL; mm.disableDepthWrite = true; mm.backFaceCulling = false;
+      mm.zOffset = 0; mm.zOffsetUnits = 0;
+      const m = new Mesh('grassMask-' + kind, scene);
+      src.geometry.applyToMesh(m);
+      m.material = mm; m.renderingGroupId = 1;
+      m.layerMask = E.MASK_LAYER; // invisibile nel rendering principale
+      m.freezeWorldMatrix(src.getWorldMatrix().clone());
+      m.isPickable = false;
+      this.sources.push(m);
+    }
+    // tutte le altre mesh statiche coprono di nero (strade, marciapiedi, muretti...)
+    this.blockers = statics.filter((m) => !this.sources.includes(m));
+    for (const m of this.blockers) rtt.setMaterialForRendering(m, black);
+    // la lista per ogni riquadro: solo ciò che lo tocca (le render target non scartano da sole le mesh fuori vista)
+    const all = [...this.blockers, ...this.sources];
+    this._list = [];
+    rtt.renderList = this._list;
+    this._all = all;
+    this.pixels = new Uint8Array(RES * RES * 4);
+
+    this.tiles = new Map();
+    this.pool = [];
+    this.colors = [new THREE.Color('#465a26'), new THREE.Color('#5a6a2e'), new THREE.Color('#77763a'), new THREE.Color('#948448')];
+  }
+
+  _tileList(tx, tz) {
+    const L = this._list; L.length = 0;
+    const x0 = tx, x1 = tx + TILE, z0 = tz, z1 = tz + TILE;
+    for (const m of this._all) {
+      if (!m.isEnabled()) continue;
+      const bb = m.getBoundingInfo().boundingBox;
+      if (bb.minimumWorld.y > 0.7 || bb.maximumWorld.x < x0 || bb.minimumWorld.x > x1 || bb.maximumWorld.z < z0 || bb.minimumWorld.z > z1) continue;
+      L.push(m);
+    }
+  }
+
+  async _mask(tx, tz) {
+    // niente scene.fogEnabled = false: segnerebbe "sporchi" tutti i materiali della scena a ogni riquadro
+    // (centinaia di ricompilazioni dei define); i materiali della maschera hanno già fogEnabled = false
+    this.rtt.render(false);
+    const px = await this.rtt.readPixels(0, 0, this.pixels, true);
+    return px || this.pixels;
+  }
+
+  _build(key, tx, tz) {
+    this.maskCam.place(tx + TILE / 2, tz + TILE / 2);
+    this._tileList(tx, tz);
+    // i materiali si compilano in modo asincrono: finché non sono pronti la maschera verrebbe tutta nera
+    if (!this.rtt.isReadyForRendering()) return;
+    this.tiles.set(key, null); // in costruzione
+    this.busy = true;
+    this._mask(tx, tz).then((px) => {
+      this.busy = false;
+      if (this.tiles.has(key)) this._fill(key, tx, tz, new Uint8Array(px.buffer || px));
+    }, (e) => { console.warn('maschera erba', e); this.busy = false; this.tiles.delete(key); });
+  }
+
+  _fill(key, tx, tz, px) {
+    let mesh = this.pool.pop();
+    if (!mesh) {
+      mesh = new Mesh('grassTile', E.scene);
+      // geometria propria: in Babylon i buffer delle thin instance stanno sulla geometria, condividerla mescolerebbe i riquadri
+      this.base.geometry.copy('grassTileGeo' + this.pool.length + '_' + this.tiles.size).applyToMesh(mesh);
+      mesh.material = this.mat;
+      mesh.receiveShadows = true;
+      mesh.isPickable = false;
+      mesh.layerMask = E.MAIN_LAYER;
+      mesh.userData = { mats: new Float32Array(this.pattern.length * 16), cols: new Float32Array(this.pattern.length * 4) };
+    }
+    const M = mesh.userData.mats, C = mesh.userData.cols;
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+    const col = this.world.collision;
+    let n = 0, seed = (Math.imul(tx * 73856093, 1) ^ Math.imul(tz * 19349663, 1)) >>> 0;
+    const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+    for (const [u, v] of this.pattern) {
+      // nell'immagine la riga 0 è a sud (z massimo): la camera guarda in basso con "su" verso -z
+      const ix = Math.min(RES - 1, Math.floor((u / TILE) * RES)), iy = Math.min(RES - 1, Math.floor((1 - v / TILE) * RES));
+      const o = (iy * RES + ix) * 4;
+      if (px[o] < 128) continue;
+      const x = tx + u, z = tz + v;
+      if (col.polyAt(x, z)) continue;
+      const h = (px[o + 1] / 255) * (0.65 + rnd() * 0.7), tint = px[o + 2] / 255;
+      q.setFromAxisAngle(up, rnd() * 6.283);
+      const w = 0.8 + rnd() * 0.6;
+      m4.compose(p.set(x, 0.03, z), q, s.set(w, h, w));
+      M.set(m4.elements, n * 16);
+      const t = Math.min(2.999, tint * 2 + rnd() * 1.1);
+      c.copy(this.colors[Math.floor(t)]).lerp(this.colors[Math.ceil(t)], t % 1).offsetHSL(0, 0, (rnd() - 0.5) * 0.06);
+      C[n * 4] = c.r; C[n * 4 + 1] = c.g; C[n * 4 + 2] = c.b; C[n * 4 + 3] = 1;
+      n++;
+    }
+    mesh.thinInstanceSetBuffer('matrix', M, 16, false);
+    mesh.thinInstanceSetBuffer('color', C, 4, false);
+    mesh.thinInstanceCount = n;
+    mesh.userData.n = n; mesh.userData.shown = n;
+    mesh.userData.cx = tx + TILE / 2; mesh.userData.cz = tz + TILE / 2;
+    mesh.thinInstanceRefreshBoundingInfo(false);
+    mesh.setEnabled(n > 0);
+    this.tiles.set(key, mesh);
+  }
+
+  update(dt, camera, playerPos) {
+    this.U.uTime.value += dt;
+    this.U.uCam.value.copy(camera.position);
+    this.U.uPlayer.value.copy(playerPos);
+    const cx = camera.position.x, cz = camera.position.z, R = RADIUS + TILE;
+    // rimuovi i riquadri lontani, dirada quelli a media distanza
+    for (const [key, mesh] of this.tiles) {
+      if (!mesh) continue;
+      const d = Math.hypot(mesh.userData.cx - cx, mesh.userData.cz - cz);
+      if (d > R + TILE) { mesh.setEnabled(false); this.pool.push(mesh); this.tiles.delete(key); continue; }
+      const k = d < 18 ? 1 : d < 30 ? 0.55 : 0.3;
+      const shown = Math.floor(mesh.userData.n * k);
+      if (shown !== mesh.userData.shown) { mesh.userData.shown = shown; mesh.thinInstanceCount = shown; }
+    }
+    // costruisci al massimo un riquadro mancante per frame, il più vicino
+    let best = null, bd = Infinity;
+    const t0x = Math.floor((cx - R) / TILE), t1x = Math.floor((cx + R) / TILE), t0z = Math.floor((cz - R) / TILE), t1z = Math.floor((cz + R) / TILE);
+    for (let i = t0x; i <= t1x; i++) for (let j = t0z; j <= t1z; j++) {
+      const key = i * TILE + ',' + j * TILE;
+      if (this.tiles.has(key)) continue;
+      const d = Math.hypot(i * TILE + TILE / 2 - cx, j * TILE + TILE / 2 - cz);
+      if (d < R && d < bd) { bd = d; best = [key, i * TILE, j * TILE]; }
+    }
+    if (best && !this.busy) this._build(...best);
+  }
+}

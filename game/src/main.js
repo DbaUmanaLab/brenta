@@ -1,0 +1,320 @@
+import * as THREE from 'three';
+import { createEngine, E } from './engine.js';
+import { Bridge } from './bridge.js';
+import { buildWorld } from './world.js';
+import { Player } from './player.js';
+import { Enemies } from './enemies.js';
+import { Env } from './env.js';
+import { UI } from './ui.js';
+import { Input } from './input.js';
+import { Audio } from './audio.js';
+import { Story } from './story.js';
+import { Locator } from './locator.js';
+import { Vehicle, loadCarPack } from './vehicle.js';
+import { animateLandmarks } from './landmarks.js';
+import { SkySystem } from './sky.js';
+import { Post } from './post.js';
+import { Precipitation } from './rain.js';
+import { Grass } from './grass.js';
+import { NearTrees } from './trees.js';
+import { updateHedges } from './hedges.js';
+
+// --- motore: Babylon.js. three resta come libreria di geometria e grafo logico della scena (vedi bridge.js)
+const canvas = document.createElement('canvas');
+canvas.id = 'view';
+canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none;outline:none';
+document.getElementById('app').appendChild(canvas);
+const scene = new THREE.Scene(); // scena logica: i contenuti three vengono rispecchiati in Babylon
+createEngine(canvas);
+const camera = E.camera; // camera Babylon guidata da player.updateCamera
+const bridge = (E.bridge = new Bridge());
+addEventListener('resize', () => {
+  E.engine.resize();
+});
+
+const input = new Input(canvas);
+const audio = new Audio();
+const env = new Env();
+const sky = new SkySystem();
+const post = new Post(sky, env);
+const precip = new Precipitation();
+
+const map = await (await fetch('/map/fontaniva.json')).json();
+await loadCarPack();
+const world = buildWorld(scene, map);
+// priorità delle luci (conta solo se il cluster non è disponibile): lampioni prima dei ceri dei capitelli
+for (const L of world.lampLights) L.userData.priority = 8;
+for (const s of world.shrines || []) s.light.userData.priority = 1;
+world.water.material.addToRenderList(sky.mesh);
+world.water.material.addToRenderList(sky.dome);
+bridge.sync(scene); // prima copia della città: le mesh statiche servono alla maschera dell'erba
+const statics = bridge.meshes();
+const player = new Player(scene, world, audio);
+player.halo.userData.priority = 7;
+const enemies = new Enemies(scene, world, audio);
+const ui = new UI(world, input);
+const vehicle = new Vehicle(scene, world, audio, world.car);
+const grass = new Grass(world, statics);
+const trees = new NearTrees();
+await trees.ready;
+const game = { scene, camera, engine: E.engine, babylon: E.scene, bridge, post, sky, precip, grass, trees, world, player, enemies, env, ui, input, audio, vehicle };
+const story = new Story(game);
+const locator = new Locator(world);
+game.story = story;
+window.__game = game; // utile per il debug da console
+
+// posizione iniziale per la schermata del titolo
+story.placePlayerAt('casa');
+player.updateCamera(1, camera);
+
+document.getElementById('loading').classList.add('hidden');
+const startBtn = document.getElementById('start');
+startBtn.classList.remove('hidden');
+startBtn.onclick = async () => {
+  audio.init();
+  document.getElementById('title').classList.add('hidden');
+  ui.show();
+  input.lock();
+  const skip = new URLSearchParams(location.search).get('skip');
+  if (skip) await debugSkip(skip); else story.start();
+};
+canvas.addEventListener('click', () => { if (!ui.dialogActive && !ui.panelOpen && !story.ended) input.lock(); });
+
+async function debugSkip(to) {
+  ui.fade(0);
+  player.hasTorch = story.inv.torcia = true;
+  if (to === 'notte') { story.phase = 'd2_sera'; await story.toNight(); return; }
+  story.phase = 'notte';
+  env.set('incubo');
+  story.placePlayerAt('duomo');
+  story.addI('duomo', story.door('duomo'), 'Entra nel Duomo', () => story.sagrestia());
+  ui.objective('DEBUG: entra nel Duomo');
+  if (to === 'atto3') {
+    await story.sagrestia();
+    for (const f of ['Tabaccheria', 'Cave allagate', 'Bar Centrale', 'Capitello del Beato']) story.inv.frammenti.add(f);
+    [2, 3, 4].forEach((p) => story.inv.pagine.add(p));
+    story.updateAct2Objective();
+  }
+}
+
+// --- stato di sopravvivenza -------------------------------------------------
+let surfaceT = 0, lampT = 0, ambT = 0, ceroT = 0, camHold = 0;
+const ceroLight = new THREE.PointLight('#ff9a40', 0, 9, 2);
+ceroLight.userData.priority = 7;
+scene.add(ceroLight);
+let riverDist = 9999, machineDist = 9999;
+
+function nearestLampDist(p) {
+  let best = Infinity;
+  for (const L of world.lampLights) if (L.intensity > 0) best = Math.min(best, L.position.distanceTo(p));
+  return best;
+}
+
+function survival(dt) {
+  const ph = story.phase;
+  const night = ['atto2', 'atto3', 'atto2_inizio'].includes(ph);
+  const combat = ['atto2', 'atto3'].includes(ph);
+  const dlg = ui.dialogActive || ui.panelOpen || story.busy;
+
+  // batteria
+  if (player.battery <= 0 && story.inv.batterie > 0) {
+    story.inv.batterie--; player.battery = 100; ui.toast('Batteria sostituita'); audio.click();
+  }
+  // sanità
+  if (night) {
+    let drain = 0;
+    const lit = player.torchOn || nearestLampDist(player.pos) < 10 || ceroT > 0;
+    if (!lit) drain += 0.35;
+    if (player.inWater) drain += 2;
+    for (const e of enemies.list) if (e.type === 'mud' && !e.down && e.pos.distanceTo(player.pos) < 9) drain += 3;
+    if (enemies.inSafeZone(player.pos)) drain = -4;
+    if (ph === 'atto3') drain += 0.5;
+    player.sanity = THREE.MathUtils.clamp(player.sanity - drain * dt, 0, 100);
+    if (player.sanity <= 0) player.hp = Math.max(0, player.hp - 2 * dt);
+  } else {
+    player.sanity = Math.min(100, player.sanity + dt * 2);
+  }
+  if (!dlg && input.locked) {
+    // cero
+    if (input.hit('KeyR') && story.inv.ceri > 0 && player.sanity < 100) {
+      story.inv.ceri--; player.sanity = Math.min(100, player.sanity + 35); ceroT = 20;
+      ui.toast('Accendi un cero votivo. La fiammella ti calma.'); audio.chime();
+    }
+    // acqua benedetta
+    if (input.hit('KeyQ') && story.inv.acqua > 0 && combat) {
+      story.inv.acqua--;
+      const n = enemies.holyWater(player);
+      audio.splash();
+      const f = document.getElementById('flash');
+      f.style.background = '#9cc4ff'; f.style.opacity = 0.35;
+      setTimeout(() => { f.style.opacity = 0; f.style.background = '#700'; }, 200);
+      ui.toast(n ? `Acqua benedetta: ${n} nemic${n > 1 ? 'i storditi' : 'o stordito'}` : 'L\'acqua benedetta cade a terra senza colpire nessuno.');
+    }
+    // attacco corpo a corpo (solo dall'Atto II)
+    if (input.mouse.clicked && combat && player.attackCd <= 0 && !player.frozen) {
+      player.attackCd = player.weapon ? 0.75 : 0.55;
+      player.rig.attack = 1;
+      player.stamina = Math.max(0, player.stamina - 8);
+      setTimeout(() => enemies.playerAttack(player), 140);
+    }
+  }
+  ceroT -= dt;
+  ceroLight.intensity = ceroT > 0 ? 6 + Math.random() * 1.5 : 0;
+  ceroLight.position.set(player.pos.x, 1.2, player.pos.z);
+}
+
+function updateLamps(dt) {
+  lampT -= dt;
+  const level = env.lampLevel;
+  const flick = story.phase === 'atto2' || story.phase === 'atto2_inizio';
+  if (lampT <= 0) {
+    lampT = 0.4;
+    const near = world.lamps.filter((l) => Math.abs(l.bulb.x - player.pos.x) < 70 && Math.abs(l.bulb.z - player.pos.z) < 70)
+      .sort((a, b) => a.bulb.distanceToSquared(player.pos) - b.bulb.distanceToSquared(player.pos));
+    world.lampLights.forEach((L, i) => {
+      const l = near[i];
+      if (l) { L.position.copy(l.bulb); L.userData.on = true; } else L.userData.on = false;
+    });
+  }
+  for (const L of world.lampLights) {
+    let I = L.userData.on ? 55 * level : 0;
+    if (flick && Math.random() < 0.05) I *= Math.random() * 0.3;
+    L.intensity = I;
+  }
+  world.bulbMat.color.setRGB(0.15 + level * 0.85, 0.12 + level * 0.73, 0.08 + level * 0.55);
+}
+
+function updateAmbience(dt, danger) {
+  ambT -= dt;
+  if (ambT <= 0) {
+    ambT = 0.5;
+    // distanza dal fiume (bordo più vicino dei poligoni d'acqua)
+    riverDist = 9999;
+    for (const poly of world.riverPolys) {
+      for (let i = 0; i < poly.length; i += 2) {
+        const d = Math.hypot(poly[i][0] - player.pos.x, poly[i][1] - player.pos.z);
+        if (d < riverDist) riverDist = d;
+      }
+    }
+    machineDist = player.pos.distanceTo(world.places.industriale.pos);
+    // superficie per i passi
+    const n = world.roadGraph.nearest(player.pos.x, player.pos.z, 6);
+    player._surface = n ? 'road' : (riverDist < 40 ? 'gravel' : 'grass');
+  }
+  const ph = story.phase;
+  const night = ['atto2', 'atto3', 'atto2_inizio'].includes(ph);
+  const machineOn = night || ph === 'd2';
+  const machine = machineOn ? Math.max(0, 1 - machineDist / 160) : 0;
+  audio.ambience({
+    wind: ph === 'd1' ? 0.35 : night ? 0.7 : 0.45,
+    river: Math.max(0, 1 - riverDist / 250),
+    machine,
+    drone: night ? 0.7 + danger * 0.5 : 0,
+    whisper: night ? Math.max(0, (50 - player.sanity) / 50) : 0,
+    rain: precip.level,
+  });
+  audio.heartbeat(Math.max(danger, night ? (40 - player.sanity) / 60 : 0));
+  return machine;
+}
+
+// --- acqua: i riflessi costano due passaggi di rendering, li attivo solo vicino all'acqua
+let waterTick = 0;
+function updateWater() {
+  if (waterTick-- > 0) return;
+  waterTick = 20;
+  const P = world.waterPts, x = camera.position.x, z = camera.position.z;
+  let best = Infinity;
+  for (let i = 0; i < P.length; i += 2) { const d = (P[i] - x) ** 2 + (P[i + 1] - z) ** 2; if (d < best) best = d; }
+  const on = best < 130 * 130;
+  if (world.water.isEnabled(false) !== on) world.water.setEnabled(on);
+}
+
+// --- loop -------------------------------------------------------------------
+let lastT = performance.now();
+let started = false;
+startBtn.addEventListener('click', () => (started = true));
+
+function frame() {
+  const now = performance.now();
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  if (started && !story.ended) {
+    // pannelli
+    if (!ui.dialogActive) {
+      if (input.hit('Tab')) { if (ui.panelOpen) { ui.closePanel(); input.lock(); } else { ui.inventory(story); input.unlock(); } }
+      if (input.hit('KeyM')) { if (ui.panelOpen) { ui.closePanel(); input.lock(); } else { ui.fullMap(player, story); input.unlock(); } }
+      if (input.hit('Escape') && ui.panelOpen) ui.closePanel();
+    }
+    const paused = ui.panelOpen;
+    if (!paused) {
+      const machine = machineDist < 160 ? Math.max(0, 1 - machineDist / 160) : 0;
+      const busy = ui.dialogActive || story.busy || !!story.dying;
+      if (busy) { input.mouse.dx = 0; input.mouse.dy = 0; }
+      player.frozen = busy;
+      player.easyRun = ['d1', 'd2', 'd2_sera'].includes(story.phase);
+      if (vehicle.driving) {
+        if (!vehicle.canUse(story.phase)) vehicle.exit(true);
+        else if (input.hit('KeyE') && !busy) {
+          if (vehicle.exit()) input.pressed.delete('KeyE'); else ui.toast('Rallenta per scendere', 1200);
+        }
+      }
+      if (vehicle.driving) {
+        vehicle.update(dt, input, env, busy);
+        // telecamera da inseguimento: il mouse orbita, poi torna dietro l'auto
+        player.camYaw -= input.mouse.dx * 0.0024;
+        player.camPitch = THREE.MathUtils.clamp(player.camPitch - input.mouse.dy * 0.0024, -0.7, 0.3);
+        if (Math.abs(input.mouse.dx) > 0.5) camHold = 1.5; else camHold -= dt;
+        if (camHold <= 0 && Math.abs(vehicle.speed) > 0.5) {
+          const want = vehicle.heading + (vehicle.speed < -1 ? 0 : Math.PI);
+          let d = want - player.camYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+          player.camYaw += d * Math.min(1, dt * 2.5);
+          player.camPitch += (-0.2 - player.camPitch) * Math.min(1, dt * 1.5);
+        }
+        player.torch.intensity = 0;
+        player.updateCamera(dt, camera, { height: 1.9, dist: 6.8 + Math.abs(vehicle.speed) * 0.08, right: 0, lerp: 10 });
+      } else {
+        player.update(dt, input, camera, { masking: machine * 0.85, flicker: story.phase === 'atto2' });
+      }
+      animateLandmarks(world, now / 1000);
+      const danger = enemies.update(dt, player, E.scene.fogDensity, () => audio.sting());
+      story.update(dt);
+      survival(dt);
+      updateLamps(dt);
+      updateAmbience(dt, danger);
+      env.update(dt, player.pos);
+      player.haloLevel = env.cur.hemi < 1.2 ? 1.2 : 0;
+      // effetti locali di nebbia: blocco nord
+      const dN = player.pos.distanceTo(world.places.blocco_nord.pos);
+      env.extraFog = dN < 140 && story.phase !== 'd1' && story.phase !== 'd2' ? (1 - dN / 140) * 0.08 : 0;
+      if (world.fogWall) world.fogWall.mat.opacity = ['notte', 'atto2', 'atto2_inizio', 'atto3'].includes(story.phase) ? 0.12 : 0;
+      if (env.extraFog > 0.03) player.sanity = Math.max(0, player.sanity - dt * 4);
+      updateWater();
+      const loc = locator.update(dt, player.pos);
+      if (loc) ui.location(loc.street, loc.place);
+      ui.bars(player);
+      ui.effects(player.sanity, danger);
+      ui.minimap(player, story.target, story.phase === 'atto3' ? 1 : Math.max(0, (35 - player.sanity) / 35));
+      const inv = story.inv;
+      ui.quick(`${vehicle.driving ? `<b>${vehicle.kmh()} km/h</b> &nbsp; [E] scendi &nbsp; [Spazio] freno &nbsp; ` : ''}${inv.acqua ? `Acqua benedetta ×${inv.acqua} [Q] &nbsp; ` : ''}${inv.ceri ? `Ceri ×${inv.ceri} [R] &nbsp; ` : ''}${inv.batterie ? `Batterie ×${inv.batterie} &nbsp; ` : ''}${inv.frammenti.size ? `Frammenti ${inv.frammenti.size}/4` : ''}${player.weapon ? ' &nbsp; Spranga' : ''}`);
+    }
+  } else if (!started) {
+    // schermata del titolo: lenta orbita
+    player.camYaw += dt * 0.05;
+    player.updateCamera(dt, camera);
+    env.update(dt, player.pos);
+    animateLandmarks(world, now / 1000);
+  }
+  // atmosfera: cielo, precipitazioni, raggi
+  const c = env.cur;
+  sky.update(dt, camera, c, env.fogHDR);
+  precip.update(dt, camera, c.rain, c.ash, env.fogHDR);
+  grass.update(dt, camera, player.pos);
+  trees.update(dt, camera.position);
+  updateHedges(dt, camera.position);
+  // copia della scena logica in Babylon, poi rendering
+  bridge.sync(scene);
+  post.update(camera, env, sky.sunDir);
+  post.render();
+  input.endFrame();
+}
+E.engine.runRenderLoop(frame);

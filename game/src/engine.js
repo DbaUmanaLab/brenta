@@ -1,0 +1,188 @@
+// Motore di rendering: Babylon.js.
+// La scena Babylon è in coordinate destrorse (useRightHandedSystem), quindi le coordinate del gioco
+// (x est, y su, z sud) restano identiche a quelle usate da sempre dal codice di gioco e dalla mappa.
+// Qui ci sono: creazione di engine/scena/camera, conversione delle geometrie e un plugin di materiale
+// generico ("Hook") con cui i moduli iniettano GLSL nei materiali PBR (vento, erba, fontana...).
+import {
+  Engine, Scene, Color3, Color4, Matrix, Camera, Vector3, VertexData, Geometry, Mesh,
+  MaterialPluginBase, ShaderLanguage, PBRMaterial, Material, Constants,
+} from '@babylonjs/core';
+
+/** stato condiviso del motore: engine, scene, camera, ombre */
+export const E = {
+  engine: null, scene: null, camera: null,
+  /** generatori d'ombra a cui aggiungere i caster (sole, torcia) */
+  shadowGens: [],
+  /** tutte le mesh che proiettano ombra (per i generatori creati più tardi) */
+  casters: [],
+  /** maschere dei layer: il bit 28 è riservato alle mesh delle maschere fuori schermo */
+  MAIN_LAYER: 0x0fffffff, MASK_LAYER: 0x10000000,
+};
+
+/**
+ * Camera Babylon definita da posizione, bersaglio e vettore "su" (come lookAt di three).
+ * La usano la camera di gioco, la maschera dell'erba vista dall'alto e le sagome degli alberi.
+ */
+export class LookCamera extends Camera {
+  constructor(name, scene = E.scene) {
+    super(name, new Vector3(), scene);
+    this.target = new Vector3(0, 0, -1);
+    this.up = new Vector3(0, 1, 0);
+    this._vm = new Matrix();
+  }
+  lookAt(x, y, z) { this.target.set(x, y, z); return this; }
+  getTarget() { return this.target; }
+  /** direzione di vista normalizzata */
+  getForward(ref = new Vector3()) { return this.target.subtractToRef(this.position, ref).normalize(); }
+  _isSynchronizedViewMatrix() { return false; }
+  _getViewMatrix() {
+    (this.getScene().useRightHandedSystem ? Matrix.LookAtRHToRef : Matrix.LookAtLHToRef)(this.position, this.target, this.up, this._vm);
+    return this._vm;
+  }
+  getClassName() { return 'LookCamera'; }
+}
+
+/** crea engine, scena (destrorsa) e la camera di gioco */
+export function createEngine(canvas) {
+  const engine = new Engine(canvas, false, { stencil: true, powerPreference: 'high-performance', premultipliedAlpha: false }, true);
+  engine.setHardwareScalingLevel(1 / Math.min(devicePixelRatio, 1.5));
+  const scene = new Scene(engine);
+  scene.useRightHandedSystem = true;
+  scene.clearColor = new Color4(0, 0, 0, 1);
+  scene.ambientColor = new Color3(0, 0, 0);
+  scene.skipPointerMovePicking = true;
+  scene.skipFrustumClipping = false;
+  scene.requireLightSorting = true; // le luci con priorità più alta vincono il limite per materiale
+  E.scene = scene;
+  const camera = new LookCamera('camera', scene);
+  camera.fov = (62 * Math.PI) / 180; // verticale, come in three
+  camera.minZ = 0.15; camera.maxZ = 1500;
+  camera.layerMask = E.MAIN_LAYER;
+  scene.activeCamera = camera;
+  Object.assign(E, { engine, scene, camera });
+  return E;
+}
+
+// ------------------------------------------------------------------ colori
+/** THREE.Color (lineare) → Color3 */
+export const c3 = (c) => new Color3(c.r, c.g, c.b);
+/** stringa '#rrggbb' sRGB → Color3 lineare */
+export const hex3 = (h) => Color3.FromHexString(h).toLinearSpace();
+
+// ------------------------------------------------------------------ geometrie
+function attrArray(a, size) {
+  if (!a) return null;
+  const n = a.count;
+  if (!a.isInterleavedBufferAttribute && a.itemSize === size && !a.normalized && a.array instanceof Float32Array && a.array.length === n * size) return a.array;
+  const out = new Float32Array(n * size), get = [a.getX, a.getY, a.getZ, a.getW];
+  for (let i = 0; i < n; i++) for (let k = 0; k < size; k++) out[i * size + k] = k < a.itemSize ? get[k].call(a, i) : 1;
+  return out;
+}
+
+/** THREE.BufferGeometry → VertexData. colors: includi i colori per vertice (rgb → rgba) */
+export function vertexDataFrom(g, colors = false) {
+  if (!g.attributes.normal) g.computeVertexNormals();
+  const vd = new VertexData();
+  const pos = g.attributes.position;
+  vd.positions = attrArray(pos, 3);
+  vd.normals = attrArray(g.attributes.normal, 3);
+  if (g.attributes.uv) vd.uvs = attrArray(g.attributes.uv, 2);
+  if (colors && g.attributes.color) vd.colors = attrArray(g.attributes.color, 4);
+  if (g.index) vd.indices = g.index.array instanceof Uint32Array || g.index.array instanceof Uint16Array ? g.index.array : Uint32Array.from(g.index.array);
+  else { const ix = new Uint32Array(pos.count); for (let i = 0; i < ix.length; i++) ix[i] = i; vd.indices = ix; }
+  return vd;
+}
+
+let geoId = 0;
+/** Geometry Babylon condivisibile tra più mesh */
+export function geometryFrom(g, colors = false) {
+  return new Geometry('g' + geoId++, E.scene, vertexDataFrom(g, colors), false);
+}
+
+/** mesh statica da una THREE.BufferGeometry già in coordinate mondo */
+export function meshFrom(name, g, material, o = {}) {
+  const m = new Mesh(name, E.scene);
+  geometryFrom(g, !!o.colors).applyToMesh(m);
+  m.material = material;
+  m.receiveShadows = o.receive ?? true;
+  if (o.cast) addCaster(m);
+  m.isPickable = false;
+  m.freezeWorldMatrix();
+  return m;
+}
+
+/** registra una mesh come caster di ombre (anche per i generatori creati dopo) */
+export function addCaster(mesh) {
+  E.casters.push(mesh);
+  for (const sg of E.shadowGens) sg.addShadowCaster(mesh, false);
+}
+export function addShadowGenerator(sg) {
+  E.shadowGens.push(sg);
+  for (const m of E.casters) sg.addShadowCaster(m, false);
+}
+export function removeCaster(mesh) {
+  const i = E.casters.indexOf(mesh);
+  if (i >= 0) E.casters.splice(i, 1);
+  for (const sg of E.shadowGens) sg.removeShadowCaster(mesh, false);
+}
+
+// ------------------------------------------------------------------ materiali
+/** materiale PBR "alla three": dielettrico, senza IBL, diffusione lambertiana come MeshStandardMaterial */
+export function pbr(name, o = {}) {
+  const m = new PBRMaterial(name, E.scene);
+  m.albedoColor = o.color ? new Color3(o.color.r, o.color.g, o.color.b) : new Color3(1, 1, 1);
+  m.metallic = o.metallic ?? 0;
+  m.roughness = o.roughness ?? 1;
+  m.maxSimultaneousLights = 6; // sole, cielo, torcia, cluster delle luci puntiformi (+ margine)
+  m.brdf.baseDiffuseModel = 2; // BRDF_DIFFUSE_MODEL_LAMBERT
+  m.environmentIntensity = 0;
+  // le geometrie three hanno le facce frontali antiorarie; in scena destrorsa Babylon di default scarta proprio quelle
+  if (!o.babylonGeometry) m.sideOrientation = Material.CounterClockWiseSideOrientation;
+  if (o.doubleSided) { m.backFaceCulling = false; m.twoSidedLighting = !o.noFlip; }
+  if (o.map) m.albedoTexture = o.map;
+  if (o.alphaTest) { m.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHATEST; m.alphaCutOff = o.alphaTest; m.useAlphaFromAlbedoTexture = true; if (o.map) o.map.hasAlpha = true; }
+  return m;
+}
+
+// ------------------------------------------------------------------ plugin di materiale generico
+const UTYPE = (v) => (typeof v === 'number' ? 'float' : v.w !== undefined ? 'vec4' : v.z !== undefined || v.b !== undefined ? 'vec3' : 'vec2');
+const USIZE = { float: 1, vec2: 2, vec3: 3, vec4: 4 };
+
+/**
+ * Inietta GLSL nei punti CUSTOM_* del materiale.
+ * spec = { uniforms: { nome: { value } }, attributes: ['aX'], vertex: { PUNTO: codice }, fragment: { PUNTO: codice } }
+ * I valori delle uniform sono letti a ogni bind: lo stesso oggetto { value } può essere condiviso tra più materiali.
+ */
+export class Hook extends MaterialPluginBase {
+  constructor(material, name, spec) {
+    const def = 'HOOK_' + name.toUpperCase();
+    super(material, name, 300, { [def]: false }, false); // il gestore legge il codice: lo registro dopo aver salvato spec
+    this._def = def;
+    this.spec = spec;
+    this._types = {};
+    for (const [k, u] of Object.entries(spec.uniforms || {})) this._types[k] = UTYPE(u.value);
+    this._pluginManager._addPlugin(this);
+    this._enable(true);
+  }
+  prepareDefines(defines) { defines[this._def] = true; }
+  getClassName() { return 'Hook_' + this.name; }
+  isCompatible(lang) { return lang === ShaderLanguage.GLSL; }
+  getUniforms() {
+    const ubo = [], decl = [];
+    for (const [k, t] of Object.entries(this._types)) { ubo.push({ name: k, size: USIZE[t], type: t }); decl.push(`uniform ${t} ${k};`); }
+    return { ubo, vertex: decl.join('\n'), fragment: decl.join('\n') };
+  }
+  bindForSubMesh(ub) {
+    for (const [k, t] of Object.entries(this._types)) {
+      const v = this.spec.uniforms[k].value;
+      if (t === 'float') ub.updateFloat(k, v);
+      else if (t === 'vec2') ub.updateFloat2(k, v.x, v.y);
+      else if (t === 'vec3') { if (v.r !== undefined) ub.updateFloat3(k, v.r, v.g, v.b); else ub.updateFloat3(k, v.x, v.y, v.z); }
+      else ub.updateFloat4(k, v.x, v.y, v.z, v.w);
+    }
+  }
+  getAttributes(attributes) { for (const a of this.spec.attributes || []) attributes.push(a); }
+  getCustomCode(shaderType) { return (shaderType === 'vertex' ? this.spec.vertex : this.spec.fragment) || null; }
+}
+
+export { Constants };

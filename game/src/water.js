@@ -1,0 +1,71 @@
+// Acqua del Brenta, delle rogge e degli specchi d'acqua: WaterMaterial di Babylon con riflesso del cielo,
+// acqua torbida (il fondo non si vede: niente rifrazione della scena) e increspature che scorrono.
+// La normal map è generata proceduralmente (tileabile).
+import * as THREE from 'three';
+import { DynamicTexture, Vector2, Color3, Texture } from '@babylonjs/core';
+import { WaterMaterial } from '@babylonjs/materials';
+import { E, meshFrom } from './engine.js';
+
+function normalMap(seed) {
+  // rumore a valori tileabile (fbm su reticoli che si ripetono) → normali di increspature irregolari
+  const S = 256, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d'), img = g.createImageData(S, S);
+  let r = seed;
+  const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+  const octs = [8, 16, 32, 64].map((n) => ({ n, v: Array.from({ length: n * n }, rnd) }));
+  const sm = (t) => t * t * (3 - 2 * t);
+  const val = (o, x, y) => {
+    const fx = (x / S) * o.n, fy = (y / S) * o.n, ix = Math.floor(fx), iy = Math.floor(fy), tx = sm(fx - ix), ty = sm(fy - iy);
+    const q = (i, j) => o.v[((iy + j) % o.n + o.n) % o.n * o.n + ((ix + i) % o.n + o.n) % o.n];
+    return (q(0, 0) * (1 - tx) + q(1, 0) * tx) * (1 - ty) + (q(0, 1) * (1 - tx) + q(1, 1) * tx) * ty;
+  };
+  const H = new Float32Array(S * S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    let v = 0, a = 1;
+    for (const o of octs) { v += val(o, x, y) * a; a *= 0.5; }
+    H[y * S + x] = v;
+  }
+  const h = (x, y) => H[((y + S) % S) * S + ((x + S) % S)];
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const dx = (h(x + 1, y) - h(x - 1, y)) * 3.5, dy = (h(x, y + 1) - h(x, y - 1)) * 3.5;
+    const n = new THREE.Vector3(-dx, 1, -dy).normalize();
+    const i = (y * S + x) * 4;
+    img.data[i] = (n.x * 0.5 + 0.5) * 255; img.data[i + 1] = (n.z * 0.5 + 0.5) * 255; img.data[i + 2] = n.y * 255; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const t = new DynamicTexture('waterNormal' + seed, c, E.scene, true);
+  t.update(true, false);
+  t.wrapU = t.wrapV = Texture.WRAP_ADDRESSMODE;
+  t.gammaSpace = false;
+  return t;
+}
+
+/**
+ * geo: geometria piatta (THREE.BufferGeometry) già in coordinate mondo, y = quota del pelo d'acqua.
+ * reflect: mesh Babylon da riflettere (il cielo). Restituisce la mesh Babylon (disattivata).
+ */
+export function makeWater(geo, reflect = []) {
+  const m = new WaterMaterial('water', E.scene, new Vector2(512, 512));
+  m.bumpTexture = normalMap(7);
+  m.bumpTexture.uScale = m.bumpTexture.vScale = 1 / 0.35 / 4;
+  m.windForce = 0.6;
+  m.windDirection = new Vector2(0.15, 1);
+  m.waveHeight = 0;          // superficie piatta: si muovono solo le increspature
+  m.bumpHeight = 0.12;
+  m.waveLength = 0.08;
+  m.waveSpeed = 1;
+  m.waterColor = new Color3(0.035, 0.05, 0.042); // verde-bruno torbido
+  m.colorBlendFactor = 0.55;
+  m.waterColor2 = new Color3(0.06, 0.07, 0.06);
+  m.colorBlendFactor2 = 0.3;
+  m.diffuseColor = new Color3(0.8, 0.84, 0.83);
+  m.specularColor = new Color3(0.25, 0.25, 0.25);
+  m.specularPower = 64;
+  m.backFaceCulling = true;
+  for (const r of reflect) m.addToRenderList(r);
+  const mesh = meshFrom('water', geo, m, { receive: false });
+  mesh.layerMask = E.MAIN_LAYER;
+  mesh.setEnabled(false);
+  return mesh;
+}

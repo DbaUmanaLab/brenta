@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>L'Eredità del Brenta</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="app"></div>
+
+  <!-- Effetti schermo -->
+  <div id="vignette"></div>
+  <div id="noise"></div>
+  <div id="flash"></div>
+  <div id="fade"></div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="clock"></div>
+    <div id="objective"></div>
+    <div id="location"><div id="loc-street"></div><div id="loc-place"></div></div>
+    <div id="bars">
+      <div class="bar"><span>Salute</span><i id="bar-hp"></i></div>
+      <div class="bar"><span>Stamina</span><i id="bar-st"></i></div>
+      <div class="bar"><span>Sanità</span><i id="bar-sn"></i></div>
+      <div class="bar"><span>Torcia</span><i id="bar-bt"></i></div>
+    </div>
+    <div id="quick"></div>
+    <canvas id="minimap" width="180" height="180"></canvas>
+    <div id="prompt"></div>
+    <div id="toast"></div>
+    <div id="crosshair"></div>
+  </div>
+
+  <div id="dialog" class="hidden">
+    <div id="dialog-name"></div>
+    <div id="dialog-text"></div>
+    <div id="dialog-choices"></div>
+    <div id="dialog-hint">[Spazio / clic] continua</div>
+  </div>
+
+  <div id="panel" class="hidden"><div id="panel-inner"></div><div class="panel-hint">[Esc / Tab / M] chiudi</div></div>
+
+  <div id="title">
+    <h1>L'Eredità del Brenta</h1>
+    <h2>Fontaniva &mdash; un survival horror padano</h2>
+    <div id="loading">Caricamento della mappa di Fontaniva&hellip;</div>
+    <button id="start" class="hidden">Inizia</button>
+    <div id="controls">
+      WASD muovi &middot; Mouse guarda &middot; Shift corri &middot; C accovacciati &middot; E interagisci<br />
+      F torcia &middot; Clic sinistro attacca &middot; Q acqua benedetta &middot; R accendi cero &middot; Tab inventario &middot; M mappa<br />
+      In auto (solo di giorno): E sali/scendi &middot; W/S gas e retro &middot; A/D sterzo &middot; Spazio freno &middot; Shift spinta
+    </div>
+    <div id="credits">Mappa: &copy; OpenStreetMap contributors (ODbL). Foto di riferimento: &copy; Mapillary contributors (CC BY-SA 4.0). Auto: "Generic passenger car pack" di Comrade1280 (CC BY 4.0). Personaggi, attività e fatti sono di fantasia.</div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
