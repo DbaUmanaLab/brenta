@@ -171,6 +171,17 @@ function signTex(type) {
       for (const yy of [22, 64, 106]) { g.beginPath(); g.moveTo(40, yy - 18); g.lineTo(84, yy); g.lineTo(40, yy + 18); g.stroke(); }
     } else if (type === 'deadEnd') { // strada senza uscita: T bianca con la barra rossa
       blueSq(); g.fillStyle = '#fff'; g.fillRect(54, 46, 20, 64); g.fillStyle = '#d0202a'; g.fillRect(26, 22, 76, 22);
+    } else if (type === 'narrows' || type === 'crossroads' || type === 'doubleBend') { // pericolo: strettoia, incrocio, doppia curva
+      g.fillStyle = '#d0202a'; g.beginPath(); g.moveTo(64, 2); g.lineTo(126, 118); g.lineTo(2, 118); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.moveTo(64, 24); g.lineTo(108, 106); g.lineTo(20, 106); g.fill();
+      g.strokeStyle = '#111'; g.lineWidth = 7; g.beginPath();
+      if (type === 'narrows') { g.moveTo(52, 98); g.lineTo(52, 80); g.lineTo(58, 66); g.lineTo(58, 50); g.moveTo(76, 98); g.lineTo(76, 80); g.lineTo(70, 66); g.lineTo(70, 50); }
+      else if (type === 'crossroads') { g.moveTo(64, 46); g.lineTo(64, 100); g.moveTo(42, 74); g.lineTo(86, 74); }
+      else { g.moveTo(56, 100); g.bezierCurveTo(56, 82, 74, 82, 74, 70); g.bezierCurveTo(74, 58, 58, 58, 58, 46); }
+      g.stroke();
+    } else if (type === 'width23') { // larghezza massima 2,3 m
+      disc('#fff', '#d0202a'); g.fillStyle = '#111'; g.font = 'bold 34px Arial'; g.fillText('2,3', 64, 66);
+      g.beginPath(); g.moveTo(22, 64); g.lineTo(34, 56); g.lineTo(34, 72); g.fill(); g.beginPath(); g.moveTo(106, 64); g.lineTo(94, 56); g.lineTo(94, 72); g.fill();
     } else if (type === 'stop') {
       g.fillStyle = '#d0202a'; g.beginPath();
       for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + Math.PI / 8; g.lineTo(64 + Math.cos(a) * 62, 64 + Math.sin(a) * 62); }
@@ -3367,6 +3378,50 @@ function cemeteryExtras(o) { // via della Pace: mura, cancelli, viali, tombe, ci
   for (const [x, y] of [[183, -331.6], [185.4, -331.3]]) { kit.base = new THREE.Matrix4().makeRotationY(rotUV).setPosition(x, 0, -y); kit.box('matte', '#2f6a3a', -0.6, 0.6, 0.1, 1.25, -0.5, 0.5); kit.box('matte', '#2a5a32', -0.65, 0.65, 1.25, 1.32, -0.55, 0.55); I(); col.addPolygon(boxPolyRot(x, -y, 0.65, 0.55, rotUV), 1.3); }
   for (let s = 20; s < 240; s += 36) lamp(s, 1);
   o.pole(...facing(60, 1, 3.4, false), ['limit50']);
+  // --- muro di fondo della strada bianca: dall'angolo nord-est del cimitero verso nord fino alla ferrovia,
+  // stesso disegno della cinta (ciottoli a spina di pesce fra corsi di mattoni), chiude il piazzale e i campi a est
+  {
+    const A = [177, -188], B = [177.6, -138], dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy), rot = Math.atan2(dy, dx);
+    kit.base = new THREE.Matrix4().makeRotationY(rot).setPosition(A[0], 0, -A[1]);
+    kit.box('herring', '#ffffff', 0, l, 0.25, 2.5, -0.42, 0);
+    kit.box('brick', '#e8dcd6', 0, l, 0, 0.25, -0.45, 0.03);
+    kit.box('brick', '#e6cfc6', -0.02, l + 0.02, 2.5, 2.62, -0.47, 0.05);
+    kit.box('matte', '#8f8a82', -0.02, l + 0.02, 2.62, 2.66, -0.48, 0.06);
+    const n = Math.round(l / 6.5);
+    for (let k = 0; k <= n; k++) { const x = l * k / n; kit.box('brick', '#e6cfc6', Math.max(0, x - 0.26), Math.min(l, x + 0.26), 0, 2.5, -0.44, 0.02); }
+    // pilastro di testata verso la ferrovia, con la copertina in pietra
+    kit.box('brick', '#e6cfc6', l - 0.55, l + 0.15, 0, 2.85, -0.56, 0.14);
+    kit.box('matte', '#d9d2c2', l - 0.62, l + 0.22, 2.85, 3.0, -0.63, 0.21);
+    // edera e rovi alla base, verso i campi
+    for (let x = 1; x < l - 1; x += 2 + r() * 3) if (r() < 0.5) hedgeBox(kit, x, x + 1 + r() * 2.5, 0, 0.6 + r() * 1.4, 0.0, 0.5, r() < 0.5 ? 'ivy' : 'wild');
+    I();
+    const cx = (A[0] + B[0]) / 2, cy = (A[1] + B[1]) / 2;
+    col.addPolygon(boxPolyRot(cx - dy / l * 0.21, -(cy + dx / l * 0.21), l / 2 + 0.2, 0.3, rot), 2.7);
+  }
+  // --- muro di cinta marrone sul lato nord della strada della ferrovia, da via Dante fino all'inizio del campo di grano (x 53):
+  // stesso disegno a spina di pesce, ciottoli più scuri e mattoni bruni
+  {
+    const road = [[-23.9, -223.8], [1.7, -217.0], [23.2, -211.2], [48.7, -204.5], [72.9, -197.4]], OFF = 4.0;
+    let acc = 0;
+    for (let i = 1; i < road.length; i++) {
+      const a = road[i - 1], b = road[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / L, ty = (b[1] - a[1]) / L;
+      const END = 53, t0 = Math.max(0, 7 - acc), t1 = Math.min(L, END - a[0] > 0 ? (END - a[0]) / tx : 0); acc += L;
+      if (t1 - t0 < 0.5) continue;
+      const nx = -ty, ny = tx, x0 = a[0] + tx * t0 + nx * OFF, y0 = a[1] + ty * t0 + ny * OFF, l = t1 - t0, rot = Math.atan2(ty, tx);
+      kit.base = new THREE.Matrix4().makeRotationY(rot).setPosition(x0, 0, -y0); // +z = sud (verso la strada), il muro si sviluppa a nord
+      kit.box('herring', '#b89478', -0.02, l + 0.02, 0.25, 2.3, -0.42, 0);
+      kit.box('brick', '#9a6a4e', -0.02, l + 0.02, 0, 0.25, -0.45, 0.03);
+      kit.box('brick', '#946248', -0.04, l + 0.04, 2.3, 2.42, -0.47, 0.05);
+      kit.box('matte', '#6e5a4a', -0.04, l + 0.04, 2.42, 2.46, -0.48, 0.06);
+      const n = Math.max(1, Math.round(l / 6.5));
+      for (let k = 0; k <= n; k++) { const x = l * k / n; kit.box('brick', '#946248', Math.max(-0.02, x - 0.26), Math.min(l + 0.02, x + 0.26), 0, 2.3, -0.44, 0.02); }
+      for (const px of [t0 > 0 ? 0 : null, t1 < L ? l : null]) if (px !== null) { kit.box('brick', '#946248', px - 0.35, px + 0.35, 0, 2.65, -0.56, 0.14); kit.box('matte', '#cfc6b4', px - 0.42, px + 0.42, 2.65, 2.8, -0.63, 0.21); } // pilastri di testata: verso via Dante e dove comincia il campo di grano
+      for (let x = 1; x < l - 1; x += 3 + r() * 4) if (r() < 0.35) hedgeBox(kit, x, x + 1 + r() * 2, 0, 0.5 + r() * 1.0, 0, 0.45, r() < 0.6 ? 'ivy' : 'wild');
+      I();
+      const cx = x0 + tx * l / 2 + nx * 0.21, cy = y0 + ty * l / 2 + ny * 0.21;
+      col.addPolygon(boxPolyRot(cx, -cy, l / 2 + 0.05, 0.3, rot), 2.5);
+    }
+  }
   // --- lato nord: piazzale in ghiaia bianca davanti ai due cancelli, campi di grano fino alla ferrovia (CIM_FIELDS)
   {
     // papaveri e fiordalisi sul bordo dei campi verso il piazzale e la strada
@@ -3706,7 +3761,508 @@ const SUD_SPECS = {
 };
 const SUD_CUSTOM = { 367669875: supermarket, ...CIM_CUSTOM };
 
-const SPECS = { ...VC_SPECS, ...VV_SPECS, ...MC_SPECS, ...RM_SPECS, ...DT_SPECS, ...MG_SPECS, ...GX_SPECS, ...VR_SPECS, ...ME_SPECS, ...MB_SPECS, ...CH_SPECS, ...MZ_SPECS, ...SV_SPECS, ...SUD_SPECS };
+// ================================================================ via Barina e via Piave (rilievo Street View 2023-2025, fogli in sv2/)
+// Via Barina: dal capitello della Madonna (fine di via Dante) verso est. Centro del borgo con la schiera continua sul lato sud,
+// il bar col piazzale, i negozi col rivestimento in pietra; poi giardini, case coloniche in rovina, la curva col guardrail,
+// l'incrocio con l'isola della telecamera e la stradina tra corti rurali, villette nuove, cantiere con la gru e campi arati coi fossi.
+// Via Piave: stradina residenziale senza segnaletica: schiera colonica scrostata all'estremo est, villette anni '70 col timpano
+// sulla via, recinzioni in pannelli di cemento traforati, magnolie, aceri rossi, il prato col parcheggio e le ville con le arcate.
+const bar3 = (kit, a, b, w, c, mat = 'metal') => { // asta da a a b (coordinate locali del kit)
+  const v = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = v.length();
+  const g = new THREE.BoxGeometry(w, w, L); g.lookAt(v); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); kit.add(mat, g, c);
+};
+const bpAwnings = (c1, c2, all = false) => (kit, d) => { // tende a strisce sopra porta-finestre (centrale o tutte)
+  const { n, m0, spacing, groundH, floorH } = d;
+  const xs = all ? Array.from({ length: n }, (_, i) => m0 + i * spacing) : [m0 + Math.floor(n / 2) * spacing];
+  for (const x of xs) for (const y of [groundH - 0.15, groundH + floorH - 0.15]) for (let k = 0; k < 6; k++) {
+    const g = new THREE.BoxGeometry(0.25, 0.03, 0.85); g.rotateX(0.5); g.translate(x - 0.625 + k * 0.25, y, 0.4); kit.add('matte', g, k % 2 ? c2 : c1);
+  }
+};
+const pvRoof = (h, eave, pitch, frac = 0.7) => (kit, d) => { // pannelli fotovoltaici sulla falda verso la via
+  const { L } = d, a = Math.atan(pitch), dep = 3.2;
+  const g = new THREE.BoxGeometry(L * frac, 0.05, dep / Math.cos(a)); g.rotateX(a); g.translate(L / 2, h + (eave + 0.4 + dep / 2) * pitch + 0.09, -0.4 - dep / 2); kit.add('glass', g, '#1c2638');
+  for (let x = L * (1 - frac) / 2; x <= L * (1 + frac) / 2 + 0.01; x += 1.0) { const r = new THREE.BoxGeometry(0.03, 0.06, dep / Math.cos(a)); r.rotateX(a); r.translate(x, h + (eave + 0.4 + dep / 2) * pitch + 0.11, -0.4 - dep / 2); kit.add('metal', r, '#b8bcc0'); }
+};
+const gable70 = (h, rail, a1, a2) => (kit, d) => { // villette anni '70 di via Piave: tre feritoie nel timpano, scala esterna, tende a strisce
+  const { L } = d;
+  for (const dx of [-0.32, 0, 0.32]) kit.box('dark', '#3a3a38', L / 2 + dx - 0.05, L / 2 + dx + 0.05, h - 1.6, h - 0.75, 0, 0.02);
+  outerStair(rail)(kit, d);
+  if (a1) bpAwnings(a1, a2)(kit, d);
+};
+const combine = (...fs) => (kit, d) => { for (const f of fs) { const B = kit.base.clone(); f(kit, d); kit.base = B; } };
+function rollShutters(kit, d) { // negozi del centro di Barina: serrande grigie abbassate a metà davanti alle vetrine
+  const { L } = d, nb = Math.max(1, Math.floor(L / 4.2)), st = L / nb;
+  for (let i = 0; i < nb; i += 2) { const x0 = i * st + 0.35, x1 = (i + 1) * st - 0.35; kit.box('metal', '#9c9ea0', x0, x1, 1.6, 3.2, 0.1, 0.13); for (let y = 1.7; y < 3.2; y += 0.11) kit.box('metal', '#8a8c8e', x0, x1, y, y + 0.012, 0.13, 0.135); }
+  kit.box('matte', '#bfb3a0', L * 0.4, L * 0.6, 4.4, 6.2, 0, 0.05); // pannello in pietra a opus incertum al primo piano
+  for (let i = 0; i < 14; i++) { const x = L * 0.4 + ((i * 37) % 100) / 100 * L * 0.18, y = 4.5 + ((i * 53) % 100) / 100 * 1.5; kit.box('matte', i % 2 ? '#a89a86' : '#cfc3ae', x, x + 0.3, y, y + 0.2, 0.05, 0.06); }
+  kit.box('metal', '#c8ccd0', L - 0.4, L - 0.25, 0, 8.6, 0.1, 0.25); // canna fumaria in acciaio
+}
+const passage = (x0, w, floor = '#a6533e') => (kit, d) => { // sottoportico: varco nel piano terra verso la corte
+  const { L } = d, a = Math.min(Math.max(0.3, x0 < 0 ? L + x0 : x0), L - w - 0.3);
+  kit.box('dark', '#2a2622', a, a + w, 0, 3.0, 0, 0.03);
+  kit.box('matte', '#e2dccf', a - 0.15, a + w + 0.15, 3.0, 3.2, 0, 0.1);
+  kit.box('matte', floor, a, a + w, 0.01, 0.05, 0.03, 1.2); // pavimento in cotto che esce sul marciapiede
+};
+function orangeFlags(kit, d) { // facciata grigia con le losanghe arancioni (Barina s 49-55)
+  const { L, groundH, floorH } = d;
+  for (let x = 0.8; x < L - 2.6; x += 4.6) for (let f = 0; f < 2; f++) { const y = groundH + f * floorH + 0.25; kit.prism('matte', '#e08a4a', [[x, y], [x + 1.4, y], [x + 2.2, y + floorH - 0.5], [x + 0.8, y + floorH - 0.5]], 0.005, 0.02); }
+  for (let x = 0; x < L; x += 4.6) kit.box('matte', '#cfc5b2', x, x + 0.6, 0, groundH, 0, 0.06); // pilastri rivestiti in blocchi di pietra
+}
+const floorBands = (c) => (kit, d) => { const { L, groundH, floorH } = d; for (const y of [groundH, groundH + floorH]) kit.box('matte', c, -0.05, L + 0.05, y - 0.06, y + 0.12, 0, 0.07); };
+function barMadonnina(kit, d) { // il bar del borgo: tendone in tela terracotta su tutta la facciata, veranda vetrata al primo piano
+  const { L, groundH, F, ctx } = d;
+  for (let k = 0; k < Math.floor((L - 0.6) / 0.5); k++) { const g = new THREE.BoxGeometry(0.5, 0.04, 2.2); g.rotateX(0.32); g.translate(0.55 + k * 0.5, groundH - 0.2, 1.05); kit.add('matte', g, k % 2 ? '#c8643f' : '#d0704a'); }
+  kit.box('matte', '#b85a3a', 0.3, L - 0.3, groundH - 0.95, groundH - 0.65, 2.12, 2.16); // mantovana
+  for (const x of [0.4, L - 0.4]) kit.box('metal', '#5a4a3a', x - 0.03, x + 0.03, 0, groundH - 0.6, 2.05, 2.11);
+  kit.box('glass', '#a9bcc4', L * 0.62, L - 0.4, groundH + 0.3, groundH + 2.6, 0, 1.6); // veranda vetrata
+  for (let x = L * 0.62; x <= L - 0.39; x += 0.9) kit.box('metal', '#e8e8e4', x - 0.03, x + 0.03, groundH + 0.3, groundH + 2.65, 1.57, 1.63);
+  kit.box('metal', '#e8e8e4', L * 0.62, L - 0.4, groundH + 2.6, groundH + 2.7, 0, 1.65);
+  ctx.sign(F, L * 0.3, groundH + 0.45, 0.12, 2.6, 0.55, 'BAR', { bg: '#f4efe4', fg: '#8a2a1a', font: 'bold 70px Georgia' });
+}
+function shrineNiche(kit, d) { /* vedi barinaEstExtras: nicchia sul pilastro */ void kit; void d; }
+
+const leanTo = (c) => (kit, d) => { // tettoia in lamiera aggraffata su pali, chiusa da teli ombreggianti neri
+  const { L } = d, x0 = L * 0.2, x1 = Math.min(L - 0.3, x0 + 5);
+  kit.box('metal', c, x0, x1, 2.6, 2.7, 0, 3.2);
+  for (let x = x0; x <= x1; x += 0.45) kit.box('metal', '#4a4038', x, x + 0.03, 2.7, 2.74, 0, 3.2);
+  for (const x of [x0 + 0.05, x1 - 0.05]) kit.box('metal', '#3a3a38', x - 0.05, x + 0.05, 0, 2.6, 3.0, 3.1);
+  kit.box('dark', '#1e2420', x0, x1, 0.2, 2.5, 3.04, 3.06);
+};
+const quoins = (c) => (kit, d) => { const { L } = d; for (const x of [0, L - 0.45]) for (let y = 0.2, k = 0; y < 6.0; y += 0.45, k++) kit.box('matte', c, x - 0.02 + (k % 2) * 0.12, x + 0.47, y, y + 0.38, 0, 0.04); };
+const stoneBand = (c) => (kit, d) => { const { L } = d; kit.box('matte', c, L * 0.42, L * 0.58, 0, 7.4, 0, 0.05); for (let y = 0.3; y < 7.3; y += 0.32) kit.box('matte', '#8f8d88', L * 0.42, L * 0.58, y, y + 0.02, 0.05, 0.055); };
+const brickPiers = (c) => (kit, d) => { const { L } = d, np = Math.max(1, Math.round(L / 3.0)); for (let i = 0; i <= np; i++) { const px = Math.min(L - 0.35, Math.max(0.35, i * L / np)); kit.box('brick', '#ffffff', px - 0.38, px + 0.38, 0, 2.6, -0.02, 0.04); kit.box('matte', c, px - 0.4, px + 0.4, 2.6, 2.7, -0.02, 0.06); } };
+const BP_SPECS = {
+  // ---------------------------------------------------------------- via Barina, centro del borgo (lato sud: schiera continua)
+  367670830: { h: 9.4, floors: 3, wall: '#ece6d7', top: '#e3c27a', trim: '#f2ead2', shutter: '#2f4b3a', shutterType: 'wood', grates: true, roof: 'hip', roofCol: '#8a6a5a', eave: 0.5, pitch: 0.26 },
+  367676268: { h: 9.6, floors: 3, wall: '#efe8d6', trim: '#f2ead2', shutter: '#355443', shutterType: 'wood', grates: true, roof: 'hip', roofCol: '#9a5c44', eave: 0.5, pitch: 0.28 },
+  367671026: { h: 2.9, floors: 1, wall: '#efe8d6', trim: '#f2ead2', shutter: '#355443', shutterType: 'wood', roof: 'gable', roofCol: '#9a5c44', eave: 0.3, pitch: 0.3 },
+  367675023: { h: 7.2, floors: 2, groundH: 3.6, ground: 'shops', noShopSigns: true, wall: '#ece6d8', trim: '#d6cfc0', plinth: '#d6cfc0', shutter: '#7a4a33', shutterType: 'roller', longBalcony: [1], railCol: '#4a4a4a', roof: 'flat', roofCol: '#6a6a68', decorate: rollShutters },
+  367673460: { h: 7.0, floors: 2, wall: '#ece6d8', trim: '#d6cfc0', shutter: '#7a4a33', shutterType: 'roller', roof: 'flat', roofCol: '#6a6a68' },
+  367676056: { h: 9.8, floors: 3, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#e8a95a', trim: '#f2dcc0', shutter: '#7a4a33', shutterType: 'roller', longBalcony: [1, 2], railCol: '#3a3a3a', roof: 'hip', roofCol: '#9a5c44', eave: 0.7, pitch: 0.3, decorate: awningFront('#3d5a3a') },
+  367676190: { h: 7.8, floors: 2, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#f0ece4', trim: '#f6f2ea', frame: '#6a4a30', shutter: '#6a4a30', shutterType: 'wood', longBalcony: [1], railCol: '#2e2e2c', roof: 'hip', roofCol: '#b5583f', eave: 0.8, pitch: 0.32, chimneys: 1, decorate: barMadonnina },
+  367675261: { h: 9.6, floors: 3, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#eaa560', trim: '#d8d0c0', plinth: '#d8d0c0', shutter: '#7d4c35', shutterType: 'roller', longBalcony: [1, 2], railCol: '#2e2e2c', ac: 0.8, roof: 'hip', roofCol: '#9a5c44', eave: 0.6, pitch: 0.28, decorate: awningFront('#3d5a3a') },
+  367674447: { h: 8.2, floors: 2, groundH: 3.2, ground: 'garage', garage: '#3a3a3a', garages: 2, wall: '#efe9df', trim: '#f6f2ea', shutter: '#7a4a33', shutterType: 'roller', roof: 'hip', roofCol: '#a85a40', eave: 0.8, pitch: 0.32, chimneys: 1, decorate: bpAwnings('#c87040', '#e8a070', true) },
+  367672836: { h: 9.6, floors: 3, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#a8a8a6', trim: '#cfc5b2', shutter: '#7a4a33', shutterType: 'roller', grates: true, longBalcony: [1, 2], railCol: '#3a3a3a', roof: 'hip', roofCol: '#8f5a46', eave: 0.6, pitch: 0.28, decorate: combine(orangeFlags, awningFront('#8a8c8e')) },
+  367673740: { h: 9.6, floors: 3, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#a3a5a6', top: '#eaa864', trim: '#cfc5b2', shutter: '#7a4a33', shutterType: 'roller', grates: true, longBalcony: [1, 2], railCol: '#3a3a3a', ac: 0.9, roof: 'hip', roofCol: '#8f5a46', eave: 0.6, pitch: 0.28, decorate: combine(orangeFlags, passage(-4.4, 3.5)) },
+  367670996: { h: 7.2, floors: 2, wall: '#a8a8a6', trim: '#cfc5b2', shutter: '#7a4a33', shutterType: 'roller', roof: 'hip', roofCol: '#8f5a46', eave: 0.5, pitch: 0.28 },
+  367673388: { h: 7.8, floors: 2, wall: '#e4ddd0', trim: '#f0ebe0', shutter: '#6b4632', shutterType: 'wood', archWin: true, archDoor: true, balcony: true, roof: 'hip', roofCol: '#9a5c44', eave: 0.5, pitch: 0.3, decorate: passage(0.6, 4.0) },
+  367670643: { h: 3.5, floors: 1, wall: '#e8e2d4', trim: '#f0ebe0', shutter: null, ground: 'garage', garage: '#8a8c8e', garages: 1, roof: 'gable', roofCol: '#9a5c44', eave: 0.3, pitch: 0.3 },
+  367671659: { h: 9.6, floors: 3, wall: '#efe6d0', trim: '#f6f0e2', shutter: '#7a4a33', shutterType: 'roller', balcony: true, roof: 'hip', roofCol: '#a35a3e', eave: 0.8, pitch: 0.32, chimneys: 1 },
+  367675393: { h: 7.8, floors: 2, wall: '#e4ddd0', trim: '#f0ebe0', shutter: '#6b4632', shutterType: 'wood', archWin: true, archDoor: true, roof: 'hip', roofCol: '#9a5c44', eave: 0.5, pitch: 0.3, decorate: passage(-4.0, 3.2) },
+  367670390: { h: 7.6, floors: 2, wall: '#dcd7cc', trim: '#e8e2d6', shutter: '#5d3f2e', shutterType: 'wood', archDoor: true, balcony: true, roof: 'hip', roofCol: '#8f5a46', eave: 0.5, pitch: 0.3 },
+  367675295: { h: 12.4, floors: 4, groundH: 3.0, ground: 'garage', garage: '#8e9194', garages: 2, wall: '#e6b09a', trim: '#efe2d6', plinth: '#cfc6b8', shutter: '#7a4a33', shutterType: 'roller', balconies: true, roof: 'hip', roofCol: '#9a5c44', eave: 0.7, pitch: 0.28 },
+  367675547: { h: 8.6, floors: 2, groundH: 3.0, ground: 'garage', garage: '#8e9194', garages: 2, wall: '#e8b8a2', trim: '#efe2d6', shutter: '#7a4a33', shutterType: 'roller', grates: true, longBalcony: [1], railCol: '#2a2a28', roof: 'hip', roofCol: '#9a5c44', eave: 0.6, pitch: 0.28 },
+  367669812: { h: 9.4, floors: 3, groundH: 3.0, ground: 'garage', garage: '#8e9194', garages: 1, wall: '#e3ab95', trim: '#efe2d6', shutter: '#7a4a33', shutterType: 'roller', balconies: true, roof: 'hip', roofCol: '#9a5c44', eave: 0.6, pitch: 0.28 },
+  367671351: { h: 3.3, floors: 1, wall: '#e0924a', trim: '#f2ede3', shutter: '#2e3a30', shutterType: 'wood', roof: 'gable', roofCol: '#9a5c44', eave: 0.3, pitch: 0.3 },
+  367674586: { h: 7.4, floors: 2, wall: '#df9048', trim: '#f4efe6', surround: 0.12, shutter: '#2e3a30', shutterType: 'wood', archDoor: true, roof: 'hip', roofCol: '#9a5c44', eave: 0.5, pitch: 0.3, chimneys: 3 },
+  367672511: { h: 7.4, floors: 2, wall: '#df9048', trim: '#f4efe6', surround: 0.12, shutter: '#2e4436', shutterType: 'wood', archDoor: true, roof: 'hip', roofCol: '#9a5c44', eave: 0.5, pitch: 0.3, chimneys: 2 },
+  367669824: { h: 7.0, floors: 2, wall: '#b8b2a3', trim: '#d6d0c2', shutter: '#6a4a30', shutterType: 'wood', roof: 'gable', roofCol: '#8f5a46', eave: 0.4, pitch: 0.34, chimneys: 2, decorate: peeling },
+  367669871: { h: 9.0, floors: 3, wall: '#b7b3a8', trim: '#e8e4da', shutter: '#2e4436', shutterType: 'wood', roof: 'gable', roofCol: '#8f5a46', eave: 0.4, pitch: 0.34, chimneys: 2 },
+  367675168: { h: 9.6, floors: 3, wall: '#bcb5a6', trim: '#f0ece2', surround: 0.14, shutter: '#2e4436', shutterType: 'wood', roof: 'hip', roofCol: '#8f5a46', eave: 0.5, pitch: 0.3, chimneys: 2 },
+  367669872: { h: 9.6, floors: 3, wall: '#c4513d', trim: '#f4efe6', surround: 0.14, shutter: '#4b3426', shutterType: 'wood', roof: 'hip', roofCol: '#8f5a46', eave: 0.6, pitch: 0.3, chimneys: 1, decorate: floorBands('#f2eee6') },
+  367675588: { h: 7.4, floors: 2, wall: '#ece4d2', trim: '#f4efe6', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#a35a3e', eave: 0.8, pitch: 0.3 },
+  // margine del paese e tratto semi-rurale
+  367673233: { h: 7.4, floors: 2, wall: '#e8e0cc', trim: '#f2ecde', shutter: '#7a4a33', shutterType: 'roller', roof: 'hip', roofCol: '#a35a3e', eave: 0.8, pitch: 0.32 },
+  367674171: { h: 7.0, floors: 2, wall: '#f0ede6', trim: '#6a4a30', shutter: '#5a3a28', shutterType: 'roller', longBalcony: [1], railCol: '#6a4a30', roof: 'hip', roofCol: '#9a5c44', eave: 1.5, pitch: 0.16 },
+  367675398: { h: 7.2, floors: 2, wall: '#efe8dc', trim: '#f6f2ea', shutter: '#6a4a30', shutterType: 'roller', door: '#b03028', roof: 'hip', roofCol: '#a35a3e', eave: 0.8, pitch: 0.32, decorate: outerStair('#2a2a28') },
+  367671819: { h: 8.6, floors: 2, wall: '#a9a297', trim: '#a9a297', shutter: '#7a6a5a', shutterType: 'wood', closed: 0.7, roof: 'gable', roofCol: '#8b6a55', eave: 0.4, pitch: 0.4, noBand: true, decorate: peeling },
+  367673165: { h: 7.0, floors: 2, wall: '#f0ede6', trim: '#f6f2ea', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#a35a3e', eave: 0.8, pitch: 0.32 },
+  367675653: { h: 6.8, floors: 2, wall: '#aaa396', trim: '#aaa396', shutter: '#6e5a48', shutterType: 'wood', closed: 0.6, skip: 0.4, roof: 'gable', roofCol: '#8a6450', eave: 0.5, pitch: 0.38, noBand: true, decorate: peeling },
+  367671960: { h: 8.4, floors: 3, wall: '#b2aa9c', trim: '#b2aa9c', shutter: '#8a4f35', shutterType: 'wood', closed: 0.7, roof: 'gable', roofCol: '#8a6450', eave: 0.4, pitch: 0.38, noBand: true, decorate: peeling },
+  367675644: { h: 9.4, floors: 3, wall: '#a9a497', trim: '#a9a497', shutter: '#94563d', shutterType: 'wood', closed: 0.6, roof: 'hip', roofCol: '#8a6450', eave: 0.4, pitch: 0.36, noBand: true, decorate: peeling },
+  367673749: { h: 9.4, floors: 3, wall: '#f2f0ea', trim: '#f6f4ee', shutter: '#7a2a2a', shutterType: 'wood', roof: 'gable', roofCol: '#a35a3e', eave: 0.6, pitch: 0.34, chimneys: 2 },
+  367670321: { h: 6.6, floors: 2, wall: '#f0ede4', trim: '#f6f4ee', shutter: '#7a2a2a', shutterType: 'wood', roof: 'gable', roofCol: '#a35a3e', eave: 0.6, pitch: 0.34, chimneys: 1 },
+  367672161: { h: 3.0, floors: 1, wall: '#d8d2c6', trim: '#d8d2c6', shutter: null, blank: true, roof: 'gable', roofCol: '#b53e33', eave: 0.3, pitch: 0.2 },
+  367671019: { h: 7.2, floors: 2, wall: '#f1efea', trim: '#f6f4ee', shutter: '#3c6b4a', shutterType: 'wood', longBalcony: [1], railCol: '#2a2a28', roof: 'hip', roofCol: '#a35a3e', eave: 0.7, pitch: 0.3 },
+  367670521: { h: 7.2, floors: 2, wall: '#ece4d0', trim: '#f4eee2', shutter: '#3c6b4a', shutterType: 'wood', roof: 'hip', roofCol: '#a35a3e', eave: 0.7, pitch: 0.3 },
+  367672568: { h: 7.0, floors: 2, wall: '#f3f1ec', trim: '#f8f6f2', shutter: '#3c6b4a', shutterType: 'wood', balcony: true, roof: 'hip', roofCol: '#a35a3e', eave: 0.7, pitch: 0.3 },
+  367673259: { h: 3.3, floors: 1, wall: '#d9d3c6', trim: '#d9d3c6', shutter: null, blank: true, roof: 'gable', roofCol: '#7a5a42', eave: 0.3, pitch: 0.2 },
+  367674463: { h: 9.4, floors: 3, wall: '#9d9a92', trim: '#b4b0a6', shutter: '#d9845a', shutterType: 'roller', closed: 0.8, longBalcony: [1], railCol: '#3a3a38', roof: 'hip', roofCol: '#8a6450', eave: 0.5, pitch: 0.3, decorate: peeling },
+  367675810: { h: 7.0, floors: 2, wall: '#f2f0ea', trim: '#f6f4ee', shutter: '#3c6b4a', shutterType: 'wood', roof: 'gable', roofCol: '#a35a3e', eave: 0.6, pitch: 0.42 },
+  367676140: { h: 9.4, floors: 3, wall: '#a3a19a', trim: '#bab6ac', shutter: '#b8643a', shutterType: 'roller', balcony: true, roof: 'gable', roofCol: '#8f5a46', eave: 0.5, pitch: 0.34 },
+  367670671: { h: 8.0, floors: 2, wall: '#a8a59e', trim: '#bab6ac', shutter: '#b8643a', shutterType: 'roller', roof: 'gable', roofCol: '#8f5a46', eave: 0.5, pitch: 0.34 },
+  // dopo l'incrocio: villette, muri in sassi, corti rurali, campi
+  367672269: { h: 7.4, floors: 2, wall: '#f0ede6', trim: '#f6f2ea', shutter: '#7a3a2a', shutterType: 'wood', roof: 'hip', roofCol: '#a35a3e', eave: 0.7, pitch: 0.32 },
+  367672797: { h: 7.4, floors: 2, wall: '#f1efe9', trim: '#f6f4ee', shutter: '#6a4a30', shutterType: 'roller', roof: 'gable', roofCol: '#7a7a7a', eave: 0.6, pitch: 0.3, decorate: outerStair('#3a3a38') },
+  367675514: { h: 7.4, floors: 2, wall: '#f1efe9', trim: '#f6f4ee', shutter: '#c8c2b4', shutterType: 'roller', roof: 'gable', roofCol: '#6e7072', eave: 0.6, pitch: 0.32, decorate: combine(pvRoof(7.4, 0.6, 0.32), bpAwnings('#e8dcc4', '#d8c8a8', true)) },
+  367676004: { h: 4.2, floors: 1, groundH: 4.2, ground: 'portico', arches: false, porticoPlain: true, bay: 3.2, porticoDepth: 2.2, wall: '#dcb46a', trim: '#efe2c4', shutter: '#6a4a30', shutterType: 'wood', roof: 'hip', roofCol: '#a85c40', eave: 0.8, pitch: 0.36, chimneys: 1 },
+  367674103: { h: 7.2, floors: 2, wall: '#f2f0ec', trim: '#f8f6f2', shutter: '#9a9c9e', shutterType: 'roller', roof: 'gable', roofCol: '#6e7072', eave: 0.6, pitch: 0.32, decorate: pvRoof(7.2, 0.6, 0.32) },
+  367673487: { h: 6.6, floors: 2, wall: '#ece6d8', trim: '#f4efe6', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#a35a3e', eave: 0.7, pitch: 0.3 },
+  367673017: { h: 9.0, floors: 3, wall: '#ece6d8', trim: '#f4efe6', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#a35a3e', eave: 0.7, pitch: 0.3 },
+  367670214: { h: 6.6, floors: 2, wall: '#e9dfc4', trim: '#f2ead6', shutter: '#3a3a36', shutterType: 'wood', roof: 'hip', roofCol: '#9a5c44', eave: 0.6, pitch: 0.3 },
+  367669892: { h: 4.6, floors: 1, wall: '#dcd0b8', trim: '#dcd0b8', shutter: '#6a5a48', shutterType: 'wood', closed: 0.5, roof: 'gable', roofCol: '#8f5a46', eave: 0.5, pitch: 0.36, noBand: true },
+  367673279: { h: 6.4, floors: 2, wall: '#c4b393', trim: '#c4b393', shutter: null, grates: true, roof: 'gable', roofCol: '#8f5a46', eave: 0.4, pitch: 0.38, noBand: true, decorate: peeling },
+  367675524: { h: 8.6, floors: 2, groundH: 3.6, wall: '#f0c9a0', trim: '#fbf6ee', shutter: '#6a4a30', shutterType: 'roller', balcony: true, roof: 'hip', roofCol: '#b0553a', eave: 0.8, pitch: 0.32, chimneys: 1, decorate: combine(outerStair('#f2f0ea', '#f2efe8'), pvRoof(8.6, 0.8, 0.32, 0.5)) },
+  367675495: { h: 7.0, floors: 2, wall: '#d8cdb5', trim: '#d8cdb5', shutter: null, grates: true, roof: 'gable', roofCol: '#8f5a46', eave: 0.4, pitch: 0.38, noBand: true, pebbleBase: 1.6, decorate: peeling },
+  367670249: { h: 7.4, floors: 2, wall: '#c9a173', trim: '#c9a173', shutter: '#6e7a6a', shutterType: 'wood', roof: 'gable', roofCol: '#8f5a46', eave: 0.4, pitch: 0.38, noBand: true, decorate: combine(brickLattice, peeling) },
+  367670194: { h: 8.4, floors: 2, wall: '#efede6', trim: '#efede6', shutter: '#1f6e64', shutterType: 'roller', roof: 'gable', roofCol: '#8f5a46', eave: 0.4, pitch: 0.36 },
+  367673039: { h: 8.4, floors: 2, wall: '#e6e3da', trim: '#e6e3da', shutter: '#1f6e64', shutterType: 'roller', grates: true, roof: 'gable', roofCol: '#8f5a46', eave: 0.4, pitch: 0.36, pebbleBase: 1.2, decorate: peeling },
+  367670914: { h: 6.4, floors: 2, wall: '#e6e3da', trim: '#e6e3da', shutter: null, grates: true, roof: 'gable', roofCol: '#a35a3e', eave: 0.4, pitch: 0.36, chimneys: 1, noBand: true },
+  367671604: { h: 8.6, floors: 3, wall: '#b7b2a6', trim: '#d4cfc4', shutter: '#2f5040', shutterType: 'wood', roof: 'gable', roofCol: '#8f5a46', eave: 0.4, pitch: 0.36, decorate: peeling },
+  367674996: { h: 6.4, floors: 2, groundH: 3.0, ground: 'portico', arches: true, porticoPlain: true, bay: 3.0, porticoDepth: 2.0, wall: '#f2f0ea', trim: '#f6f4ee', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#a35a3e', eave: 0.7, pitch: 0.32 },
+  367673459: { h: 10.3, floors: 3, wall: '#f2f0ea', trim: '#f6f4ee', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#a35a3e', eave: 0.7, pitch: 0.32 },
+  367674495: { h: 3.1, floors: 1, wall: '#a9a7a2', trim: '#a9a7a2', shutter: null, blank: true, roof: 'flat', roofCol: '#8a8884' },
+  367675298: { h: 9.0, floors: 3, wall: '#b4afa3', trim: '#c8c2b6', shutter: '#8c3d2c', shutterType: 'wood', roof: 'gable', roofCol: '#8f5a46', eave: 0.4, pitch: 0.36 },
+  367673742: { h: 3.3, floors: 1, wall: '#a9a7a2', trim: '#a9a7a2', shutter: null, blank: true, roof: 'flat', roofCol: '#8a8884' },
+  367673429: { h: 7.6, floors: 2, wall: '#b9b4a8', trim: '#b9b4a8', shutter: '#6a4a30', shutterType: 'wood', closed: 0.6, skip: 0.3, roof: 'gable', roofCol: '#8a6450', eave: 0.4, pitch: 0.38, chimneys: 2, noBand: true, decorate: combine(brickLattice, peeling) },
+  367673984: { h: 4.0, floors: 1, wall: '#e2c9a0', trim: '#f2e6cc', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#a85c40', eave: 0.9, pitch: 0.34, chimneys: 1 },
+  367674570: { h: 7.6, floors: 2, wall: '#f0eee8', trim: '#f6f4ee', shutter: '#b0303a', shutterType: 'wood', balcony: true, roof: 'gable', roofCol: '#a35a3e', eave: 0.6, pitch: 0.34 },
+  367672193: { h: 6.6, floors: 2, wall: '#ece4d0', trim: '#f4eee2', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#a35a3e', eave: 0.7, pitch: 0.3 },
+  367670784: { h: 7.2, floors: 2, wall: '#ddd3bf', trim: '#ece4d4', shutter: '#6a4a30', shutterType: 'roller', balcony: true, roof: 'hip', roofCol: '#a35a3e', eave: 1.0, pitch: 0.24 },
+  367671153: { h: 9.0, floors: 3, wall: '#d8a27a', trim: '#f4efe6', shutter: '#8a8c8e', shutterType: 'roller', roof: 'hip', roofCol: '#a35a3e', eave: 0.6, pitch: 0.24, chimneys: 1 },
+  367670066: { h: 6.6, floors: 2, wall: '#efe8da', trim: '#f6f2ea', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#a35a3e', eave: 0.8, pitch: 0.3 },
+  367675551: { h: 7.2, floors: 2, groundH: 3.2, ground: 'portico', porticoPlain: true, bay: 3.2, porticoDepth: 1.8, wall: '#eeeae4', trim: '#f6f4f0', shutter: '#2f6e5c', shutterType: 'roller', roof: 'hip', roofCol: '#7a7c7e', eave: 0.7, pitch: 0.3 },
+  367673361: { h: 7.6, floors: 2, wall: '#e3ddcf', trim: '#efeae0', shutter: '#5a3a28', shutterType: 'roller', roof: 'hip', roofCol: '#a35a3e', eave: 0.6, pitch: 0.3 },
+  367672027: { h: 7.4, floors: 2, wall: '#ece4d2', trim: '#f4eee2', shutter: '#5a3a28', shutterType: 'roller', roof: 'hip', roofCol: '#a35a3e', eave: 0.6, pitch: 0.3 },
+  367675802: { h: 7.6, floors: 2, wall: '#e4dccd', trim: '#efe9dc', shutter: '#5a3a28', shutterType: 'roller', roof: 'hip', roofCol: '#a35a3e', eave: 0.6, pitch: 0.3 },
+  367671024: { h: 3.4, floors: 1, wall: '#d9d6cf', trim: '#d9d6cf', shutter: null, blank: true, roof: 'gable', roofCol: '#6e7072', eave: 0.3, pitch: 0.25 },
+  367673133: { h: 7.6, floors: 2, wall: '#d6d0c4', trim: '#e6e0d4', shutter: '#5e5a3a', shutterType: 'wood', roof: 'hip', roofCol: '#8a5a44', eave: 0.9, pitch: 0.3 },
+  367671392: { h: 6.6, floors: 2, wall: '#d9d2c4', trim: '#e6e0d4', shutter: '#6b5a48', shutterType: 'wood', roof: 'hip', roofCol: '#8a5a44', eave: 0.9, pitch: 0.3 },
+  367673906: { h: 7.6, floors: 2, groundH: 3.2, ground: 'portico', porticoPlain: true, bay: 3.0, porticoDepth: 2.2, wall: '#efe9dd', trim: '#f6f2ea', shutter: '#6a4a30', shutterType: 'roller', balcony: true, roof: 'hip', roofCol: '#a35a3e', eave: 0.8, pitch: 0.32, decorate: pvRoof(7.6, 0.8, 0.32, 0.8) },
+  367674940: { h: 4.2, floors: 1, groundH: 4.2, ground: 'portico', porticoPlain: true, bay: 3.2, porticoDepth: 2.0, wall: '#eeece6', trim: '#f6f4ee', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#a35a3e', eave: 0.8, pitch: 0.34, chimneys: 1 },
+
+  // ---------------------------------------------------------------- via Piave
+  // schiera colonica scrostata all'estremo est, persiane grigie sbiadite, pergola in rovina sulla terrazza in mattoni
+  367673995: { h: 8.1, floors: 3, groundH: 2.8, wall: '#e8dfc9', trim: '#f6f2ea', shutter: '#7a6a5a', shutterType: 'roller', balcony: true, railCol: '#4a4a48', roof: 'gable', roofCol: '#4a4c50', eave: 0.6, pitch: 0.7, decorate: archCarport },
+  367675831: { h: 6.5, floors: 2, wall: '#e6d3ad', trim: '#c9c6bc', quoins: '#c9c6bc', shutter: '#6b4a32', shutterType: 'roller', roof: 'hip', roofCol: '#a85c40', eave: 0.8, pitch: 0.32, decorate: quoins('#c9c6bc') },
+  367675506: { h: 10.4, floors: 3, wall: '#ecebe6', trim: '#f4f3ee', shutter: '#7b5a3c', shutterType: 'roller', door: '#8a6a3a', roof: 'hip', roofCol: '#a35a3e', eave: 0.7, pitch: 0.3, decorate: tileCanopy },
+  367670187: { h: 7.6, floors: 2, wall: '#efeeea', trim: '#f6f5f1', shutter: '#6b4a32', shutterType: 'roller', roof: 'hip', roofCol: '#a35a3e', eave: 0.8, pitch: 0.3 },
+  367672202: { h: 8.6, floors: 2, groundH: 3.4, wall: '#e6dfce', trim: '#f2ece0', shutter: '#6b4a32', shutterType: 'roller', balcony: true, roof: 'hip', roofCol: '#a35e45', eave: 0.8, pitch: 0.3 },
+  367674885: { h: 6.1, floors: 2, wall: '#8c2f2b', top: '#f0f0ee', trim: '#f0f0ee', frame: '#4a4e54', shutter: null, roof: 'hip', roofCol: '#7a7c7e', eave: 0.6, pitch: 0.26 },
+  367670171: { h: 7.8, floors: 2, wall: '#edede9', trim: '#f4f4f0', shutter: '#d9a98a', shutterType: 'roller', balcony: true, roof: 'hip', roofCol: '#8e5a45', eave: 0.7, pitch: 0.3, chimneys: 1, ac: 0.9, decorate: stoneBand('#a9a8a2') },
+  367675181: { h: 3.8, floors: 1, groundH: 3.8, ground: 'showroom', wall: '#3c3a42', trim: '#f2f2ef', frame: '#5a5e62', shutter: null, roof: 'hip', roofCol: '#a35a3e', eave: 0.6, pitch: 0.22, decorate: glassPavilion },
+  367675559: { h: 7.8, floors: 2, wall: '#ecece8', trim: '#f4f4f0', plinth: '#9e9c96', shutter: '#d4a58a', shutterType: 'roller', balcony: true, door: '#9c5a2e', roof: 'hip', roofCol: '#a35a3e', eave: 0.7, pitch: 0.3, ac: 0.9, decorate: bpAwnings('#e8a840', '#f4e2a0') },
+  367671703: { h: 7.6, floors: 2, groundH: 3.2, wall: '#8c2b2b', top: '#f2f2f0', trim: '#f2f2f0', frame: '#3e4246', shutter: null, roof: 'hip', roofCol: '#8a8c8e', eave: 0.5, pitch: 0.28, chimneys: 1, decorate: pvRoof(7.6, 0.5, 0.28, 0.85) },
+  367674955: { h: 6.6, floors: 2, groundH: 3.2, wall: '#8c2b2b', top: '#f2f2f0', trim: '#f2f2f0', frame: '#3e4246', shutter: null, roof: 'hip', roofCol: '#8a8c8e', eave: 0.5, pitch: 0.28, decorate: pvRoof(6.6, 0.5, 0.28, 0.85) },
+  367672443: { h: 6.5, floors: 2, wall: '#e9e4d8', trim: '#f2eee6', shutter: '#6b4a32', shutterType: 'roller', roof: 'hip', roofCol: '#a35a3e', eave: 0.8, pitch: 0.26 },
+  // le villette gemelle col timpano sulla via: tre feritoie, scala esterna, balcone bianco, tende a strisce
+  367671127: { h: 7.4, floors: 2, wall: '#eeede8', trim: '#6a4a30', shutter: '#9a5a3d', shutterType: 'roller', longBalcony: [1], railCol: '#f2f2ee', roof: 'gable', roofCol: '#a35a3e', eave: 1.0, pitch: 0.42, decorate: gable70(7.4, '#f2f2ee', '#c8a878', '#7a5a3a') },
+  367675031: { h: 6.8, floors: 2, wall: '#eeede8', trim: '#6a4a30', shutter: '#9a5a3d', shutterType: 'roller', longBalcony: [1], railCol: '#f2f2ee', roof: 'gable', roofCol: '#a35a3e', eave: 1.0, pitch: 0.42, decorate: gable70(6.8, '#f2f2ee', '#c8a878', '#7a5a3a') },
+  367670135: { h: 6.7, floors: 1, groundH: 4.2, wall: '#efefec', trim: '#f6f6f3', frame: '#4a3a2c', shutter: null, roof: 'hip', roofCol: '#4a4a4c', eave: 1.1, pitch: 0.3, chimneys: 1 },
+  367670305: { h: 6.7, floors: 2, wall: '#efefec', trim: '#f6f6f3', frame: '#4a3a2c', shutter: null, roof: 'hip', roofCol: '#4a4a4c', eave: 1.1, pitch: 0.3, chimneys: 1 },
+  367671827: { h: 6.8, floors: 2, wall: '#edede9', trim: '#6a4a30', shutter: '#2e5b3f', shutterType: 'wood', longBalcony: [1], railCol: '#f2f2ee', roof: 'gable', roofCol: '#a35a3e', eave: 1.0, pitch: 0.42, decorate: gable70(6.8, '#f2f2ee') },
+  367676029: { h: 7.4, floors: 2, wall: '#f0efea', trim: '#f6f5f0', shutter: '#6b4a32', shutterType: 'roller', grates: true, roof: 'hip', roofCol: '#55575a', eave: 0.8, pitch: 0.3, chimneys: 2 },
+  367671694: { h: 6.8, floors: 2, wall: '#edede9', trim: '#6a4a30', shutter: '#2e5b3f', shutterType: 'wood', longBalcony: [1], railCol: '#f2f2ee', roof: 'gable', roofCol: '#a35a3e', eave: 1.0, pitch: 0.42, decorate: gable70(6.8, '#f2f2ee') },
+  367674275: { h: 2.9, floors: 1, wall: '#efeee9', trim: '#efeee9', shutter: null, blank: true, roof: 'gable', roofCol: '#a35a3e', eave: 0.5, pitch: 0.3 },
+  367670044: { h: 7.4, floors: 2, wall: '#efeee9', trim: '#6a4a30', shutter: '#2e5b3f', shutterType: 'wood', longBalcony: [1], railCol: '#f2f2ee', roof: 'gable', roofCol: '#a35a3e', eave: 1.0, pitch: 0.42, decorate: gable70(7.4, '#f2f2ee') },
+  367670093: { h: 4.6, floors: 1, groundH: 4.6, wall: '#f0efea', trim: '#f6f5f0', plinth: '#c9c6be', shutter: '#2d5a3d', shutterType: 'wood', roof: 'hip', roofCol: '#6e4a3a', eave: 0.8, pitch: 0.28, chimneys: 2 },
+  367674630: { h: 6.2, floors: 2, wall: '#efe9cf', trim: '#f6f2e2', shutter: '#6b4a32', shutterType: 'roller', roof: 'flat', roofCol: '#9a9690', decorate: bpAwnings('#2f6b4a', '#3f7b5a', true) },
+  367673127: { h: 7.4, floors: 2, wall: '#f2f2ee', trim: '#f8f8f4', shutter: '#6b4a32', shutterType: 'roller', roof: 'flat', roofCol: '#9a9690', decorate: bpAwnings('#2f6b4a', '#3f7b5a', true) },
+  367674166: { h: 7.4, floors: 2, wall: '#eadfc4', trim: '#f2ead6', shutter: '#8a4a32', shutterType: 'roller', closed: 0.6, balcony: true, roof: 'gable', roofCol: '#6e4a3a', eave: 0.7, pitch: 0.36, decorate: combine(outerStair('#f2f2ee'), bpAwnings('#d8c8a8', '#a87850')) },
+  367671674: { h: 7.4, floors: 2, wall: '#ece2c8', trim: '#f4ecd8', shutter: '#6b4a32', shutterType: 'roller', roof: 'hip', roofCol: '#a35a3e', eave: 0.7, pitch: 0.3 },
+  367675815: { h: 7.5, floors: 2, wall: '#f0efea', trim: '#f8f7f2', shutter: '#6b4a32', shutterType: 'roller', roof: 'hip', roofCol: '#a45b42', eave: 0.8, pitch: 0.3, chimneys: 2 },
+  367676000: { h: 7.8, floors: 2, groundH: 3.4, ground: 'portico', arches: true, porticoPlain: true, bay: 3.0, porticoDepth: 2.2, wall: '#efe6d2', trim: '#f6f0e2', shutter: '#b05a42', shutterType: 'roller', roof: 'hip', roofCol: '#a55c40', eave: 0.8, pitch: 0.32, chimneys: 1, decorate: brickPiers('#b8714e') },
+  367673364: { h: 3.2, floors: 1, groundH: 3.2, ground: 'portico', arches: true, porticoPlain: true, bay: 2.6, porticoDepth: 2.0, wall: '#efe6d2', trim: '#f6f0e2', shutter: null, roof: 'hip', roofCol: '#a55c40', eave: 0.5, pitch: 0.3, decorate: brickPiers('#c8a57a') },
+  367675595: { h: 7.6, floors: 2, groundH: 3.2, ground: 'garage', garage: '#7a5034', garages: 1, wall: '#e3c98a', trim: '#f2e6c4', shutter: '#6a4a30', shutterType: 'wood', roof: 'hip', roofCol: '#a35a3e', eave: 0.8, pitch: 0.32, decorate: bpAwnings('#f2f2ee', '#e6e6e0') },
+  367670050: { h: 4.6, floors: 1, groundH: 4.6, wall: '#efeee9', trim: '#f6f5f0', shutter: '#6b4a32', shutterType: 'roller', roof: 'hip', roofCol: '#9a5a44', eave: 0.8, pitch: 0.3, decorate: tileCanopy },
+  367669896: { h: 8.4, floors: 2, groundH: 3.6, ground: 'portico', porticoPlain: true, bay: 3.2, porticoDepth: 2.4, wall: '#e8cf9a', trim: '#f4e8cc', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#a35a3e', eave: 0.9, pitch: 0.32, chimneys: 1, decorate: quoins('#cfc8b8') },
+  367670905: { h: 3.4, floors: 1, wall: '#eeede8', trim: '#f6f5f0', shutter: '#6b4a32', shutterType: 'wood', door: '#8b5a32', roof: 'hip', roofCol: '#a35a3e', eave: 0.5, pitch: 0.3, decorate: tileCanopy },
+};
+
+// decorazioni di via Piave
+function ruinPergola(kit, d) { // terrazza col parapetto in mattoni sotto una pergola di travi ingrigite (Piave s 18-22)
+  const { L } = d, x0 = L * 0.15, x1 = Math.min(L - 0.4, x0 + 6);
+  kit.box('plaster', '#d2d0c8', x0, x1, 0, 2.9, 0, 3.0);
+  kit.box('roof', '#9c5b43', x0 - 0.1, x1 + 0.1, 2.9, 3.0, 2.4, 3.2);
+  for (const [a, b] of [[x0, x1]]) { kit.box('brick', '#ffffff', a, b, 3.0, 3.9, 2.8, 3.0); kit.box('brick', '#ffffff', a, a + 0.2, 3.0, 3.9, 0, 3.0); kit.box('brick', '#ffffff', b - 0.2, b, 3.0, 3.9, 0, 3.0); }
+  for (const x of [x0 + 0.1, (x0 + x1) / 2, x1 - 0.1]) kit.box('matte', '#9a958c', x - 0.09, x + 0.09, 3.0, 5.4, 2.75, 2.93);
+  for (let x = x0; x <= x1; x += 0.7) { const g = new THREE.BoxGeometry(0.1, 0.14, 3.3); g.rotateX(x % 1.4 < 0.7 ? 0.04 : -0.06); g.translate(x, 5.45, 1.5); kit.add('matte', g, '#8a8478'); }
+  kit.box('matte', '#8a8478', x0, x1, 5.3, 5.44, 2.7, 2.95);
+  kit.box('matte', '#7a3b32', x1 - 2.6, x1 - 0.4, 0, 2.4, 3.0, 3.05); // portone del fienile, rosso ruggine
+}
+function archCarport(kit, d) { // tettoia ad archi di legno scuro davanti alla casa nuova (Piave s 61)
+  const { L } = d;
+  for (let k = 0; k < 3; k++) { const x = 0.6 + k * 2.4; for (const z of [1.2, 5.2]) { const c = new THREE.TorusGeometry(1.4, 0.07, 6, 12, Math.PI); c.translate(0, 1.2, 0); c.rotateY(Math.PI / 2); c.translate(x, 0, 3.2 + (z - 3.2) * 0); kit.add('matte', c, '#6b3f2a'); }
+    kit.box('matte', '#6b3f2a', x - 0.07, x + 0.07, 0, 1.2, 1.75, 1.9); kit.box('matte', '#6b3f2a', x - 0.07, x + 0.07, 0, 1.2, 4.5, 4.65); }
+  kit.box('glass', '#d8d2c0', 0.5, 5.5, 2.55, 2.6, 1.8, 4.6);
+  kit.box('matte', '#3a3a3c', L - 3.2, L - 0.4, -0.6, 0, 0, 0.05); // rampa al garage interrato: portone scuro
+}
+function tileCanopy(kit, d) { // pensilina in coppi su mensole di legno scuro sopra il portoncino vetrato dorato
+  const { L, groundH } = d, x = L / 2;
+  kit.box('glass', '#b8a26a', x - 0.8, x + 0.8, 0, 2.4, 0, 0.05);
+  for (const xx of [x - 0.8, x, x + 0.8]) kit.box('metal', '#6a5032', xx - 0.04, xx + 0.04, 0, 2.4, 0.05, 0.08);
+  kit.box('metal', '#6a5032', x - 0.8, x + 0.8, 1.2, 1.26, 0.05, 0.08);
+  for (const xx of [x - 1.1, x + 1.1]) bar3(kit, [xx, 2.4, 0], [xx, 2.8, 1.0], 0.1, '#4a3424', 'matte');
+  const g = new THREE.BoxGeometry(2.6, 0.08, 1.2); g.rotateX(0.35); g.translate(x, 2.95, 0.55); kit.add('roof', g, '#a35a3e');
+  void groundH;
+}
+function glassPavilion(kit, d) { // padiglione vetrato attaccato al bungalow in legno scuro, insegna verticale bianca generica
+  const { L } = d;
+  kit.box('glass', '#9fb0b8', L + 0.1, L + 5.5, 0, 3.0, -4, 0.02);
+  for (let x = L + 0.1; x <= L + 5.51; x += 1.35) kit.box('metal', '#c8ccd0', x - 0.04, x + 0.04, 0, 3.0, -0.02, 0.06);
+  kit.box('matte', '#f2f2ee', L, L + 5.6, 3.0, 3.35, -4.05, 0.08);
+  for (let x = 0.2; x < L; x += 0.14) kit.box('matte', '#33313a', x, x + 0.1, 0, 3.6, 0, 0.03); // doghe del rivestimento
+  kit.box('matte', '#f2f2ee', -1.6, -1.3, 0, 3.4, 0.4, 0.5); kit.box('matte', '#2a3a5a', -1.6, -1.3, 2.2, 3.1, 0.5, 0.51);
+}
+
+// segnaletica e arredi in comune
+function bpMirror(kit, col, x, y, fx, fy, h = 2.5, twin = false) { // specchio parabolico su palo, cornice rossa e bianca
+  kit.base = new THREE.Matrix4().makeTranslation(x, 0, -y);
+  kit.box('metal', '#9aa0a5', -0.04, 0.04, 0, h + (twin ? 1.4 : 0.6), -0.04, 0.04);
+  kit.base = new THREE.Matrix4().makeRotationY(Math.atan2(fx, -fy)).setPosition(x, 0, -y);
+  for (const yy of twin ? [h + 0.3, h + 1.25] : [h + 0.3]) { kit.disk('matte', '#d0202a', 0, yy, 0.42, 0.05, 0.11, 20); kit.disk('matte', '#f2f2ee', 0, yy, 0.38, 0.11, 0.12, 20); kit.disk('glass', '#c8d4dc', 0, yy, 0.34, 0.12, 0.16, 20); }
+  kit.base = new THREE.Matrix4();
+  col.addPolygon(boxPolyRot(x, -y, 0.1, 0.1, 0), 3);
+}
+function towerCrane(kit, col, x, y, rot, H = 24, jib = 26, Y = '#e8a020') { // gru a torre del cantiere
+  kit.base = new THREE.Matrix4().makeRotationY(rot).setPosition(x, 0, -y);
+  kit.box('matte', '#9a9690', -1.7, 1.7, 0, 0.7, -1.7, 1.7);
+  for (const [cx, cz] of [[-0.8, -0.8], [0.8, -0.8], [0.8, 0.8], [-0.8, 0.8]]) kit.box('metal', Y, cx - 0.06, cx + 0.06, 0.7, H, cz - 0.06, cz + 0.06);
+  for (let yy = 0.7; yy < H - 0.5; yy += 1.6) for (const [a, b] of [[[-0.8, -0.8], [0.8, -0.8]], [[0.8, -0.8], [0.8, 0.8]], [[0.8, 0.8], [-0.8, 0.8]], [[-0.8, 0.8], [-0.8, -0.8]]]) {
+    bar3(kit, [a[0], yy, a[1]], [b[0], yy, b[1]], 0.06, Y); bar3(kit, [a[0], yy, a[1]], [b[0], yy + 1.6, b[1]], 0.05, Y);
+  }
+  kit.box('metal', Y, -1.0, 1.0, H, H + 0.4, -1.0, 1.0); // ralla
+  kit.box('matte', '#f2f2ee', 0.9, 2.4, H + 0.4, H + 2.2, -0.9, 0.9); kit.box('glass', '#6a8090', 2.38, 2.42, H + 1.0, H + 2.0, -0.7, 0.7); // cabina
+  const t = H + 2.2;
+  for (const z of [-0.45, 0.45]) kit.box('metal', Y, -jib * 0.32, jib, t, t + 0.12, z - 0.05, z + 0.05);
+  kit.box('metal', Y, -jib * 0.32, jib, t + 1.0, t + 1.1, -0.05, 0.05);
+  for (let xx = -jib * 0.32; xx < jib; xx += 1.5) { for (const z of [-0.45, 0.45]) bar3(kit, [xx, t + 0.1, z], [xx + 0.75, t + 1.05, 0], 0.05, Y); }
+  kit.box('metal', Y, -0.12, 0.12, t, t + 5.5, -0.12, 0.12); // cuspide
+  bar3(kit, [0, t + 5.5, 0], [jib * 0.7, t + 1.1, 0], 0.04, '#3a3a3a'); bar3(kit, [0, t + 5.5, 0], [-jib * 0.32, t + 1.1, 0], 0.04, '#3a3a3a');
+  kit.box('matte', '#8a8884', -jib * 0.32, -jib * 0.32 + 2.4, t - 1.4, t, -0.7, 0.7); // contrappesi
+  kit.box('matte', '#e8e4da', jib * 0.15, jib * 0.15 + 4, t + 0.2, t + 0.9, -0.5, -0.48); // striscione generico
+  const hx = jib * 0.55; kit.box('dark', '#2a2a2a', hx - 0.02, hx + 0.02, 7, t, -0.02, 0.02); kit.box('metal', '#d0202a', hx - 0.25, hx + 0.25, 6.6, 7.0, -0.25, 0.25); // gancio
+  kit.box('matte', '#9a9690', hx - 0.6, hx + 0.6, 5.2, 6.4, -0.4, 0.4); // pacco di blocchi appeso
+  kit.base = new THREE.Matrix4();
+  col.addPolygon(boxPolyRot(x, -y, 1.8, 1.8, rot), H);
+}
+function siteKit(kit, col, M, x0) { // bagno chimico blu, container bianco, muri in blocchi di cemento in costruzione
+  kit.base = M;
+  kit.box('matte', '#2a5ab0', x0, x0 + 1.2, 0, 2.3, 0, 1.2); kit.box('matte', '#f2f2ee', x0 - 0.02, x0 + 1.22, 2.3, 2.4, -0.02, 1.22);
+  kit.box('matte', '#eeeeea', x0 + 2.5, x0 + 8.5, 0, 2.6, 0, 2.4); kit.box('glass', '#6a8090', x0 + 4, x0 + 5.2, 1.2, 2.0, -0.02, 0);
+  for (const [a, b, h] of [[x0 + 11, x0 + 19, 2.2], [x0 + 11, x0 + 11.25, 2.2]]) kit.box('matte', '#a9a7a2', a, b, 0, h, 6, 6.25);
+  kit.box('matte', '#a9a7a2', x0 + 18.75, x0 + 19, 0, 1.6, 6, 13); kit.box('matte', '#a9a7a2', x0 + 11, x0 + 11.25, 0, 1.0, 6, 13);
+  for (let k = 0; k < 4; k++) kit.box('matte', '#9a9890', x0 + 13 + k * 1.3, x0 + 14.1 + k * 1.3, 0, 0.8, 2.5, 3.5); // bancali di blocchi
+  kit.box('dark', '#7a6a48', x0 + 9.5, x0 + 10.5, 0, 0.12, 2, 4);
+  kit.base = new THREE.Matrix4();
+  for (const [a, b, z0, z1] of [[x0, x0 + 1.2, 0, 1.2], [x0 + 2.5, x0 + 8.5, 0, 2.4]]) { const p = new THREE.Vector3((a + b) / 2, 0, (z0 + z1) / 2).applyMatrix4(M); col.addPolygon(boxPolyRot(p.x, p.z, (b - a) / 2, (z1 - z0) / 2, Math.atan2(-M.elements[2], M.elements[0])), 2.6); }
+}
+function delineator(kit, x, y, rot) { // paletto di margine bianco con fascia nera e catarifrangente
+  kit.base = new THREE.Matrix4().makeRotationY(rot).setPosition(x, 0, -y);
+  kit.box('matte', '#f2f2ee', -0.05, 0.05, 0, 1.0, -0.05, 0.05); kit.box('dark', '#1e1e1e', -0.052, 0.052, 0.72, 0.9, -0.052, 0.052); kit.box('matte', '#c8202a', -0.02, 0.02, 0.76, 0.86, 0.052, 0.058);
+  kit.base = new THREE.Matrix4();
+}
+function furrows(kit, o, s0, s1, sd, r0, r1, col, step = 1.2) { // campo arato: solchi paralleli alla strada
+  const { chain } = o;
+  for (let s = s0; s < s1; s += 12) {
+    const q = chain.at(Math.min(s + 6, s1)), L = Math.min(12, s1 - s);
+    kit.base = new THREE.Matrix4().makeRotationY(Math.atan2(q.ty, q.tx)).setPosition(q.x, 0, -q.y);
+    for (let r = r0; r < r1; r += step) { const z = sd * r; kit.box('matte', col, -L / 2, L / 2, 0.07, 0.12, Math.min(z, z + sd * 0.35), Math.max(z, z + sd * 0.35)); }
+  }
+  kit.base = new THREE.Matrix4();
+}
+
+// ---------------------------------------------------------------- via Barina: centro, margine, tratto semi-rurale fino all'incrocio
+function barinaOvestExtras(o) {
+  const { kit, col, pole, tryTree, chain, W2, inBuilding } = o;
+  const { at, facing, local, flat, car, tree, done } = streetHelpers(o);
+  const r = mulberry(2604), I = () => { kit.base = new THREE.Matrix4(); };
+  // lampioni dritti col braccio leggermente curvo e la testa piatta a LED, sul lato nord
+  for (let s = 14; s < chain.len - 10; s += 38) { const p = at(s, -1, W2 + 0.9); if (inBuilding(p.x, p.y) || o.otherDist(p.x, p.y) < 2) continue; modernLamp(kit, p.x, p.y, p.q.tx, p.q.ty, -1); col.addPolygon(boxPolyRot(p.x, -p.y, 0.2, 0.2, 0), 9); }
+  // marciapiede rialzato in autobloccanti col cordolo in granito all'inizio (lato nord), striscia in lastre di cemento sul lato sud
+  flat(2, 22, -1, W2, W2 + 1.2, '#9a8478');
+  for (let s = 2; s < 22; s += 1) { kit.base = local(s, -1, W2); kit.box('matte', '#c9c6c0', 0, 1, 0, 0.12, -0.08, 0.08); kit.box('matte', '#9a8478', 0, 1, 0, 0.12, 0.08, 1.2); } I();
+  flat(4, 130, 1, W2, W2 + 1.1, '#a9a6a0');
+  // piazzale asfaltato del bar con le fioriere, auto in sosta
+  flat(26, 47, -1, W2, W2 + 16, '#5f5f61', 0.075);
+  for (let s = 27; s < 46; s += 2) { kit.base = local(s, -1, W2 + 0.6); kit.box('matte', '#b8b2a6', -0.4, 0.4, 0, 0.55, -0.3, 0.3); I(); const p = at(s, -1, W2 + 0.6); tryTree(p.x, p.y, (px, pz) => addTree('bush', px, pz, 1.3, { tint: leafTint('#4a7a34', 0.6), w: 0.9 })); }
+  for (const [s, off] of [[30, 8], [34, 8], [38, 8], [42, 12]]) car(s, -1, W2 + off, true);
+  // banchina in ghiaia chiara sul lato nord con le auto parcheggiate, magnolia
+  flat(47, 130, -1, W2, W2 + 2.6, '#b9ae98');
+  for (const s of [58, 66, 84, 101, 117]) car(s, -1, W2 + 1.3, false);
+  tree(70, -1, W2 + 7, 'broad', 8, 1.3, '#2f5a2a');
+  // giardini al margine del paese: cedro, faggio rosso, pioppi cipressini, prato con tigli e ulivo
+  tree(140, -1, W2 + 12, 'cedar', 15, 1.1, '#3a5a3a');
+  tree(155, -1, W2 + 10, 'broad', 12, 1.2, '#7a3b30');
+  for (const s of [162, 167, 172]) tree(s, -1, W2 + 14, 'aspen', 18, 0.5, '#4f7a34');
+  for (const [s, off, sp, h] of [[142, 9, 'broad', 12], [152, 11, 'broad', 11]]) tree(s, 1, W2 + off, sp, h, 1.1, '#4a7a34');
+  { const p = at(147, 1, W2 + 6); tryTree(p.x, p.y, (px, pz) => blobTree(kit, px, pz, r, { h: 2, r: 1.2, cols: ['#7d8f6a'] })); }
+  // laterale a sud (s 175): doppia curva, specchio
+  pole(...facing(170, 1, W2 + 0.9, false), ['doubleBend']);
+  { const p = at(181, 1, W2 + 0.8); bpMirror(kit, col, p.x, p.y, -p.q.tx, -p.q.ty); }
+  { const p = at(178, 1, W2 + 3); tryTree(p.x, p.y, (px, pz) => palm(kit, px, pz, r, 3)); }
+  // vivaio di macchine da giardino all'aperto (s 238-256, lato nord): piazzale in cemento, tosaerba e trattorini in fila, pergola
+  { flat(236, 258, -1, W2 + 0.5, W2 + 14, '#b4b0a8');
+    const M = local(238, -1, W2 + 2); kit.base = M;
+    const mc = ['#3a7a3a', '#e87020', '#c8302a', '#2a6a3a', '#e8a020'];
+    for (let k = 0; k < 9; k++) { const x = k * 1.9, c = mc[k % mc.length]; kit.box('matte', c, x, x + 1.0, 0.15, 0.6, 0.5, 1.4); kit.box('dark', '#222', x + 0.05, x + 0.95, 0, 0.3, 0.45, 1.45); kit.box('metal', '#2a2a2a', x + 0.4, x + 0.6, 0.6, 1.1, 1.3, 1.4); }
+    for (let k = 0; k < 3; k++) { const x = 2 + k * 4.5; kit.box('matte', mc[(k + 1) % 5], x, x + 1.4, 0.3, 1.0, 3.2, 5.2); kit.box('dark', '#1e1e1e', x - 0.05, x + 1.45, 0, 0.6, 4.6, 5.2); kit.box('dark', '#1e1e1e', x, x + 1.4, 1.0, 1.15, 3.6, 4.0); }
+    for (const x of [0, 6, 12]) for (const z of [7, 11]) kit.box('matte', '#7a5a3a', x - 0.1, x + 0.1, 0, 2.6, z - 0.1, z + 0.1); // pergola in legno
+    for (let x = -0.3; x < 12.4; x += 0.6) kit.box('matte', '#8a6a48', x, x + 0.1, 2.6, 2.72, 6.6, 11.4);
+    for (const x of [0.5, 15]) { kit.box('metal', '#5a5a5a', x - 0.05, x + 0.05, 0, 3.0, -0.8, -0.7); kit.box('matte', '#2a6a3a', x - 1.0, x + 1.0, 2.2, 3.1, -0.86, -0.8); } // cartelli generici
+    I();
+    const pc = at(246, -1, W2 + 9); col.addPolygon(boxPolyRot(pc.x, -pc.y, 9, 2, Math.atan2(pc.q.ty, pc.q.tx)), 1.2);
+  }
+  // banchine in ghiaia per la sosta e pali della luce in cemento (lato nord, defs polesFrom)
+  flat(230, 334, -1, W2, W2 + 3, '#bdb39d'); flat(232, 300, 1, W2, W2 + 2.2, '#bdb39d');
+  // muro in lastre di pietra rosa, rastrelliera, cartello della protezione civile (s 276-290, sud)
+  { const p = at(282, 1, W2 + 1.0); kit.base = new THREE.Matrix4().makeRotationY(Math.atan2(p.q.ty, p.q.tx)).setPosition(p.x, 0, -p.y);
+    for (let k = 0; k < 5; k++) { const x = k * 0.55; kit.box('metal', '#9aa0a5', x - 0.02, x + 0.02, 0, 0.8, -0.4, -0.36); const g = new THREE.TorusGeometry(0.3, 0.02, 4, 10, Math.PI); g.translate(x, 0.5, -0.38); g.rotateY(0); kit.add('metal', g, '#9aa0a5'); }
+    I(); pole(...facing(279, 1, W2 + 0.9, false), ['street:PROTEZIONE CIVILE →']); }
+  // curva: guardrail e delineatori di curva sul lato interno (nord), paletti di margine sul lato esterno
+  for (const s of [304, 314, 324]) pole(...facing(s, -1, W2 + 1.2, false), ['chevron'], 0.6);
+  for (let s = 298; s < chain.len - 4; s += 10) { const p = at(s, 1, W2 + 0.8); if (!inBuilding(p.x, p.y)) delineator(kit, p.x, p.y, Math.atan2(p.q.ty, p.q.tx)); }
+  // angolo nord dell'incrocio: massa di alberi coperti d'edera
+  for (const [s, off] of [[318, 8], [326, 6], [330, 11]]) tree(s, -1, W2 + off, 'broad', 10, 1.4, '#2a4a24');
+  for (const [s, off] of [[322, 14], [334, 9]]) tree(s, -1, W2 + off, 'pine', 10, 0.5, '#3a5a34');
+  // zebre e auto lungo la schiera
+  for (const s of [12, 88, 122]) car(s, 1, W2 + 0.9, false);
+  void flat; void inBuilding;
+  done();
+}
+
+// ---------------------------------------------------------------- via Barina dopo l'incrocio: stradina tra ville, corti rurali e campi
+function barinaEstExtras(o) {
+  const { kit, col, pole, tryTree, chain, W2, inBuilding } = o;
+  const { at, facing, local, flat, car, tree, done } = streetHelpers(o);
+  const r = mulberry(2605), I = () => { kit.base = new THREE.Matrix4(); };
+  // isola triangolare dell'incrocio in cubetti di porfido con il palo della telecamera e i "passaggio obbligatorio"
+  { const isl = [[387.5, -490.8], [399.0, -489.6], [396.4, -492.8]];
+    const g = new THREE.ExtrudeGeometry(new THREE.Shape(isl.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.14, bevelEnabled: false }); g.rotateX(-Math.PI / 2); kit.add('porfido', g, '#ffffff');
+    const k2 = new THREE.ExtrudeGeometry(new THREE.Shape(isl.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.16, bevelEnabled: false }); k2.rotateX(-Math.PI / 2); k2.scale(1, 1, 1); void k2;
+    col.addPolygon(isl.map(([x, y]) => [x, -y]), 0.15);
+    kit.base = new THREE.Matrix4().makeTranslation(394, 0, 491.1);
+    kit.box('metal', '#9aa0a5', -0.07, 0.07, 0, 6.5, -0.07, 0.07); kit.box('metal', '#8a8f94', -0.06, 0.06, 6.2, 6.3, -0.6, 0.06);
+    kit.box('matte', '#e8e8e4', -0.16, 0.16, 5.9, 6.2, -0.95, -0.55); kit.box('dark', '#1e1e1e', -0.1, 0.1, 5.95, 6.15, -0.96, -0.95); // telecamera
+    kit.box('matte', '#9a9c9a', -0.3, 0.3, 0, 1.2, 0.2, 0.6); // armadietto
+    I(); col.addPolygon(boxPolyRot(394, 491.1, 0.2, 0.2, 0), 6);
+    pole(390, -490.6, -1, 0, ['keepRight'], 0.8); pole(397.8, -490.0, 1, 0, ['keepRight'], 0.8);
+    kit.base = new THREE.Matrix4().makeTranslation(396, 0, 492.3); kit.box('matte', '#e8c020', -0.12, 0.12, 0, 0.9, -0.12, 0.12); kit.box('matte', '#1e1e1e', -0.125, 0.125, 0.6, 0.68, -0.125, 0.125); I();
+    pole(372.6, -484.6, 0.2, -1, ['stop']);            // stop dalla laterale nord
+    pole(397.5, -501.0, 0.3, -1, ['stop']);            // stop di via Sant'Antonio
+  }
+  pole(...facing(6, 1, W2 + 1.0, false), ['noTrucks', 'width23']);
+  pole(...facing(21, 1, W2 + 1.0, false), ['narrows', 'limit50']);
+  // ville dopo l'incrocio: palme e alberi capitozzati dietro le recinzioni grigie a lance
+  for (const s of [24, 32, 40, 49]) { const p = at(s, 1, W2 + 4 + r() * 2); tryTree(p.x, p.y, (px, pz) => palm(kit, px, pz, r, 5 + r() * 2)); }
+  for (const s of [56, 61, 66]) tree(s, 1, W2 + 3, 'broad', 5, 0.55, '#5a7a34');
+  for (const s of [75, 82]) tree(s, 1, W2 + 9, 'fir', 10, 0.8, '#2f4a2a');
+  // lato nord: prato aperto sulla strada fino alle corti (s 56-120)
+  // villa color pesca (s 136 nord): pozzo in pietra, ciliegio in fiore, vialetto bianco
+  { const p = at(136, -1, W2 + 9); tryTree(p.x, p.y, (px, pz) => blobTree(kit, px, pz, r, { h: 2.5, r: 2, cols: ['#e8a0b8'] }));
+    const w = at(128, -1, W2 + 7); kit.base = new THREE.Matrix4().makeTranslation(w.x, 0, -w.y);
+    const c = new THREE.CylinderGeometry(0.6, 0.65, 0.8, 14, 1, true); c.translate(0, 0.4, 0); kit.add('matte', c, '#d8d2c4');
+    for (const x of [-0.55, 0.55]) kit.box('matte', '#d8d2c4', x - 0.08, x + 0.08, 0.8, 2.0, -0.08, 0.08);
+    kit.box('dark', '#2a2a28', -0.65, 0.65, 1.95, 2.02, -0.03, 0.03);
+    I(); col.addPolygon(boxPolyRot(w.x, -w.y, 0.65, 0.65, 0), 1);
+    flat(124, 142, -1, W2, W2 + 2.5, '#e8e6e0', 0.075); }
+  // corti rurali sul filo strada: cestino arancione e cassette del gas, lampione a pastorale, dare precedenza e specchio
+  { const p = at(172, 1, W2 - 0.1); kit.base = new THREE.Matrix4().makeRotationY(Math.atan2(p.q.ty, p.q.tx)).setPosition(p.x, 0, -p.y);
+    kit.box('matte', '#e87020', -0.3, 0.3, 0, 1.0, -0.3, 0.3); kit.box('matte', '#d86010', -0.33, 0.33, 1.0, 1.06, -0.33, 0.33);
+    for (const x of [1.2, 1.8]) kit.box('matte', '#e88020', x - 0.25, x + 0.25, 0.9, 1.5, 0.0, 0.25);
+    I(); col.addPolygon(boxPolyRot(p.x, -p.y, 0.35, 0.35, 0), 1); }
+  { const p = at(156, 1, W2 + 0.6); curvedLamp(kit, p.x, p.y, p.q.tx, p.q.ty, 1); col.addPolygon(boxPolyRot(p.x, -p.y, 0.2, 0.2, 0), 9); }
+  pole(...facing(154, -1, W2 + 1.0, true), ['giveWay']);
+  { const p = at(160, -1, W2 + 0.9); bpMirror(kit, col, p.x, p.y, p.q.tx, p.q.ty); }
+  // frutteto e staccionata di legno (s 190-205 nord)
+  for (let s = 186; s < 206; s += 5) tree(s, -1, W2 + 6 + r() * 4, 'broad', 4, 0.7, '#6a9a44');
+  // cantiere (s 226-258 nord): rete arancione, gru a torre, bagno chimico, container, muri in blocchi
+  { const p = at(240, -1, W2 + 20); towerCrane(kit, col, p.x, p.y, Math.atan2(p.q.ty, p.q.tx) + 0.6);
+    siteKit(kit, col, local(228, -1, W2 + 3), 0); }
+  // incrocio con via Vittorio Veneto: specchio, nicchia votiva sul pilastro, divieti, delineatore
+  { const sJ = chain.project(691.4, -439.9).s;
+    const m = at(sJ - 4, 1, W2 + 0.9); bpMirror(kit, col, m.x, m.y, -m.q.tx, -m.q.ty);
+    pole(...facing(sJ - 8, 1, W2 + 1.0, false), ['noTrucks']); pole(...facing(sJ + 6, 1, W2 + 1.0, true), ['chevron'], 0.6);
+    const n = at(sJ - 12, 1, W2 + 1.6); kit.base = new THREE.Matrix4().makeRotationY(Math.atan2(n.q.ty, n.q.tx)).setPosition(n.x, 0, -n.y);
+    kit.box('plaster', '#f2f0ea', -0.4, 0.4, 0, 2.0, -0.35, 0.35); kit.box('dark', '#4a5a7a', -0.22, 0.22, 1.2, 1.75, -0.36, -0.34); kit.prism('plaster', '#f2f0ea', [[-0.5, 2.0], [0.5, 2.0], [0, 2.35]], -0.4, 0.4);
+    kit.box('matte', '#f4f2ea', -0.08, 0.08, 1.25, 1.65, -0.38, -0.36); I();
+    for (const ds of [-18, -14]) { const b = at(sJ + ds, 1, W2 + 4); tryTree(b.x, b.y, (px, pz) => addTree('palm', px, pz, 3.5, { tint: leafTint('#6a9a3a', 0.7), w: 1.4 })); } // banani
+    const lp = at(sJ + 3, -1, W2 + 0.8); curvedLamp(kit, lp.x, lp.y, lp.q.tx, lp.q.ty, -1); col.addPolygon(boxPolyRot(lp.x, -lp.y, 0.2, 0.2, 0), 9);
+    pole(...facing(sJ + 10, 1, W2 + 1.0, false), ['limit50']); }
+  // casa arancio isolata nel prato incolto, olivi e pino potato a nuvole (s 262-290)
+  for (const s of [268, 274, 280]) { const p = at(s, -1, W2 + 8); tryTree(p.x, p.y, (px, pz) => blobTree(kit, px, pz, r, { h: 1.6, r: 1.1, cols: ['#7d8f6a'] })); }
+  { const p = at(286, -1, W2 + 6); tryTree(p.x, p.y, (px, pz) => blobTree(kit, px, pz, r, { h: 1.4, r: 0.9, cols: ['#3e5a2e'] })); }
+  for (const s of [302, 306]) { const p = at(s, -1, W2 + 5); kit.base = new THREE.Matrix4().makeTranslation(p.x, 0, -p.y); const g = new THREE.SphereGeometry(0.8, 10, 8); g.translate(0, 0.8, 0); kit.add('leaf', g, '#3e6a2e'); I(); } // palle di bosso
+  tree(312, -1, W2 + 9, 'broad', 8, 1.3, '#2f4a24');
+  // coniglio bianco da giardino sul muretto (s 371 nord) e camion fermo sul lato sud
+  { const p = at(371, -1, W2 + 1.6); kit.base = new THREE.Matrix4().makeTranslation(p.x, 0.6, -p.y);
+    const b = new THREE.SphereGeometry(0.22, 10, 8); b.scale(1, 0.9, 1.3); b.translate(0, 0.2, 0); kit.add('matte', b, '#f2f2ee');
+    const h = new THREE.SphereGeometry(0.13, 10, 8); h.translate(0, 0.42, 0.22); kit.add('matte', h, '#f2f2ee');
+    for (const x of [-0.05, 0.05]) kit.box('matte', '#f2f2ee', x - 0.025, x + 0.025, 0.5, 0.75, 0.18, 0.24); I(); }
+  { const p = at(392, 1, W2 + 2.2); kit.base = new THREE.Matrix4().makeRotationY(Math.atan2(p.q.ty, p.q.tx)).setPosition(p.x, 0, -p.y);
+    kit.box('matte', '#efefec', -1.2, 1.4, 0.9, 3.4, -1.25, 1.25); kit.box('glass', '#3a4652', 1.38, 1.42, 2.0, 3.0, -1.1, 1.1); kit.box('dark', '#2a2a2a', -3.4, 1.4, 0.7, 1.0, -1.2, 1.2);
+    for (const x of [-2.6, -1.4, 0.8]) for (const z of [-1.1, 1.1]) kit.disk('dark', '#1e1e1e', x, 0.5, 0.5, z - 0.15, z + 0.15, 14);
+    kit.box('dark', '#5a5a5a', -3.4, -1.3, 1.0, 1.1, -1.2, 1.2); I();
+    col.addPolygon(boxPolyRot(p.x - p.q.tx * 1, -(p.y - p.q.ty * 1), 2.5, 1.3, Math.atan2(p.q.ty, p.q.tx)), 3.4); }
+  flat(406, 420, -1, W2, W2 + 6, '#a9a8a2', 0.075); // ingresso in autobloccanti grigi della villa col fotovoltaico
+  for (const [s, off] of [[398, 7], [418, 6]]) { const p = at(s, 1, W2 + off); tryTree(p.x, p.y, (px, pz) => blobTree(kit, px, pz, r, { h: 1.3, r: 0.9, cols: ['#3e5a2e'] })); }
+  // campagna (da s 426): fossi d'erba ai lati, campi arati coi solchi, pali in cemento a nord, lampioni a pastorale
+  for (const sd of [-1, 1]) {
+    flat(426, chain.len - 1, sd, W2 + 0.2, W2 + 1.9, '#5a7a3a', 0.072);            // banchina erbosa
+    flat(426, chain.len - 1, sd, W2 + 1.9, W2 + 3.0, '#33482a', 0.074);            // fosso
+  }
+  flat(430, chain.len - 1, -1, W2 + 3.2, W2 + 70, '#6e5442', 0.07); furrows(kit, o, 430, chain.len - 1, -1, 3.6, 70, '#5b4636', 1.4);
+  for (const [a, b] of [[430, 476], [514, chain.len - 1]]) { flat(a, b, 1, W2 + 3.2, W2 + 60, '#7a5f48', 0.07); furrows(kit, o, a, b, 1, 3.6, 60, '#5e4838', 1.4); }
+  flat(560, 600, -1, W2 + 3.2, W2 + 50, '#8aa356', 0.071); // campo d'orzo verde
+  for (let s = 440, k = 0; s < chain.len - 6; s += 76, k++) { const sd = k % 2 ? 1 : -1, p = at(s, sd, W2 + 0.5); curvedLamp(kit, p.x, p.y, p.q.tx, p.q.ty, sd); col.addPolygon(boxPolyRot(p.x, -p.y, 0.2, 0.2, 0), 9); }
+  for (let s = 430; s < chain.len - 4; s += 50) { const p = at(s, 1, W2 + 3.4); kit.base = new THREE.Matrix4().makeTranslation(p.x, 0, -p.y); const g = new THREE.CylinderGeometry(0.1, 0.14, 7.5, 6); g.translate(0, 3.75, 0); kit.add('matte', g, '#6b5640'); I(); } // pali di legno a sud
+  // villa con le tre palme e il ponticello sul fosso (s 494, sud)
+  for (const [ds, off] of [[-8, 9], [-2, 12], [6, 9]]) { const p = at(494 + ds, 1, W2 + off); tryTree(p.x, p.y, (px, pz) => palm(kit, px, pz, r, 7 + r())); }
+  { const p = at(500, 1, W2 + 7); tryTree(p.x, p.y, (px, pz) => blobTree(kit, px, pz, r, { h: 2, r: 1.2, cols: ['#8a2333'] })); }
+  { kit.base = local(490, 1, W2 + 1.9); kit.box('matte', '#a9a69e', -2, 2, 0, 0.3, 0, 1.2); const c = new THREE.CylinderGeometry(0.35, 0.35, 1.3, 12, 1, true); c.rotateX(Math.PI / 2); c.translate(0, 0.0, 0.6); kit.add('matte', c, '#8f8d88'); I(); }
+  flat(486, 494, 1, W2 + 1.9, W2 + 3.0, '#9a9690', 0.078);
+  void car; void inBuilding;
+  done();
+}
+
+// ---------------------------------------------------------------- via Piave
+function piaveExtras(o) {
+  const { kit, col, pole, tryTree, chain, W2, inBuilding } = o;
+  const { at, facing, local, flat, car, tree, done } = streetHelpers(o);
+  const r = mulberry(1518), I = () => { kit.base = new THREE.Matrix4(); };
+  const lampAt = (s, sd, dark = false) => { const p = at(s, sd, W2 + 0.6); if (inBuilding(p.x, p.y) || o.otherDist(p.x, p.y) < 1.5) return; if (dark) { kit.base = new THREE.Matrix4().makeTranslation(p.x, 0, -p.y); const g = new THREE.CylinderGeometry(0.05, 0.08, 6.5, 8); g.translate(0, 3.25, 0); kit.add('dark', g, '#3a3d40'); kit.box('dark', '#3a3d40', -0.25, 0.25, 6.45, 6.6, -0.18, 0.18); I(); } else curvedLamp(kit, p.x, p.y, p.q.tx, p.q.ty, sd); col.addPolygon(boxPolyRot(p.x, -p.y, 0.15, 0.15, 0), 8); };
+  for (const [s, sd] of [[3, 1], [40, -1], [72, -1], [108, 1], [146, 1], [180, 1], [205, -1], [245, 1], [320, 1]]) lampAt(s, sd);
+  lampAt(282, -1, true);
+  // angolo est: fondo cieco e doppio specchio, cartello "vendesi" appeso al palo
+  pole(...facing(5, 1, W2 + 1.6, true), ['deadEnd']);
+  { const p = at(8, 1, W2 + 1.0); bpMirror(kit, col, p.x, p.y, p.q.tx, p.q.ty, 2.4, true);
+    kit.base = new THREE.Matrix4().makeRotationY(Math.atan2(p.q.ty, p.q.tx)).setPosition(at(3, 1, W2 + 0.6).x, 0, -at(3, 1, W2 + 0.6).y); kit.box('matte', '#e8c020', -0.35, 0.35, 2.2, 2.7, 0.1, 0.12); I(); }
+  // prato recintato a nord (s 0-40) con il boschetto in filari e il cantiere con la gru più in là
+  for (let k = 0; k < 2; k++) for (let x = 0; x < 10; x++) { const p = at(4 + x * 4, 1, W2 + 42 + k * 7); tryTree(p.x, p.y, (px, pz) => addTree('broad', px, pz, 7 + r() * 2, { tint: leafTint('#5a8a3a', 0.66), w: 0.6 })); }
+  { const p = at(30, 1, W2 + 68); towerCrane(kit, col, p.x, p.y, 0.4, 22, 24); }
+  // lato nord s 40-70: grande albero solitario nel prato, tettoia in tela bianca sull'auto, faggio rosso e acero
+  tree(46, 1, W2 + 12, 'broad', 9, 1.2, '#4f7a34');
+  { kit.base = local(52, 1, W2 + 2.5); for (const x of [0, 5]) for (const z of [0, 3]) kit.box('metal', '#8a8f94', x - 0.04, x + 0.04, 0, 2.2, z - 0.04, z + 0.04); kit.box('matte', '#f2f2ee', -0.1, 5.1, 2.2, 2.35, -0.1, 3.1); I(); car(54.5, 1, W2 + 4, true); }
+  tree(65, 1, W2 + 6, 'broad', 6, 1.0, '#5e2a2a');
+  // giardini: magnolie a cupola, aceri giapponesi rossi e verdi, palme, ulivi
+  for (const [s, sd, off, h] of [[90, 1, 6, 8], [112, 1, 8, 9], [124, 1, 7, 9], [108, -1, 8, 7], [174, -1, 9, 7]]) tree(s, sd, W2 + off, 'broad', h, 1.5, '#2a4a24');
+  for (const [s, sd, off] of [[65, 1, 4], [107, -1, 5], [146, 1, 7], [151, -1, 4], [281, 1, 6], [286, 1, 9], [290, 1, 5], [178, -1, 4]]) { const p = at(s, sd, W2 + off); tryTree(p.x, p.y, (px, pz) => blobTree(kit, px, pz, r, { h: 1.6, r: 1.3, cols: ['#8a2333'] })); }
+  tree(103, 1, W2 + 7, 'broad', 8, 1.2, '#5f8a3a'); tree(151, -1, W2 + 9, 'broad', 7, 1.1, '#5f8a3a');
+  for (const [s, sd, off, h] of [[55, -1, 5, 5], [57, -1, 7, 5], [61, -1, 3, 4], [319, 1, 6, 6], [322, 1, 9, 5], [324, -1, 7, 7], [326, -1, 3, 4], [329, 1, 7, 6]]) { const p = at(s, sd, W2 + off); tryTree(p.x, p.y, (px, pz) => palm(kit, px, pz, r, h)); }
+  for (const [s, sd, off] of [[61, 1, 3], [163, 1, 4], [165, 1, 5], [145, 1, 5], [193, 1, 4], [236, 1, 7], [319, 1, 3]]) { const p = at(s, sd, W2 + off); tryTree(p.x, p.y, (px, pz) => blobTree(kit, px, pz, r, { h: 1.6, r: 1.0, cols: ['#7d8f6a', '#8a9a76'] })); }
+  { const p = at(177, -1, W2 + 6); tryTree(p.x, p.y, (px, pz) => blobTree(kit, px, pz, r, { h: 1.2, r: 0.8, cols: ['#3e5a2e'] })); } // pino potato a nuvole
+  tree(232, 1, W2 + 6, 'fir', 12, 0.8, '#2f4a2a');
+  tree(255, 1, W2 + 7, 'dead', 12, 1.2, '#6a6a5a');
+  for (const [s, off] of [[302, 5], [308, 5], [323, 8], [327, 8]]) tree(s, 1, W2 + off, 'pine', 11, 0.45, '#3a5a34'); // cipressi
+  // incroci: senso vietato e specchio a s 72, "passaggio obbligatorio" a s 85, sosta vietata
+  pole(...facing(70, -1, W2 + 1.0, true), ['noEntry']);
+  { const p = at(76, -1, W2 + 0.9); bpMirror(kit, col, p.x, p.y, -p.q.tx, -p.q.ty); }
+  pole(...facing(86, -1, W2 + 1.0, false), ['keepRight']);
+  pole(...facing(118, -1, W2 + 1.0, false), ['noParking']); pole(...facing(275, -1, W2 + 1.0, false), ['noParking']);
+  // piazzale del padiglione commerciale (s 122-140 sud): asfalto e ghiaia, stalli
+  flat(122, 140, -1, W2, W2 + 9, '#6a6a68', 0.075);
+  { const { stall } = streetHelpers(o); for (let s = 123; s < 140; s += 2.5) stall(s, -1, W2 + 0.2, 5); }
+  car(126, -1, W2 + 2.6, true); car(133.5, -1, W2 + 2.6, true);
+  // prato aperto e parcheggio (s 220-282 sud), auto sul prato, recinto dei cassonetti
+  flat(245, 282, -1, W2, W2 + 5.4, '#5c5c5e', 0.075);
+  { const { stall } = streetHelpers(o); for (let s = 246; s < 281; s += 2.5) stall(s, -1, W2 + 0.2, 5); }
+  for (const s of [249, 256.5, 264, 274]) car(s, -1, W2 + 2.6, true);
+  car(228, -1, W2 + 2.0, false);
+  { kit.base = local(286, -1, W2 + 0.6); kit.box('dark', '#4a4c4e', 0, 3.2, 0, 2.0, 0, 1.4); for (let x = 0.1; x < 3.2; x += 0.16) kit.box('dark', '#3a3c3e', x, x + 0.08, 0.1, 1.95, -0.02, 0); I(); const p = at(287.6, -1, W2 + 1.3); col.addPolygon(boxPolyRot(p.x, -p.y, 1.6, 0.8, Math.atan2(p.q.ty, p.q.tx)), 2); }
+  // passi carrai lastricati davanti alle ville dell'estremo ovest
+  flat(318, 332, 1, W2, W2 + 1.4, '#d4b8a8', 0.076);
+  // oltre la strada principale all'estremo ovest: pioppi cipressini, guardrail, pilastri in mattoni con le statuette
+  for (let k = 0; k < 4; k++) { const x = -451 - k * 0.8, y = 219 + k * 7; tryTree(x, y, (px, pz) => addTree('aspen', px, pz, 19 + r() * 2, { tint: leafTint('#4f7a34', 0.66), w: 0.45 })); }
+  for (const [x, y] of [[-447.5, 236.5], [-446.0, 240.6]]) { kit.base = new THREE.Matrix4().makeTranslation(x, 0, -y); kit.box('brick', '#ffffff', -0.35, 0.35, 0, 2.2, -0.35, 0.35); kit.box('matte', '#d8d2c4', -0.42, 0.42, 2.2, 2.32, -0.42, 0.42); I(); statue(kit, x, 2.32, -y, 0.45); col.addPolygon(boxPolyRot(x, -y, 0.4, 0.4, 0), 2.4); }
+  { const a = [-443.4, 214], b = [-441.0, 232]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]), rot = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    kit.base = new THREE.Matrix4().makeRotationY(rot).setPosition(a[0], 0, -a[1]);
+    kit.box('metal', '#b4b8ba', 0, L, 0.5, 0.82, -0.05, 0.05); for (let x = 0; x <= L; x += 2) kit.box('metal', '#9a9ea0', x - 0.05, x + 0.05, 0, 0.82, 0.05, 0.17); I();
+    col.addPolygon(boxPolyRot((a[0] + b[0]) / 2, -(a[1] + b[1]) / 2, L / 2, 0.15, rot), 1); }
+  void inBuilding;
+  done();
+}
+
+const SPECS = { ...VC_SPECS, ...VV_SPECS, ...MC_SPECS, ...RM_SPECS, ...DT_SPECS, ...MG_SPECS, ...GX_SPECS, ...VR_SPECS, ...ME_SPECS, ...MB_SPECS, ...CH_SPECS, ...MZ_SPECS, ...SV_SPECS, ...SUD_SPECS, ...BP_SPECS };
 const CUSTOM = { 367671231: clockPavilion, 367670895: greenhouse, 367669951: mallBuilding, 296337182: mallMarket, ...MC_CUSTOM, ...VR_CUSTOM, ...MB_CUSTOM, ...SUD_CUSTOM };
 const FENCE_STYLE = {
   367670644: 'pebble', 367673365: 'pebble', 367670120: 'hedge', 367672475: 'railing',
@@ -6053,6 +6609,110 @@ const STREETS = [
     polesFrom: false,
     extras: cemeteryExtras,
   },
+  {
+    key: 'barinaOvest', W2: 3.6, // via Barina dal capitello della Madonna all'incrocio con via Sant'Antonio; sd -1 = nord
+    route: [[48.6, -526.5], [379.3, -488.8]],
+    sidewalk: null, fence: (q, s) => s > 2, junctionFrom: 10,
+    zebraS: [33, 48],
+    zones: [
+      { sd: 1, s0: 0, s1: 176, style: 'none' },                       // schiera continua sul filo strada
+      { sd: 1, s0: 178, s1: 230, style: 'brickRail' },                // case arretrate coi giardinetti
+      { sd: 1, s0: 230, s1: 276, style: 'plasterPillar' },
+      { sd: 1, s0: 276, s1: 290, style: 'stoneSlab', gate: false },   // muro in lastre di pietra rosa
+      { sd: 1, s0: 290, s1: 312, style: 'whiteRail' },
+      { sd: 1, s0: 312, s1: 322, style: 'rustRail' },                 // cancellata in ferro battuto a riccioli
+      { sd: 1, s0: 322, s1: 334, style: 'modern' },
+      { sd: -1, s0: 2, s1: 22, style: 'pipeRail' },                   // ringhierina zincata sul giardino
+      { sd: -1, s0: 22, s1: 47, style: 'none' },                      // piazzale del bar
+      { sd: -1, s0: 47, s1: 132, style: 'hedge' },                    // lauro sui muretti dietro la banchina in ghiaia
+      { sd: -1, s0: 132, s1: 178, style: 'concrete' },                // muretti grigi con la ringhiera scura, cedro e pioppi
+      { sd: -1, s0: 178, s1: 236, style: 'mesh' },
+      { sd: -1, s0: 236, s1: 258, style: 'none' },                    // piazzale delle macchine da giardino
+      { sd: -1, s0: 258, s1: 296, style: 'shadeNet' },
+      { sd: -1, s0: 296, s1: 334, style: 'guardrail', gate: false },  // guardrail all'interno della curva
+    ],
+    polesFrom: 230, polesSide: -1,
+    gardenTrees: 0.06,
+    extras: barinaOvestExtras,
+  },
+  {
+    key: 'barinaEst', W2: 2.6, noCenter: true, // via Barina dopo l'incrocio, tra corti rurali, ville e campi; sd -1 = nord
+    route: [[379.3, -488.8], [971.6, -386.9]],
+    sidewalk: null, fence: (q, s) => s > 18, junctionFrom: 14,
+    zones: [
+      { sd: 1, s0: 0, s1: 21, style: 'none' },
+      { sd: 1, s0: 21, s1: 76, style: 'spear' },                      // cancellate grigie a lance, palme cinesi
+      { sd: 1, s0: 76, s1: 136, style: 'brickPebbleTall', gate: false }, // muro in sassi di fiume
+      { sd: 1, s0: 136, s1: 200, style: 'none' },                     // corti rurali sul filo strada
+      { sd: 1, s0: 200, s1: 262, style: 'photinia' },
+      { sd: 1, s0: 262, s1: 301, style: 'concrete' },
+      { sd: 1, s0: 301, s1: 311, style: 'openwork' },
+      { sd: 1, s0: 311, s1: 336, style: 'none' },                     // incrocio con via Vittorio Veneto
+      { sd: 1, s0: 336, s1: 396, style: 'galvMesh' },
+      { sd: 1, s0: 396, s1: 416, style: 'aluBrick' },
+      { sd: 1, s0: 416, s1: 426, style: 'modern' },
+      { sd: 1, s0: 426, s1: 476, style: 'none' },
+      { sd: 1, s0: 476, s1: 514, style: 'pebbleLow' },                // villa con le palme e il ponticello
+      { sd: 1, s0: 514, s1: 620, style: 'none' },
+      { sd: -1, s0: 0, s1: 40, style: 'none' },
+      { sd: -1, s0: 40, s1: 56, style: 'modern' },
+      { sd: -1, s0: 56, s1: 120, style: 'none' },                     // prato aperto
+      { sd: -1, s0: 120, s1: 142, style: 'pinkPillar' },              // villa color pesca col pozzo
+      { sd: -1, s0: 142, s1: 186, style: 'none' },
+      { sd: -1, s0: 186, s1: 206, style: 'woodPicket' },              // frutteto
+      { sd: -1, s0: 206, s1: 226, style: 'chainLink' },
+      { sd: -1, s0: 226, s1: 258, style: 'construction', gate: false }, // cantiere con la gru
+      { sd: -1, s0: 258, s1: 300, style: 'wire' },                    // prato incolto
+      { sd: -1, s0: 300, s1: 336, style: 'tallHedge' },
+      { sd: -1, s0: 336, s1: 366, style: 'mesh' },
+      { sd: -1, s0: 366, s1: 376, style: 'concrete' },                // muretto col coniglio
+      { sd: -1, s0: 376, s1: 426, style: 'photinia' },
+      { sd: -1, s0: 426, s1: 620, style: 'none' },                    // campi arati
+    ],
+    polesFrom: 60, polesSide: -1,
+    gardenTrees: 0.05,
+    extras: barinaEstExtras,
+  },
+  {
+    key: 'piave', start: [-89.2, 298.5], W2: 2.6, noMarks: true, maxLen: 360, // dall'angolo con via Monte Grappa verso ovest; sd -1 = sud
+    match: (r) => r.name === 'Via Piave',
+    sidewalk: null, fence: (q, s) => s > 2, junctionFrom: 8,
+    zones: [
+      { sd: -1, s0: 0, s1: 12, style: 'shadeNet' },
+      { sd: -1, s0: 12, s1: 50, style: 'greyPanel', gate: false },
+      { sd: -1, s0: 50, s1: 70, style: 'hedge' },
+      { sd: -1, s0: 70, s1: 80, style: 'none' },
+      { sd: -1, s0: 80, s1: 100, style: 'galvMesh' },
+      { sd: -1, s0: 100, s1: 122, style: 'balustrade' },
+      { sd: -1, s0: 122, s1: 144, style: 'none' },                    // piazzale del padiglione vetrato
+      { sd: -1, s0: 144, s1: 168, style: 'hedge' },
+      { sd: -1, s0: 168, s1: 195, style: 'splitBlock' },
+      { sd: -1, s0: 195, s1: 214, style: 'greyWall' },
+      { sd: -1, s0: 214, s1: 282, style: 'none' },                    // prato e parcheggio
+      { sd: -1, s0: 282, s1: 300, style: 'photinia' },
+      { sd: -1, s0: 300, s1: 320, style: 'rustRail' },
+      { sd: -1, s0: 320, s1: 360, style: 'tallHedge' },
+      { sd: 1, s0: 0, s1: 40, style: 'fieldMesh', gate: false },      // prato col boschetto
+      { sd: 1, s0: 40, s1: 58, style: 'mesh' },
+      { sd: 1, s0: 58, s1: 70, style: 'whiteRail' },
+      { sd: 1, s0: 70, s1: 80, style: 'none' },
+      { sd: 1, s0: 80, s1: 100, style: 'rustRail' },
+      { sd: 1, s0: 100, s1: 125, style: 'concrete' },
+      { sd: 1, s0: 125, s1: 145, style: 'openwork' },
+      { sd: 1, s0: 145, s1: 160, style: 'brickCap' },
+      { sd: 1, s0: 160, s1: 175, style: 'rustRail' },
+      { sd: 1, s0: 175, s1: 200, style: 'brickCap' },
+      { sd: 1, s0: 200, s1: 212, style: 'plasterPillar' },
+      { sd: 1, s0: 212, s1: 245, style: 'tallHedge' },
+      { sd: 1, s0: 245, s1: 262, style: 'scallop' },
+      { sd: 1, s0: 262, s1: 295, style: 'galvMesh' },
+      { sd: 1, s0: 295, s1: 315, style: 'brickRail' },
+      { sd: 1, s0: 315, s1: 360, style: 'plasterPillar' },
+    ],
+    polesFrom: 120, polesSide: 1,
+    gardenTrees: 0.06,
+    extras: piaveExtras,
+  },
 ];
 
 // ---------------------------------------------------------------- preparazione (prima della costruzione del mondo)
@@ -6209,8 +6869,8 @@ function buildStreet(scene, world, def, P, kit, ctx) {
     if (otherDist(q.x, q.y) < 2.5) continue;
     // linee di bordo continue
     for (const sd of [-1, 1]) quad(q.x + q.rx * sd * (W2 - 0.3), q.y + q.ry * sd * (W2 - 0.3), q.tx, q.ty, 1.55, 0.12);
-    // mezzeria tratteggiata (4.5 m pieno / 4.5 m vuoto → qui 1.5/3)
-    if (Math.floor(s / 1.5) % 3 === 0) quad(q.x, q.y, q.tx, q.ty, 1.5, 0.12);
+    // mezzeria tratteggiata (4.5 m pieno / 4.5 m vuoto → qui 1.5/3); noCenter: stradina con le sole linee di bordo
+    if (!def.noCenter && Math.floor(s / 1.5) % 3 === 0) quad(q.x, q.y, q.tx, q.ty, 1.5, 0.12);
   }
   const zebra = (x, y, tx, ty, w) => { // strisce parallele all'asse della strada attraversata
     const nx = -ty, ny = tx;
@@ -6559,6 +7219,48 @@ function buildStreet(scene, world, def, P, kit, ctx) {
       } else if (run.style === 'tinGate') { // lamiera ondulata e rete verde del lotto vuoto (s 260)
         for (let x = x0; x < x1 - 0.01; x += 0.17) kit.box('metal', (Math.round((x - x0) / 0.17) % 2) ? '#9a9c98' : '#b4b6b2', x, x + 0.17, 0, 2.0, -0.02 - ((Math.round((x - x0) / 0.17) % 2) * 0.03), 0.01);
         if (i % 3 === 0) kit.box('dark', '#4a4a48', x0 - 0.04, x0 + 0.04, 0, 2.1, -0.06, 0.04);
+      } else if (run.style === 'openwork') { // pannelli prefabbricati in cemento grigio traforati ad archi, anni '60-'70 (via Piave)
+        kit.box('matte', '#b4b1a9', x0, x1, 0, 0.3, -0.13, 0.13);
+        kit.box('matte', '#a9a69e', x0, x1, 0.3, 0.36, -0.06, 0.06); kit.box('matte', '#a9a69e', x0, x1, 1.14, 1.2, -0.06, 0.06);
+        for (let k = 0; k < 4; k++) { const cx = x0 + 0.13 + k * 0.255; kit.box('matte', '#b1aea6', cx - 0.03, cx + 0.03, 0.36, 1.14, -0.05, 0.05); archBay(kit, 'matte', '#b1aea6', cx - 0.1, cx + 0.1, 0.62, 0.9, -0.05, 0.05); archBay(kit, 'matte', '#b1aea6', cx + 0.03, cx + 0.225, 0.62, 0.9, -0.05, 0.05); }
+        if (i % 2 === 0) { kit.box('matte', '#bdbab2', x0 - 0.1, x0 + 0.1, 0, 1.3, -0.1, 0.1); kit.prism('matte', '#c4c1b9', [[x0 - 0.12, 1.3], [x0 + 0.12, 1.3], [x0, 1.42]], -0.12, 0.12); }
+      } else if (run.style === 'splitBlock') { // muri a terrazze in blocchi beige a spacco, cancelli antracite a doghe (via Piave, s 177)
+        kit.box('matte', '#d8cdb6', x0, x1, 0, 0.75, -0.18, 0.18);
+        for (let yy = 0.19; yy < 0.75; yy += 0.19) kit.box('matte', '#c3b79e', x0, x1, yy - 0.008, yy + 0.008, -0.185, 0.185);
+        kit.box('matte', '#e2d9c6', x0, x1, 0.75, 0.81, -0.2, 0.2);
+        kit.box('matte', '#d8cdb6', x0, x1, 0, 0.45, run.sd * 0.9, run.sd * 1.4); // seconda terrazza più bassa
+        hedgeBox(kit, x0, x1, 0.75, 1.35, run.sd * 0.25, run.sd * 0.85, i % 3 === 0 ? 'barberry' : 'photinia', { ends });
+      } else if (run.style === 'galvMesh') { // muretto e pannelli zincati a maglia quadra su paletti
+        kit.box('plaster', '#d9d6ce', x0, x1, 0, 0.45, -0.13, 0.13);
+        for (let x = x0; x < x1; x += 0.2) kit.box('metal', '#a8acaa', x - 0.008, x + 0.008, 0.45, 1.6, -0.008, 0.008);
+        for (let yy = 0.5; yy < 1.6; yy += 0.2) kit.box('metal', '#a8acaa', x0, x1, yy, yy + 0.016, -0.012, 0.012);
+        if (i % 2 === 0) kit.box('metal', '#9a9e9c', x0 - 0.03, x0 + 0.03, 0.45, 1.65, -0.03, 0.03);
+      } else if (run.style === 'brickCap') { // muro intonacato da 1 m con la copertina in mattoni e i contatori (via Piave, s 180-195)
+        kit.box('plaster', '#cfcbc2', x0, x1, 0, 1.0, -0.15, 0.15);
+        kit.box('brick', '#ffffff', x0, x1, 1.0, 1.1, -0.18, 0.18);
+        if (i % 9 === 4) { kit.box('matte', '#9a9c9a', -0.35, 0.35, 0.15, 0.95, -0.2, -0.15); kit.box('dark', '#6a6c6a', -0.3, 0.3, 0.2, 0.22, -0.205, -0.2); }
+      } else if (run.style === 'scallop') { // muretto bianco traforato a onde, siepe di ligustro dietro
+        kit.box('plaster', '#ecebe6', x0, x1, 0, 0.35, -0.12, 0.12);
+        for (let k = 0; k < 3; k++) { const cx = x0 + 0.17 + k * 0.34; archBay(kit, 'plaster', '#ecebe6', cx - 0.17, cx + 0.17, 0.35, 0.75, -0.08, 0.08); }
+        kit.box('plaster', '#ecebe6', x0, x1, 0.75, 0.85, -0.12, 0.12);
+        hedgeBox(kit, x0, x1, 0, 1.5, run.sd * 0.3, run.sd * 0.9, 'box', { ends });
+      } else if (run.style === 'spear') { // muretto intonacato e cancellata grigia a lance, pilastrini ogni 2 m (via Barina dopo l'incrocio)
+        kit.box('plaster', '#e4e1da', x0, x1, 0, 0.5, -0.14, 0.14); kit.box('matte', '#cfcbc2', x0, x1, 0.5, 0.55, -0.16, 0.16);
+        for (let x = x0 + 0.06; x < x1; x += 0.13) { kit.box('metal', '#6a6e72', x - 0.01, x + 0.01, 0.55, 1.55, -0.01, 0.01); kit.prism('metal', '#6a6e72', [[x - 0.025, 1.55], [x + 0.025, 1.55], [x, 1.64]], -0.01, 0.01); }
+        for (const yy of [0.68, 1.42]) kit.box('metal', '#5e6266', x0, x1, yy, yy + 0.03, -0.015, 0.015);
+        if (i % 2 === 0) kit.box('plaster', '#e4e1da', x0 - 0.18, x0 + 0.18, 0, 1.7, -0.18, 0.18);
+      } else if (run.style === 'stoneSlab') { // muro rivestito in lastre di pietra rosa a correre, copertina chiara (via Barina, s 276-290)
+        kit.box('matte', '#c9a596', x0, x1, 0, 1.4, -0.15, 0.15);
+        for (let yy = 0, r = 0; yy < 1.4; yy += 0.35, r++) { kit.box('matte', '#a8857a', x0, x1, yy, yy + 0.015, -0.155, 0.155); const xo = x0 + ((r + i) % 2) * 0.5; kit.box('matte', '#a8857a', xo, xo + 0.015, yy, yy + 0.35, -0.155, 0.155); }
+        kit.box('matte', '#e2d8cc', x0, x1, 1.4, 1.48, -0.18, 0.18);
+      } else if (run.style === 'aluBrick') { // pannelli in alluminio bianco a doghe orizzontali tra pilastri in mattoni (via Barina, s 396-416)
+        kit.box('brick', '#ffffff', x0, x1, 0, 0.3, -0.13, 0.13);
+        for (let yy = 0.34; yy < 1.6; yy += 0.12) kit.box('metal', '#efefec', x0, x1, yy, yy + 0.09, -0.02, 0.02);
+        if (i % 3 === 0) { kit.box('brick', '#ffffff', x0 - 0.22, x0 + 0.22, 0, 1.75, -0.22, 0.22); kit.box('matte', '#d8d2c4', x0 - 0.26, x0 + 0.26, 1.75, 1.83, -0.26, 0.26); }
+      } else if (run.style === 'greyPanel') { // pannelli lisci in cemento grigio alti 2 m tra montanti (via Piave, s 12-50)
+        kit.box('matte', i % 2 ? '#a7a6a2' : '#a19f9a', x0, x1, 0, 2.0, -0.05, 0.05);
+        if (i % 2 === 0) kit.box('matte', '#96948f', x0 - 0.07, x0 + 0.07, 0, 2.1, -0.09, 0.09);
+        if (rand() < 0.25) kit.box('matte', '#7f8a6a', x0, x1, 0, 0.15 + rand() * 0.4, -0.055, 0.055); // muschio alla base
       } else {
         kit.box('plaster', '#dcd8cf', x0, x1, 0, 0.5, -0.15, 0.15);
         railing(kit, x0, x1, 0.5, 0, 1.0, 0.16, '#4a3a30');
