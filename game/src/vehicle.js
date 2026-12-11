@@ -2,7 +2,6 @@
 import * as THREE from 'three';
 import '@babylonjs/loaders/glTF';
 import { LoadAssetContainerAsync, Mesh, TransformNode, VertexData, Matrix, Vector3, Quaternion, Material } from '@babylonjs/core';
-import { Collision } from './collision.js';
 import { E, addCaster } from './engine.js';
 import { carPaint } from './bridge.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -343,9 +342,9 @@ export class Vehicle {
     let spot = spots[0];
     for (const s of spots) {
       const x = c.x + s.x, z = c.z + s.z;
-      if (!col.polyAt(x, z) && !this.world.riverPolys.some((q) => Collision.pointInPoly(x, z, q))) { spot = s; break; }
+      if (!col.polyAt(x, z, c.y) && !this.world.isWater(x, z, c.y)) { spot = s; break; }
     }
-    p.pos.set(c.x + spot.x, 0, c.z + spot.z);
+    p.pos.set(c.x + spot.x, c.y, c.z + spot.z);
     col.resolve(p.pos, 0.35);
     p.yaw = this.heading;
     p.rig.root.visible = true;
@@ -439,7 +438,7 @@ export class Vehicle {
       for (let it = 0; it < 2; it++) {
         let dx = 0, dz = 0, n = 0;
         for (const off of [1.35, 0, -1.35]) {
-          const p = new THREE.Vector3(c.x + f.x * off, 0, c.z + f.z * off);
+          const p = new THREE.Vector3(c.x + f.x * off, c.y, c.z + f.z * off);
           const q = p.clone();
           col.resolve(q, 0.92);
           const mx = q.x - p.x, mz = q.z - p.z;
@@ -450,7 +449,7 @@ export class Vehicle {
         hit = Math.max(hit, Math.hypot(dx, dz) / n);
       }
       // niente guado nel fiume
-      if (this.world.riverPolys.some((q) => Collision.pointInPoly(c.x + this.fwd().x * 1.6 * Math.sign(this.speed || 1), c.z + this.fwd().z * 1.6 * Math.sign(this.speed || 1), q))) {
+      if (this.world.isWater(c.x + this.fwd().x * 1.6 * Math.sign(this.speed || 1), c.z + this.fwd().z * 1.6 * Math.sign(this.speed || 1), c.y)) {
         c.copy(prev); hit = 1;
       }
     }
@@ -465,7 +464,7 @@ export class Vehicle {
     this.car.rotation.y = this.heading;
     // quota e pendenza delle rampe dei sottopassi (ruote a ±1,3 m dal centro)
     const gy = this.world.groundY, fx = Math.sin(this.heading) * 1.3, fz = Math.cos(this.heading) * 1.3;
-    const yF = gy(c.x + fx, c.z + fz), yB = gy(c.x - fx, c.z - fz);
+    const yF = gy(c.x + fx, c.z + fz, c.y), yB = gy(c.x - fx, c.z - fz, c.y);
     c.y = (yF + yB) / 2;
     // beccheggio: pendenza della strada più quello leggero in accelerazione
     this.car.rotation.x = THREE.MathUtils.lerp(this.car.rotation.x, -Math.atan2(yF - yB, 2.6) - thr * 0.015, dt * 8);

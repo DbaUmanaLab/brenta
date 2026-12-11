@@ -118,7 +118,7 @@ export class Enemies {
       e.speed = 0;
       if (e.down) {
         e.rig.root.rotation.x = THREE.MathUtils.lerp(e.rig.root.rotation.x, -Math.PI / 2, dt * 5);
-        e.rig.root.position.y = this.world.groundY(e.pos.x, e.pos.z) + 0.2;
+        e.rig.root.position.y = this.world.groundY(e.pos.x, e.pos.z, e.pos.y) + 0.2;
         continue;
       }
       const dist = e.pos.distanceTo(player.pos);
@@ -188,7 +188,7 @@ export class Enemies {
         if (d < z.r) { const k = z.r / (d || 1); e.pos.x = z.pos.x + (e.pos.x - z.pos.x) * k; e.pos.z = z.pos.z + (e.pos.z - z.pos.z) * k; }
       }
       this.world.collision.resolve(e.pos, 0.35);
-      e.pos.y = this.world.groundY(e.pos.x, e.pos.z);
+      e.pos.y = this.world.groundY(e.pos.x, e.pos.z, e.pos.y);
       // bloccato? cambia meta
       e.stuckT += dt;
       if (e.stuckT > 2) {

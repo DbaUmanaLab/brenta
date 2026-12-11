@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createEngine, E } from './engine.js';
 import { Bridge } from './bridge.js';
 import { buildWorld } from './world.js';
+import { loadBrenta } from './brenta.js';
 import { Player } from './player.js';
 import { Enemies } from './enemies.js';
 import { Env } from './env.js';
@@ -44,13 +45,13 @@ const precip = new Precipitation();
 const puddles = new Puddles(); // pozzanghere (puddles.js): i materiali del suolo le ricevono dal ponte
 
 const map = await (await fetch('/map/fontaniva.json')).json();
+map.brenta = await loadBrenta(); // quote e classi della valle del fiume (scripts/build_brenta.py)
 await loadCarPack();
 const world = buildWorld(scene, map);
 // priorità delle luci (conta solo se il cluster non è disponibile): lampioni prima dei ceri dei capitelli
 for (const L of world.lampLights) L.userData.priority = 8;
 for (const s of world.shrines || []) s.light.userData.priority = 1;
-world.water.material.addToRenderList(sky.mesh);
-world.water.material.addToRenderList(sky.dome);
+for (const [w] of world.waters) { w.material.addToRenderList(sky.mesh); w.material.addToRenderList(sky.dome); }
 bridge.keep = new Set(world.grassSources.map((s) => s.mesh)); // le superfici dell'erba non si fondono con le altre (maschera)
 bridge.sync(scene); // prima copia della città: le mesh statiche servono alla maschera dell'erba
 const statics = bridge.meshes();
@@ -229,11 +230,13 @@ let waterTick = 0;
 function updateWater() {
   if (waterTick-- > 0) return;
   waterTick = 20;
-  const P = world.waterPts, x = camera.position.x, z = camera.position.z;
-  let best = Infinity;
-  for (let i = 0; i < P.length; i += 2) { const d = (P[i] - x) ** 2 + (P[i + 1] - z) ** 2; if (d < best) best = d; }
-  const on = best < 130 * 130;
-  if (world.water.isEnabled(false) !== on) world.water.setEnabled(on);
+  const x = camera.position.x, z = camera.position.z;
+  for (const [mesh, P] of world.waters) {
+    let best = Infinity;
+    for (let i = 0; i < P.length; i += 2) { const d = (P[i] - x) ** 2 + (P[i + 1] - z) ** 2; if (d < best) best = d; }
+    const on = best < 130 * 130;
+    if (mesh.isEnabled(false) !== on) mesh.setEnabled(on);
+  }
 }
 
 // --- loop -------------------------------------------------------------------

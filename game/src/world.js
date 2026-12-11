@@ -14,6 +14,7 @@ const PLACE_BUILDINGS = {
 };
 import { prepareStreets, buildStreets } from './viachiesa.js';
 import { prepareUnderpasses, groundGeometry, buildUnderpasses } from './underpass.js';
+import { prepareBrenta, buildBrenta } from './brenta.js';
 import { buildHedges } from './hedges.js';
 import { makeWater } from './water.js';
 import { makeCarModel, bakeStaticCars } from './vehicle.js';
@@ -273,6 +274,7 @@ export function buildWorld(scene, map) {
   const world = { map, collision: col, textures: T, lamps: [], places: {}, roadGraph: null, riverPolys: [], doors: {}, flickerLamps: [], groundY: () => 0 };
   prepareStreets(map); // allarga via Chiesa e riserva le sue case alla ricostruzione dettagliata
   prepareUnderpasses(map); // trincee dei sottopassi ferroviari: buco nel terreno, strade incassate
+  prepareBrenta(map); // valle del fiume: buco nel terreno, aree ritagliate, acqua del letto, strade adagiate, ponti
 
   const b = map.bounds;
   const cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2;
@@ -314,12 +316,16 @@ export function buildWorld(scene, map) {
   // Acqua
   const waterMat = new THREE.MeshStandardMaterial({ color: '#1d2a2c', roughness: 0.08, metalness: 0.7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 });
   world.waterMat = waterMat;
-  const wg = [];
+  const wg = [], wgR = [];
   for (const w of map.water) {
-    wg.push(flatGeom(w.poly, w.holes, 0.06));
-    if (w.k === 'river') world.riverPolys.push(w.poly.map(([x, y]) => [x, toZ(y)]));
-    else world.riverPolys.push(w.poly.map(([x, y]) => [x, toZ(y)]));
+    (w.y != null ? wgR : wg).push(flatGeom(w.poly, w.holes, w.y ?? 0.06)); // w.y: pelo dell'acqua del Brenta, in fondo alla valle
+    const p = w.poly.map(([x, y]) => [x, toZ(y)]);
+    if (w.y != null) { p.y = w.y; p.holes = (w.holes || []).map((h) => h.map(([x, y]) => [x, toZ(y)])); }
+    world.riverPolys.push(p);
   }
+  // in acqua? (le isole del fiume sono buchi; chi è su un ponte sopra il fiume non è in acqua)
+  world.isWater = (x, z, y = null) => world.riverPolys.some((p) => (p.y == null || y == null || y < p.y + 1.5) &&
+    Collision.pointInPoly(x, z, p) && !(p.holes || []).some((h) => Collision.pointInPoly(x, z, h)));
   for (const ww of map.waterways) {
     if (ww.t === 'river') continue; // il fiume ha già il poligono
     wg.push(ribbon(ww.pts, ww.w, 0.07, false));
@@ -332,6 +338,17 @@ export function buildWorld(scene, map) {
   world.water = makeWater(wg2); // mesh Babylon (WaterMaterial), accesa da main.js vicino all'acqua
   world.waterPts = [];
   for (let i = 0; i < pos.count; i += 3) world.waterPts.push(pos.getX(i), pos.getZ(i));
+  // il Brenta in fondo alla valle: materiale suo (verde-azzurro, scorre), stessa accensione per vicinanza
+  world.waters = [[world.water, world.waterPts]];
+  if (wgR.length) {
+    const rg = mergeFlat(wgR);
+    bake(new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ color: '#3b5a56', roughness: 0.12, metalness: 0.2 }))); // senza spostamento di profondità: altrimenti buca le sponde
+    const rg2 = rg.clone(), rp = rg2.attributes.position, pts = [];
+    for (let i = 0; i < rp.count; i++) rp.setY(i, rp.getY(i) + 0.015);
+    for (let i = 0; i < rp.count; i += 3) pts.push(rp.getX(i), rp.getZ(i));
+    world.waterRiver = makeWater(rg2, [], { river: true });
+    world.waters.push([world.waterRiver, pts]);
+  }
 
   // Strade
   const roadMat = new THREE.MeshStandardMaterial({ color: '#4a4a4c', map: T.asphalt, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });
@@ -371,6 +388,7 @@ export function buildWorld(scene, map) {
     bd.collider = poly0;
     if (DETAILED.has(bd.id)) continue; // ricostruiti in dettaglio da landmarks.js
     const { walls, roof } = buildingGeom(bd, rand);
+    if (bd.baseY) { walls.translate(0, bd.baseY, 0); roof.translate(0, bd.baseY, 0); } // capanni nella golena del Brenta
     const kind = bd.k === 'church' ? 'stone' : (bd.k === 'industrial' || bd.area > 900 || bd.k === 'shed') ? 'ind' : 'wall';
     const key = tileOf(ax, ay);
     let t = tiles.get(key);
@@ -401,7 +419,7 @@ export function buildWorld(scene, map) {
     map.places[key] = { ...map.places[key], x: bd.cx, y: bd.cy, building: id };
   }
   for (const [key, p] of Object.entries(map.places)) {
-    p.pos = new THREE.Vector3(p.x, 0, toZ(p.y));
+    p.pos = new THREE.Vector3(p.x, p.yb ?? 0, toZ(p.y)); // yb: quota del luogo (il greto è in fondo alla valle)
     if (p.building) {
       const bd = map.buildings.find((q) => q.id === p.building);
       p.door = doorFor(bd, map.roads, col);
@@ -420,6 +438,7 @@ export function buildWorld(scene, map) {
   buildTrees(scene, map, col, world);
   buildLamps(scene, map, world);
   buildProps(scene, map, world, T);
+  buildBrenta(scene, world, T); // terreno della valle, ponti, greto
   world.roadGraph = buildRoadGraph(map.roads);
   buildUnderpasses(SCENE, world, T);
   return world;

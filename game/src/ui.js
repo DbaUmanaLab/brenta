@@ -329,7 +329,7 @@ export class UI {
   // DEBUG: porta il giocatore nel punto libero più vicino a (mx, my) in coordinate mappa (fuori da edifici e acqua)
   _teleport(player, state, mx, my) {
     const col = this.world.collision, mz = -my;
-    const wet = (x, z) => this.world.riverPolys.some((p) => col.constructor.pointInPoly(x, z, p));
+    const wet = (x, z) => this.world.isWater(x, z);
     let x = mx, z = mz;
     search: for (let d = 0; d <= 60; d += 1.5) {
       for (let a = 0, n = Math.max(1, Math.round(d * 4)); a < n; a++) {

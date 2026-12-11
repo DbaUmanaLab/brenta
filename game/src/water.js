@@ -45,7 +45,7 @@ function normalMap(seed) {
  * geo: geometria piatta (THREE.BufferGeometry) già in coordinate mondo, y = quota del pelo d'acqua.
  * reflect: mesh Babylon da riflettere (il cielo). Restituisce la mesh Babylon (disattivata).
  */
-export function makeWater(geo, reflect = []) {
+export function makeWater(geo, reflect = [], o = {}) {
   const m = new WaterMaterial('water', E.scene, new Vector2(512, 512));
   m.bumpTexture = normalMap(7);
   m.bumpTexture.uScale = m.bumpTexture.vScale = 1 / 0.35 / 4;
@@ -63,6 +63,12 @@ export function makeWater(geo, reflect = []) {
   m.specularColor = new Color3(0.25, 0.25, 0.25);
   m.specularPower = 64;
   m.backFaceCulling = true;
+  if (o.river) {
+    // Brenta: acqua di fiume alpino, verde-azzurra e più limpida; le increspature scorrono verso valle (sud-est)
+    m.waterColor = new Color3(0.05, 0.14, 0.13); m.colorBlendFactor = 0.5;
+    m.waterColor2 = new Color3(0.09, 0.17, 0.15); m.colorBlendFactor2 = 0.25;
+    m.windDirection = new Vector2(0.6, 0.8); m.windForce = 1.4; m.bumpHeight = 0.16;
+  }
   for (const r of reflect) m.addToRenderList(r);
   const mesh = meshFrom('water', geo, m, { receive: false });
   mesh.layerMask = E.MAIN_LAYER;

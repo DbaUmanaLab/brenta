@@ -16,10 +16,10 @@ export const TREES = [];
 /**
  * sp: 'aspen' (pioppi), 'broad' (latifoglie), 'pine' (cipressi), 'fir' (conifere), 'palm',
  *     'cedar' (cedri), 'deodar' (cedro piangente), 'bush' (arbusti), 'dead' (albero secco)
- * x, z: coordinate mondo; H: altezza totale (m); o.w: larghezza relativa; o.tint: colore delle foglie
+ * x, z: coordinate mondo; H: altezza totale (m); o.w: larghezza relativa; o.tint: colore delle foglie; o.y: quota del piede (greto)
  */
 export function addTree(sp, x, z, H, o = {}) {
-  TREES.push({ sp, x, z, H, w: o.w ?? 1, tint: new THREE.Color(o.tint ?? 0xffffff) });
+  TREES.push({ sp, x, z, y: o.y ?? 0, H, w: o.w ?? 1, tint: new THREE.Color(o.tint ?? 0xffffff) });
 }
 /** tinta delle foglie a partire da un colore "di chioma": la texture è già verde, quindi la tinta è chiara */
 export function leafTint(hex, light = 0.72) {
@@ -321,7 +321,7 @@ export class TreeSystem {
 
   _matrix(t, V) {
     const k = t.H / V.height;
-    return new Float32Array(new THREE.Matrix4().compose(new THREE.Vector3(t.x, 0, t.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), t.h * 40), new THREE.Vector3(k * t.w, k, k * t.w)).elements);
+    return new Float32Array(new THREE.Matrix4().compose(new THREE.Vector3(t.x, t.y || 0, t.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), t.h * 40), new THREE.Vector3(k * t.w, k, k * t.w)).elements);
   }
 
   update(dt, camPos) {

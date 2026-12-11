@@ -53,9 +53,10 @@ export class Locator {
     else if (nearNamed) street = nearNamed.name;
     else if (nearAny) street = GENERIC[nearAny.t] || 'Strada senza nome';
     else {
-      const inRiver = this.world.riverPolys.some((p) => Collision.pointInPoly(x, z, p));
+      const inRiver = this.world.isWater(x, z);
+      const inBed = this.world.brenta && this.world.brenta.height(x, -z) < -1; // in fondo alla valle del fiume
       const area = this.areas.find((a) => Collision.pointInPoly(x, z, a.poly));
-      street = inRiver ? 'Fiume Brenta' : area ? AREA_NAME[area.k] : 'Fuori strada';
+      street = inRiver ? 'Fiume Brenta' : inBed ? (this.world.brenta.height(x, -z) < this.world.brenta.water + 2 ? 'Greto del Brenta' : 'Golena del Brenta') : area ? AREA_NAME[area.k] : 'Fuori strada';
     }
 
     // --- località (frazione più vicina) e luogo notevole

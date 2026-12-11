@@ -85,12 +85,19 @@ export function prepareUnderpasses(map) {
 
 export function underpassHoles() { return UP.map((u) => u.poly); }
 
+// altri scavi nel terreno (la valle del Brenta, brenta.js): buchi nel prato di base e strati di quota
+// layer(x, z, yRef) → quota o null; yRef = quota attuale di chi chiede (serve sotto i ponti, dove i livelli sono due)
+const HOLES = [], LAYERS = [];
+export function addGroundHole(poly) { HOLES.push(poly); }
+export function addGroundLayer(fn) { LAYERS.push(fn); }
+
 // superfici rialzate calpestabili (marciapiedi della stazione): { box: [x0, z0, x1, z1] in mondo, h(x, z) → quota o null }
 const RAISED = [];
 export function addRaised(r) { RAISED.push(r); }
 
 // quota del suolo (coordinate three: x, z = -y)
-export function groundY(x, z) {
+export function groundY(x, z, yRef = null) {
+  for (const L of LAYERS) { const h = L(x, z, yRef); if (h != null) return h; }
   for (const r of RAISED) {
     const [x0, z0, x1, z1] = r.box;
     if (x < x0 || x > x1 || z < z0 || z > z1) continue;
@@ -110,9 +117,13 @@ export function groundY(x, z) {
 
 // terreno col buco: stessa mappatura UV del PlaneGeometry W×H centrato in (cx, cy)
 export function groundGeometry(W, H, cx, cy) {
-  if (!UP.length) return new THREE.PlaneGeometry(W, H);
+  if (!UP.length && !HOLES.length) return new THREE.PlaneGeometry(W, H);
   const sh = new THREE.Shape([[-W / 2, -H / 2], [W / 2, -H / 2], [W / 2, H / 2], [-W / 2, H / 2]].map(([x, y]) => new THREE.Vector2(x, y)));
-  for (const u of UP) sh.holes.push(new THREE.Path(u.poly.map(([x, y]) => new THREE.Vector2(x - cx, y - cy)).reverse()));
+  for (const poly of [...UP.map((u) => u.poly), ...HOLES]) {
+    let a = 0; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) a += (poly[j][0] - poly[i][0]) * (poly[j][1] + poly[i][1]);
+    const pts = poly.map(([x, y]) => new THREE.Vector2(x - cx, y - cy));
+    sh.holes.push(new THREE.Path(a > 0 ? pts.reverse() : pts)); // i buchi girano in senso orario
+  }
   const g = new THREE.ShapeGeometry(sh);
   const p = g.attributes.position, uv = g.attributes.uv;
   for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / W + 0.5, p.getY(i) / H + 0.5);
@@ -131,8 +142,8 @@ function maxHeightTex(text) {
 }
 
 export function buildUnderpasses(scene, world, T) {
-  if (!UP.length) return;
   world.groundY = groundY;
+  if (!UP.length) return;
   const col = world.collision;
   const concrete = new THREE.MeshStandardMaterial({ color: '#a8a49b', map: T.stone, roughness: 0.95 });
   const dark = new THREE.MeshStandardMaterial({ color: '#2e3034', roughness: 0.6, metalness: 0.4 });

@@ -1,7 +1,6 @@
 // Marco: controllo in terza persona, telecamera sopra la spalla, torcia.
 import * as THREE from 'three';
 import { makeCharacter, animate } from './characters.js';
-import { Collision } from './collision.js';
 
 export class Player {
   constructor(scene, world, audio) {
@@ -102,11 +101,10 @@ export class Player {
     const B = this.world.map.bounds;
     this.pos.x = THREE.MathUtils.clamp(this.pos.x, B.minX + 5, B.maxX - 5);
     this.pos.z = THREE.MathUtils.clamp(this.pos.z, -B.maxY + 5, -B.minY - 5);
-    this.pos.y = this.world.groundY(this.pos.x, this.pos.z); // rampe dei sottopassi
+    this.pos.y = this.world.groundY(this.pos.x, this.pos.z, this.pos.y); // rampe dei sottopassi, valle del fiume, ponti
 
     // in acqua?
-    this.inWater = false;
-    for (const p of this.world.riverPolys) if (Collision.pointInPoly(this.pos.x, this.pos.z, p)) { this.inWater = true; break; }
+    this.inWater = this.world.isWater(this.pos.x, this.pos.z, this.pos.y);
     this.rig.root.position.y = this.pos.y + (this.inWater ? -0.35 : 0);
 
     // rumore: corsa forte, camminata media, accovacciato quasi nulla; l'ambiente lo maschera

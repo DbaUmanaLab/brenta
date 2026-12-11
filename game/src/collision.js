@@ -1,4 +1,6 @@
 // Collisioni 2D sugli edifici (il paese è in pianura: basta il piano XZ).
+// Sul fiume ci sono due livelli (impalcato del ponte e greto sotto): un poligono può avere una fascia di quote yr = [y0, y1]
+// e allora blocca solo chi sta a una quota dentro la fascia.
 // Coordinate di gioco: x = est, z = -nord (convenzione Three.js).
 
 const CELL = 16;
@@ -11,15 +13,15 @@ export class Collision {
 
   key(cx, cz) { return cx * 73856093 ^ cz * 19349663; }
 
-  addPolygon(pts, height, data = null) {
-    // pts: [[x,z],...] anello non chiuso
+  addPolygon(pts, height, data = null, yr = null) {
+    // pts: [[x,z],...] anello non chiuso; yr: fascia di quote in cui il poligono blocca (null = sempre)
     const id = this.polys.length;
     let minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity;
     for (const [x, z] of pts) {
       minX = Math.min(minX, x); maxX = Math.max(maxX, x);
       minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
     }
-    const poly = { id, pts, height, data, minX, minZ, maxX, maxZ };
+    const poly = { id, pts, height, data, yr, minX, minZ, maxX, maxZ };
     this.polys.push(poly);
     const n = pts.length;
     for (let i = 0; i < n; i++) {
@@ -60,9 +62,12 @@ export class Collision {
     return inside;
   }
 
-  polyAt(x, z) {
+  static outside(p, y) { return p.yr && y != null && (y < p.yr[0] || y > p.yr[1]); }
+
+  polyAt(x, z, y = null) {
     const { polys } = this._gather(x, z, x, z);
     for (const p of polys) {
+      if (Collision.outside(p, y)) continue;
       if (x < p.minX || x > p.maxX || z < p.minZ || z > p.maxZ) continue;
       if (Collision.pointInPoly(x, z, p.pts)) return p;
     }
@@ -75,6 +80,7 @@ export class Collision {
       const { edges } = this._gather(pos.x - r, pos.z - r, pos.x + r, pos.z + r);
       let moved = false;
       for (const e of edges) {
+        if (Collision.outside(e.poly, pos.y)) continue;
         const dx = e.bx - e.ax, dz = e.bz - e.az;
         const len2 = dx * dx + dz * dz || 1e-9;
         let t = ((pos.x - e.ax) * dx + (pos.z - e.az) * dz) / len2;
@@ -93,7 +99,7 @@ export class Collision {
         }
       }
       // Se finiti dentro (tunneling), espelli verso il bordo più vicino
-      const p = this.polyAt(pos.x, pos.z);
+      const p = this.polyAt(pos.x, pos.z, pos.y ?? null);
       if (p) {
         let best = null;
         const n = p.pts.length;
