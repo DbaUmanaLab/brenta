@@ -197,14 +197,14 @@ export function makeCarModel(color = '#3a4552', type) {
   return g;
 }
 
-// Auto parcheggiate: invece di ~25 mesh ciascuna, alla fine vengono fuse per materiale e per cella di 120 m
-// (poche draw call, e le celle fuori campo vengono scartate)
+// Auto parcheggiate: invece di ~25 mesh ciascuna, alla fine vengono fuse per materiale e per cella di 200 m
+// (poche draw call, e le celle fuori campo vengono scartate); oltre 250 m la nebbia le ha già cancellate
 const STATIC = [];
 export function addStaticCar(car) { STATIC.push(car); }
 export function bakeStaticCars(scene) {
   if (!STATIC.length) return;
   if (!PACK.types) { bakeProceduralCars(scene); return; }
-  const groups = new Map(), CELL = 120;
+  const groups = new Map(), CELL = 200;
   const M = new Matrix(), W = new Matrix();
   for (const car of STATIC) {
     car.updateMatrixWorld(true);
@@ -229,6 +229,7 @@ export function bakeStaticCars(scene) {
     const m = partMesh('parkedCars', vd, mat, { cast });
     m.freezeWorldMatrix();
     m.doNotSyncBoundingInfo = true;
+    m.addLODLevel(250, null);
   }
   STATIC.length = 0;
 }

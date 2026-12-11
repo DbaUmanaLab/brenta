@@ -19,6 +19,8 @@ import {
 import { puddleHook, puddleable } from './puddles.js';
 import { E, pbr, Hook, geometryFrom, addCaster, removeCaster, addShadowGenerator } from './engine.js';
 
+const CHUNK = 500, CHUNK_FAR = 900, INST_FAR = 400, SHADOW_CELL = 150; // riquadri delle mesh statiche grandi, distanze massime di disegno
+
 const WRAP = { [THREE.RepeatWrapping]: Texture.WRAP_ADDRESSMODE, [THREE.ClampToEdgeWrapping]: Texture.CLAMP_ADDRESSMODE, [THREE.MirroredRepeatWrapping]: Texture.MIRROR_ADDRESSMODE };
 // le leggi di decadimento diverse da 2 (lampioni 1.6, torcia 1.4) sono riportate all'inverso del quadrato
 // con un fattore che dà la stessa luce a questa distanza (m)
@@ -58,6 +60,11 @@ export class Bridge {
     this.frame = 0;
     this._tmp = new Float32Array(16);
     this._ma = new THREE.Matrix4(); this._mb = new THREE.Matrix4();
+    this.pendMerge = [];        // mesh statiche in attesa di essere fuse (_flushMerge)
+    this.keep = null;           // Set di mesh statiche da non fondere con altre
+    this.parts = new Map();     // mesh statica tenuta a parte → nodi Babylon dei suoi riquadri
+    this.instCull = [];         // InstancedMesh statiche numerose: si disegnano solo le istanze vicine (_cullInstances)
+    this._cullAt = null;
   }
 
   // ---------------------------------------------------------------- texture
@@ -329,7 +336,9 @@ export class Bridge {
   sync(root) {
     root.updateMatrixWorld();
     this.frame++;
+    if (this.pendMerge.length) this._flushMerge();
     this._visit(root, true);
+    this._cullInstances();
     for (const [o, rec] of this.recs) if (rec.seen !== this.frame) { this._dispose(rec); this.recs.delete(o); }
     for (const rec of this.mats.values()) {
       if (rec.native) continue;
@@ -413,15 +422,8 @@ export class Bridge {
       vis = vis && o.visible;
       if (o.isLight) { lights = true; return; }
       if ((o.isMesh || o.isLine) && vis) {
-        const rec = this._create(o);
-        if (rec && !rec.skip) {
-          Matrix.FromArrayToRef(o.matrixWorld.elements, 0, rec.matrix);
-          rec.node.freezeWorldMatrix(rec.matrix);
-          rec.node._worldMatrixDeterminantIsDirty = true;
-          if (rec.inst) this._instances(o, rec);
-          rec.node.doNotSyncBoundingInfo = !rec.inst;
-          this.baked.set(o, rec);
-        }
+        if (this._mergeable(o)) this.pendMerge.push(o); // unite al prossimo sync (vedi _flushMerge)
+        else this._bakeOne(o);
         done.push(o);
       }
       for (const c of o.children) visit(c, vis);
@@ -435,11 +437,243 @@ export class Bridge {
     return root;
   }
 
+  _bakeOne(o, cull = false) {
+    const rec = this._create(o);
+    if (!rec || rec.skip) return null;
+    Matrix.FromArrayToRef(o.matrixWorld.elements, 0, rec.matrix);
+    rec.node.freezeWorldMatrix(rec.matrix);
+    rec.node._worldMatrixDeterminantIsDirty = true;
+    if (rec.inst) this._instances(o, rec);
+    rec.node.doNotSyncBoundingInfo = !rec.inst;
+    if (cull) rec.node.addLODLevel(CHUNK_FAR, null); // oltre questa distanza la nebbia li ha già cancellati
+    if (rec.inst && o.count > 50) this.instCull.push({ o, rec, all: new Float32Array(o.instanceMatrix.array), cols: o.instanceColor ? new Float32Array(o.instanceColor.array) : null, n: o.count });
+    this.baked.set(o, rec);
+    return rec;
+  }
+
+  /**
+   * firma di un materiale statico: molti moduli creano materiali identici ciascuno per conto suo, e fondendoli
+   * le draw call si dimezzano. Restano unici quelli che possono cambiare (trasparenti, con userData, shader propri).
+   */
+  _matSig(m, noColor = false) {
+    const plain = { MeshStandardMaterial: 1, MeshBasicMaterial: 1, MeshLambertMaterial: 1, MeshPhongMaterial: 1 };
+    if (!plain[m.type] || m.transparent || Object.keys(m.userData).length || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) return m.uuid;
+    const c = (x) => (x ? x.getHexString() : '-'), t = (x) => (x ? x.uuid : '-');
+    return [m.type, m.name, noColor ? 'vc' + puddleable(m) : c(m.color), c(m.emissive), m.emissiveIntensity, m.roughness, m.metalness, t(m.map), t(m.emissiveMap), t(m.normalMap), t(m.roughnessMap),
+      t(m.aoMap), t(m.alphaMap), t(m.bumpMap), m.opacity, m.alphaTest, m.side, m.vertexColors, m.depthWrite, m.depthTest, m.flatShading, m.polygonOffset,
+      m.polygonOffsetFactor, m.polygonOffsetUnits, m.fog, m.toneMapped, m.wireframe, m.blending].join('|');
+  }
+
+  /** mesh statiche semplici: verranno fuse con le altre dello stesso materiale */
+  _mergeable(o) {
+    const g = o.geometry, mat = o.material;
+    return o.isMesh && !o.isInstancedMesh && !o.userData.skin && !Array.isArray(mat) && o.frustumCulled !== false &&
+      g?.attributes?.position && !g.isInstancedBufferGeometry && !Object.keys(g.morphAttributes || {}).length &&
+      g.drawRange.start === 0 && g.drawRange.count === Infinity;
+  }
+
+  /**
+   * Il paese è fatto di migliaia di mesh statiche piccole (facciate, cornici, auto, arredo): ognuna è una draw call,
+   * e sulle GPU integrate il costo per draw call (validazione di ANGLE, binding dei materiali) domina il frame.
+   * Qui le mesh con lo stesso materiale e le stesse ombre si fondono in una sola, in coordinate mondo, divise in
+   * riquadri di CHUNK metri: meno draw call, e i riquadri fuori vista o oltre la nebbia si scartano interi.
+   * Le mesh in `keep` (superfici dell'erba, servono singolarmente alla maschera) si dividono a riquadri ma non si fondono.
+   */
+  _flushMerge() {
+    const list = this.pendMerge; this.pendMerge = [];
+    const T0 = performance.now(), st = (this.mergeStats ||= []);
+    const groups = new Map(), N3 = new THREE.Matrix3();
+    for (const o of list) {
+      const g = o.geometry, mat = o.material, names = Object.keys(g.attributes).sort();
+      // materiali semplici: il colore passa nei vertici, così quelli che differiscono solo per il colore si fondono
+      const tint = this._matSig(mat) !== mat.uuid;
+      const colors = !tint && !!(mat.vertexColors && g.attributes.color);
+      const own = names.filter((n) => n !== 'color' || colors);
+      const sig = own.map((n) => { const a = g.attributes[n]; return n + a.itemSize + (a.normalized ? 'n' : '') + a.array.constructor.name; }).join(',');
+      const keep = this.keep?.has(o);
+      const msig = this._matSig(mat, tint);
+      const key = (keep ? 'k' + o.id : '') + '|' + msig + '|' + o.castShadow + o.receiveShadow + '|' + (o.renderOrder || 0) + '|' + sig;
+      let G = groups.get(key);
+      if (!G) {
+        let gm = mat;
+        if (tint) {
+          const tm = (this.tintMats ||= new Map());
+          if (!tm.has(msig)) { const cm = mat.clone(); cm.color.setRGB(1, 1, 1); cm.vertexColors = true; if (!puddleable(mat)) cm.userData.dry = true; tm.set(msig, cm); }
+          gm = tm.get(msig);
+        }
+        groups.set(key, (G = { cells: new Map(), names: own, o, mat: gm, keep, tint }));
+      }
+      // triangoli per riquadro (dal baricentro in coordinate mondo)
+      const pos = g.attributes.position, idx = g.index, nTri = Math.floor((idx ? idx.count : pos.count) / 3), M = o.matrixWorld.elements;
+      const ia = idx ? idx.array : null, pa = pos.isInterleavedBufferAttribute ? null : pos.array;
+      const cellOf = new Int32Array(nTri); let single = true, c0;
+      for (let t = 0; t < nTri; t++) {
+        let x = 0, y = 0, z = 0;
+        for (let k = 0; k < 3; k++) {
+          const v = ia ? ia[t * 3 + k] : t * 3 + k;
+          if (pa) { x += pa[v * 3]; y += pa[v * 3 + 1]; z += pa[v * 3 + 2]; } else { x += pos.getX(v); y += pos.getY(v); z += pos.getZ(v); }
+        }
+        const wx = (M[0] * x + M[4] * y + M[8] * z) / 3 + M[12], wz = (M[2] * x + M[6] * y + M[10] * z) / 3 + M[14];
+        const c = (Math.floor(wx / CHUNK) + 5000) * 10000 + Math.floor(wz / CHUNK) + 5000;
+        cellOf[t] = c; if (t === 0) c0 = c; else if (c !== c0) single = false;
+      }
+      const byCell = new Map();
+      if (single) byCell.set(c0, null);
+      else for (let t = 0; t < nTri; t++) { let a = byCell.get(cellOf[t]); if (!a) byCell.set(cellOf[t], (a = [])); a.push(t); }
+      for (const [c, tris] of byCell) { let a = G.cells.get(c); if (!a) G.cells.set(c, (a = [])); a.push({ o, tris, nTri }); }
+    }
+    const shadow = new Map();
+    for (const G of groups.values()) {
+      const nodes = [];
+      for (const pieces of G.cells.values()) {
+        // dimensioni del pezzo fuso
+        let nv = 0, ni = 0;
+        const plans = pieces.map(({ o, tris, nTri }) => {
+          const g = o.geometry, idx = g.index?.array, pos = g.attributes.position;
+          const vi = (t, k) => (idx ? idx[t * 3 + k] : t * 3 + k);
+          let used, remap = null;
+          if (!tris) { used = null; nv += pos.count; ni += nTri * 3; return { o, tris, nTri, used, vi, n: pos.count }; }
+          remap = new Int32Array(pos.count).fill(-1); used = [];
+          for (const t of tris) for (let k = 0; k < 3; k++) { const v = vi(t, k); if (remap[v] < 0) { remap[v] = used.length; used.push(v); } }
+          nv += used.length; ni += tris.length * 3;
+          return { o, tris, nTri, used, remap, vi, n: used.length };
+        });
+        const out = {};
+        if (G.tint) out.color = new Float32Array(nv * 3);
+        for (const n of G.names) { const a = G.o.geometry.attributes[n]; out[n] = new (n === 'position' || n === 'normal' ? Float32Array : a.array.constructor)(nv * a.itemSize); }
+        const index = new (nv > 65535 ? Uint32Array : Uint16Array)(ni);
+        let vo = 0, io = 0;
+        for (const P of plans) {
+          const g = P.o.geometry, M = P.o.matrixWorld.elements, flip = P.o.matrixWorld.determinant() < 0;
+          N3.getNormalMatrix(P.o.matrixWorld); const Nm = N3.elements;
+          const src = (i) => (P.used ? P.used[i] : i);
+          for (const n of G.names) {
+            const a = g.attributes[n], sz = a.itemSize, dst = out[n];
+            for (let i = 0; i < P.n; i++) {
+              const v = src(i), d = (vo + i) * sz;
+              if (n === 'position') {
+                const x = a.getX(v), y = a.getY(v), z = a.getZ(v);
+                dst[d] = M[0] * x + M[4] * y + M[8] * z + M[12]; dst[d + 1] = M[1] * x + M[5] * y + M[9] * z + M[13]; dst[d + 2] = M[2] * x + M[6] * y + M[10] * z + M[14];
+              } else if (n === 'normal' || n === 'tangent') {
+                const x = a.getX(v), y = a.getY(v), z = a.getZ(v), R = n === 'normal' ? Nm : null;
+                let X, Y, Z;
+                if (R) { X = R[0] * x + R[3] * y + R[6] * z; Y = R[1] * x + R[4] * y + R[7] * z; Z = R[2] * x + R[5] * y + R[8] * z; }
+                else { X = M[0] * x + M[4] * y + M[8] * z; Y = M[1] * x + M[5] * y + M[9] * z; Z = M[2] * x + M[6] * y + M[10] * z; }
+                const l = Math.hypot(X, Y, Z) || 1;
+                dst[d] = X / l; dst[d + 1] = Y / l; dst[d + 2] = Z / l;
+                if (sz === 4) dst[d + 3] = a.getW(v);
+              } else if (a.isInterleavedBufferAttribute) { for (let k = 0; k < sz; k++) dst[d + k] = a.getComponent(v, k); }
+              else { const s = a.array; for (let k = 0; k < sz; k++) dst[d + k] = s[v * sz + k]; }
+            }
+          }
+          if (G.tint) {
+            const tc = P.o.material.color, ca = P.o.material.vertexColors ? g.attributes.color : null, dst = out.color;
+            for (let i = 0; i < P.n; i++) {
+              const v = src(i), d = (vo + i) * 3;
+              dst[d] = tc.r * (ca ? ca.getX(v) : 1); dst[d + 1] = tc.g * (ca ? ca.getY(v) : 1); dst[d + 2] = tc.b * (ca ? ca.getZ(v) : 1);
+            }
+          }
+          const T = P.tris || { length: P.nTri }, k1 = flip ? 2 : 1, k2 = flip ? 1 : 2;
+          for (let j = 0; j < T.length; j++) {
+            const t = P.tris ? P.tris[j] : j, R = P.remap;
+            const a = P.vi(t, 0), b = P.vi(t, k1), c = P.vi(t, k2);
+            index[io++] = vo + (R ? R[a] : a); index[io++] = vo + (R ? R[b] : b); index[io++] = vo + (R ? R[c] : c);
+          }
+          vo += P.n;
+        }
+        const mg = new THREE.BufferGeometry();
+        for (const n of G.names) { const a = G.o.geometry.attributes[n]; mg.setAttribute(n, new THREE.BufferAttribute(out[n], a.itemSize, a.normalized)); }
+        if (G.tint) mg.setAttribute('color', new THREE.BufferAttribute(out.color, 3));
+        mg.setIndex(new THREE.BufferAttribute(index, 1));
+        const m = new THREE.Mesh(mg, G.mat);
+        // le ombre degli opachi le fanno i proxy (vedi _shadowProxies): qui niente caster
+        const proxy = G.o.castShadow && !G.mat.alphaTest && !G.mat.alphaMap && !G.mat.transparent && !G.mat.map?.userData?.alpha;
+        if (proxy) this._shadowAdd(out.position, index, G.mat.side === THREE.DoubleSide, shadow);
+        m.name = G.keep ? G.o.name : 'static'; m.castShadow = G.o.castShadow && !proxy; m.receiveShadow = G.o.receiveShadow; m.renderOrder = G.o.renderOrder;
+        m.updateMatrixWorld(true);
+        const rec = this._bakeOne(m, !G.mat.userData?.fogScale);
+        if (rec) nodes.push(rec.node);
+      }
+      if (G.keep) this.parts.set(G.o, nodes);
+    }
+    this._shadowProxies(shadow);
+    st.push({ shadowProxies: shadow.size, meshes: list.length, groups: groups.size, nodes: [...groups.values()].reduce((a, G) => a + G.cells.size, 0), ms: Math.round(performance.now() - T0) });
+  }
+
+  /** triangoli (già in coordinate mondo) da aggiungere ai proxy d'ombra, per riquadri di SHADOW_CELL metri */
+  _shadowAdd(pos, index, double, buckets) {
+    const nt = index.length / 3, cell = new Float64Array(nt), count = new Map();
+    for (let t = 0; t < nt; t++) {
+      const a = index[t * 3] * 3, b = index[t * 3 + 1] * 3, c = index[t * 3 + 2] * 3;
+      const x = (pos[a] + pos[b] + pos[c]) / 3, z = (pos[a + 2] + pos[b + 2] + pos[c + 2]) / 3;
+      const key = ((Math.floor(x / SHADOW_CELL) + 5000) * 10000 + Math.floor(z / SHADOW_CELL) + 5000) * 2 + (double ? 1 : 0);
+      cell[t] = key; count.set(key, (count.get(key) || 0) + 1);
+    }
+    const fill = new Map();
+    for (const [key, n] of count) {
+      let B = buckets.get(key);
+      if (!B) buckets.set(key, (B = { double, chunks: [], n: 0 }));
+      const arr = new Float32Array(n * 9); B.chunks.push(arr); B.n += n; fill.set(key, { arr, o: 0 });
+    }
+    for (let t = 0; t < nt; t++) {
+      const F = fill.get(cell[t]);
+      for (let k = 0; k < 3; k++) { const v = index[t * 3 + k] * 3; F.arr[F.o++] = pos[v]; F.arr[F.o++] = pos[v + 1]; F.arr[F.o++] = pos[v + 2]; }
+    }
+  }
+
+  /**
+   * Le mappe d'ombra non hanno bisogno dei materiali: tutti gli opachi statici di un riquadro diventano una sola mesh
+   * (solo posizioni) che sta sul layer delle maschere, quindi invisibile alla camera ma disegnata nelle ombre
+   * (con una lista personalizzata la render target non guarda il layerMask). Da ~80 draw call a meno di 10.
+   */
+  _shadowProxies(buckets) {
+    for (const B of buckets.values()) {
+      const n = B.n * 3, m = new Mesh('shadowProxy', E.scene), P = new Float32Array(n * 3);
+      let o = 0; for (const c of B.chunks) { P.set(c, o); o += c.length; }
+      const ix = new (n > 65535 ? Uint32Array : Uint16Array)(n); for (let i = 0; i < n; i++) ix[i] = i;
+      m.setVerticesData(VertexBuffer.PositionKind, P, false);
+      m.setIndices(ix);
+      if (!this.proxyMats) {
+        this.proxyMats = [false, true].map((d) => { const pm = pbr('shadowProxy'); pm.backFaceCulling = !d; return pm; });
+      }
+      m.material = this.proxyMats[B.double ? 1 : 0];
+      m.layerMask = E.MASK_LAYER; m.isPickable = false; m.receiveShadows = false;
+      m.freezeWorldMatrix(); m.doNotSyncBoundingInfo = true;
+      addCaster(m);
+    }
+  }
+
+  /** istanze statiche numerose (lampioni): ogni volta che la camera si sposta di 15 m tiene solo quelle entro INST_FAR */
+  _cullInstances() {
+    const c = E.camera?.position; if (!c || !this.instCull.length) return;
+    if (this._cullAt && Math.hypot(c.x - this._cullAt.x, c.z - this._cullAt.z) < 15) return;
+    this._cullAt = { x: c.x, z: c.z };
+    const R2 = INST_FAR * INST_FAR;
+    for (const I of this.instCull) {
+      const { all, rec, o } = I, m = rec.node;
+      if (!I.buf) { I.buf = new Float32Array(all.length); if (I.cols) I.cbuf = new Float32Array(I.n * 4); }
+      let n = 0;
+      for (let i = 0; i < I.n; i++) {
+        const dx = all[i * 16 + 12] - c.x, dz = all[i * 16 + 14] - c.z;
+        if (dx * dx + dz * dz > R2) continue;
+        I.buf.set(all.subarray(i * 16, i * 16 + 16), n * 16);
+        if (I.cols) { I.cbuf[n * 4] = I.cols[i * 3]; I.cbuf[n * 4 + 1] = I.cols[i * 3 + 1]; I.cbuf[n * 4 + 2] = I.cols[i * 3 + 2]; I.cbuf[n * 4 + 3] = 1; }
+        n++;
+      }
+      m.thinInstanceSetBuffer('matrix', I.buf, 16, false);
+      if (I.cols) m.thinInstanceSetBuffer('color', I.cbuf, 4, false);
+      m.thinInstanceCount = n;
+      m.thinInstanceRefreshBoundingInfo(false);
+    }
+  }
+
   /** finta scena da passare ai costruttori di contenuti statici: add() congela invece di aggiungere */
   staticScene(scene) { return { real: scene, add: (...objs) => { for (const o of objs) this.bake(o, scene); } }; }
 
   /** mesh Babylon corrispondente a un oggetto three (se già creata) */
   nodeOf(o) { const r = this.recs.get(o) || this.baked.get(o); return r && !r.skip ? r.node : null; }
+  /** tutte le mesh Babylon di un oggetto three (statico diviso a riquadri, vedi _flushMerge) */
+  nodesOf(o) { const p = this.parts.get(o); if (p) return p; const n = this.nodeOf(o); return n ? [n] : []; }
 
   /** tutte le mesh Babylon create finora (per le maschere fuori schermo) */
   meshes() {

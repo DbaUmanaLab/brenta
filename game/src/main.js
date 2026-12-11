@@ -51,6 +51,7 @@ for (const L of world.lampLights) L.userData.priority = 8;
 for (const s of world.shrines || []) s.light.userData.priority = 1;
 world.water.material.addToRenderList(sky.mesh);
 world.water.material.addToRenderList(sky.dome);
+bridge.keep = new Set(world.grassSources.map((s) => s.mesh)); // le superfici dell'erba non si fondono con le altre (maschera)
 bridge.sync(scene); // prima copia della città: le mesh statiche servono alla maschera dell'erba
 const statics = bridge.meshes();
 const player = new Player(scene, world, audio);
@@ -240,8 +241,47 @@ let lastT = performance.now();
 let started = false;
 startBtn.addEventListener('click', () => (started = true));
 
+// contatore fps a video: media e frame peggiore nell'ultimo mezzo secondo
+const fpsEl = document.getElementById('fps');
+let fpsN = 0, fpsT0 = performance.now(), fpsWorst = 0;
+function countFps(now, ms) {
+  fpsN++; fpsWorst = Math.max(fpsWorst, ms);
+  if (now - fpsT0 < 500) return;
+  const fps = (fpsN * 1000) / (now - fpsT0);
+  adaptResolution(fps, now);
+  fpsEl.textContent = `${fps.toFixed(0)} fps  ${(1000 / fps).toFixed(1)} ms\npeggiore ${fpsWorst.toFixed(0)} ms\nrisoluzione ${Math.round(RES[resI] * 100)}%`;
+  fpsEl.className = fps < 25 ? 'bad' : fps < 45 ? 'slow' : '';
+  fpsN = 0; fpsT0 = now; fpsWorst = 0;
+}
+
+// risoluzione adattiva: dove il limite sono i pixel (schermi ad alta densità, GPU integrate) si scende di un gradino
+// dopo 1 s sotto i 33 fps; se dopo 2 s il guadagno è sotto il 10% il limite è altrove (CPU, draw call): si torna
+// indietro e non si riprova per un minuto. Si risale dopo 3 s sopra i 55 fps.
+const RES = [Math.min(devicePixelRatio, 1.5), 1, 0.85, 0.72, 0.6].filter((v, i, a) => i === 0 || v < a[0]); // × pixel CSS
+let resI = 0, resLow = 0, resHigh = 0, resTrial = null, resBlock = 0;
+function setResolution(i) {
+  resI = i;
+  E.engine.setHardwareScalingLevel(1 / RES[i]);
+  resLow = resHigh = 0;
+}
+function adaptResolution(fps, now) {
+  if (!started || document.hidden || ui.sceneKey) { resLow = resHigh = 0; return; }
+  if (resTrial) {
+    if (now - resTrial.t < 2000) return;
+    if (fps < resTrial.fps * 1.1) { setResolution(resTrial.from); resBlock = now + 60000; }
+    resTrial = null;
+    return;
+  }
+  if (fps < 33) {
+    resHigh = 0;
+    if (++resLow >= 2 && resI < RES.length - 1 && now > resBlock) { resTrial = { from: resI, fps, t: now }; setResolution(resI + 1); }
+  } else if (fps > 55) { resLow = 0; if (++resHigh >= 6 && resI > 0) setResolution(resI - 1); }
+  else resLow = resHigh = 0;
+}
+
 function frame() {
   const now = performance.now();
+  countFps(now, now - lastT);
   const dt = Math.min(0.05, (now - lastT) / 1000);
   lastT = now;
   if (started && !story.ended) {

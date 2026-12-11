@@ -27,7 +27,7 @@ const B = MODEL.bones;
 const HIP0 = [0, B.hips[1], B.hips[2]];
 const ZONE = {
   torso: (x, y) => (y > 0.9 ? 1 : 2),
-  head: (x, y, z) => (y > 1.715 || (y > 1.56 && z < 0.045) ? 4 : 0),
+  head: (x, y, z) => (y > 1.715 || (y > 1.6 && z < 0.045) ? 4 : 0), // capelli: calotta e nuca sopra 1,60 m (sotto è collo)
   upper: () => 5, fore: () => 5, hand: () => 0,
   thigh: () => 2, shin: (x, y) => (y < 0.12 ? 3 : 2), foot: () => 3,
 };

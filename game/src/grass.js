@@ -101,9 +101,7 @@ export class Grass {
     black.backFaceCulling = false;
     // superfici dell'erba: le stesse geometrie del terreno, disegnate col colore della maschera dopo il nero
     this.sources = [];
-    for (const { mesh, kind } of world.grassSources) {
-      const src = E.bridge.nodeOf(mesh);
-      if (!src) continue;
+    for (const { mesh, kind } of world.grassSources) for (const src of E.bridge.nodesOf(mesh)) {
       const K = KIND[kind];
       const mm = new StandardMaterial('grassMask-' + kind, scene);
       // il materiale linearizza l'emissivo: codifico in gamma perché i canali arrivino intatti nella maschera

@@ -1,4 +1,5 @@
 // Interfaccia: HUD, dialoghi, pannelli, minimappa.
+import { SCENES } from './stage.js';
 const $ = (id) => document.getElementById(id);
 
 export class UI {
@@ -52,15 +53,31 @@ export class UI {
 
   // ---- foto statica del luogo durante i dialoghi (public/scenes/<key>.jpg); nightmare = viraggio rosso-seppia degli atti notturni
   // look = aspetto del personaggio con cui si parla: lo stage (stage.js) lo disegna dentro la foto, illuminato come il luogo
-  showScene(key, { nightmare = false, look = null } = {}) {
+  // La foto copre tutto lo schermo (ritaglio centrato sul punto `focus` del luogo, vedi SCENES in stage.js); Marco
+  // compare sempre in primo piano (me), l'interlocutore solo se c'è
+  showScene(key, { nightmare = false, look = null, me = 'marco' } = {}) {
     const el = $('scene'), img = el.querySelector('img'), url = `${import.meta.env.BASE_URL}scenes/${key}.jpg`;
+    this.sceneKey = key;
+    if (!this._sceneResize) { img.addEventListener('load', () => this.layoutScene()); }
     img.src = url; el.querySelector('.bg').style.backgroundImage = `url("${url}")`;
+    if (img.complete) this.layoutScene();
+    if (!this._sceneResize) { this._sceneResize = () => this.layoutScene(); window.addEventListener('resize', this._sceneResize); }
     el.classList.toggle('nightmare', nightmare);
     el.classList.remove('hidden');
     document.body.classList.add('in-scene');
-    this.stage?.show(key, look, img, el.querySelector('canvas.stage'));
+    this.stage?.show(key, look, img, el.querySelector('canvas.stage'), me);
   }
-  hideScene() { $('scene').classList.add('hidden'); document.body.classList.remove('in-scene'); this.stage?.hide(); }
+  layoutScene() {
+    const el = $('scene'), fr = el.querySelector('.frame'), img = el.querySelector('img');
+    if (!img.naturalWidth) return;
+    const ar = img.naturalWidth / img.naturalHeight, vw = window.innerWidth, vh = window.innerHeight;
+    let w = vw, h = vw / ar;
+    if (h < vh) { h = vh; w = vh * ar; }
+    const f = SCENES[this.sceneKey]?.focus ?? [0.5, 0.5];
+    const left = Math.min(0, Math.max(vw - w, vw / 2 - f[0] * w)), top = Math.min(0, Math.max(vh - h, vh / 2 - f[1] * h));
+    Object.assign(fr.style, { width: `${w}px`, height: `${h}px`, left: `${left}px`, top: `${top}px`, transformOrigin: `${f[0] * 100}% ${f[1] * 100}%` });
+  }
+  hideScene() { this.sceneKey = null; $('scene').classList.add('hidden'); document.body.classList.remove('in-scene'); this.stage?.hide(); }
 
   // ---- dialoghi: lines = [{name, text, choices:[...] }] → Promise<indice ultima scelta>
   async dialog(lines) {
