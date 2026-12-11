@@ -3,7 +3,7 @@
 // Le attività sono generiche: niente nomi commerciali reali.
 import * as THREE from 'three';
 import { Collision } from './collision.js';
-import { DETAILED, SPEC_H, Kit, W, palazzo, makeCtx, makeMats, mulberry, railing, archBay, boxPolyRot, edgesOf, facadeFrame, obb, hipRoof, statue } from './landmarks.js';
+import { DETAILED, SPEC_H, TILE, Kit, W, palazzo, makeCtx, makeMats, mulberry, railing, archBay, boxPolyRot, edgesOf, facadeFrame, obb, hipRoof, statue } from './landmarks.js';
 import { makeCarModel, addStaticCar } from './vehicle.js';
 import { addTree, leafTint } from './trees.js';
 import { hedgeBox } from './hedges.js';
@@ -1632,8 +1632,8 @@ function gxBalconyPlants(kit, d) { // casa bianca col balcone lungo pieno di vas
 }
 function gxBank(kit, d) { // insegne generiche sopra gli archi vetrati (s 140)
   const { L, groundH, ctx, F } = d;
-  ctx.sign(F, L * 0.62, groundH + 0.28, 0.06, 2.8, 0.42, 'BANCA', { bg: '#f4f4f0', fg: '#1d4f8a', font: 'bold 64px Arial' });
-  kit.box('matte', '#2a8a5a', L * 0.62 - 1.55, L * 0.62 - 1.35, groundH + 0.1, groundH + 0.46, 0.05, 0.08);
+  ctx.sign(F, L * 0.22, groundH - 0.75, 0.06, 2.8, 0.42, 'BANCA', { bg: '#f4f4f0', fg: '#1d4f8a', font: 'bold 64px Arial' });
+  kit.box('matte', '#2a8a5a', L * 0.22 - 1.55, L * 0.22 - 1.35, groundH - 0.93, groundH - 0.57, 0.05, 0.08);
 }
 function gxRawFrame(kit, d) { // palazzina in costruzione: telaio in cemento e tamponamenti in laterizio (s 220-245)
   const { L, groundH, floorH } = d, H = groundH + floorH;
@@ -1669,29 +1669,177 @@ function gxOfficeSign(kit, d) { // insegna verde generica (s 620, lato est)
 
 const GX_ROOF = { roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 };
 const GX_SPECS = {
+  // palazzina bianca a tre piani col balcone d'angolo fiorito e la scala esterna (s 78, foto gx 078)
+  367673940: { h: 8.9, floors: 3, groundH: 2.9, floorH: 2.8, wall: '#efede6', trim: '#efede6', surround: 0.05, shutter: '#7a3e2a', shutterType: 'roller', noBand: true, roof: 'hip', roofCol: '#7a5446', soffit: '#5a4638', eave: 0.9, pitch: 0.3, mainDir: [0.99, 0.16],
+    faces: { main: [
+      ['d', 6.4, { w: 1.0, h: 2.3, col: '#6a4a32' }], ['w', 2.6, 0, { w: 1.1, h: 1.3, roll: 0.4 }], ['pil', 4.6, { w: 0.4, y1: 2.9, depth: 0.5 }],
+      ['bal', -0.3, 'L', 1, { depth: 1.5, col: '#3a3430', slab: '#e6e3dc', plants: 0.7 }], ['pf', 2.8, 1, { w: 1.2, h: 2.2, roll: 0.3 }], ['pf', 7.2, 1, { w: 1.2, h: 2.2, roll: 0.5 }],
+      ['w', 2.8, 2, { w: 1.1, h: 1.3, roll: 0.5 }], ['w', 7.2, 2, { w: 1.1, h: 1.3, roll: 0.6 }],
+    ] }, decorate: outerStair('#f0eee8') },
+  // case beige-grigie con le persiane marroni e la gronda a travetti (s 103-114, foto gx 103, 109, 114)
+  367674215: { h: 7.4, floors: 2, groundH: 3.2, wall: '#d2ccb4', trim: '#d2ccb4', surround: 0.05, shutter: '#5a3a2c', shutterType: 'wood', closed: 1, noBand: true, roof: 'hip', roofCol: '#7e5444', eave: 0.8, pitch: 0.32, rafters: 0.55, rafterCol: '#d8d2bc', mainDir: [0.99, 0.14],
+    faces: { main: [
+      ['w', 2.6, 0, { w: 1.0, h: 1.3, sh: 'closed' }], ['ac', 4.8, 2.2], ['w', 6.6, 0, { w: 0.8, h: 1.0, sh: 'closed', y: 1.2 }],
+      ['w', 2.6, 1, { w: 1.0, h: 1.4, sh: 'closed' }], ['w', 6.4, 1, { w: 0.9, h: 1.3, sh: 'closed' }], ['w', 9.0, 1, { w: 0.9, h: 1.3, sh: 'closed' }],
+    ] } },
+  367674378: { h: 7.2, floors: 2, groundH: 3.1, wall: '#d6cfb6', trim: '#d6cfb6', surround: 0.05, shutter: '#5a3a2c', shutterType: 'wood', closed: 1, noBand: true, roof: 'hip', roofCol: '#7e5444', eave: 0.8, pitch: 0.32, rafters: 0.55, rafterCol: '#dcd6c0', mainDir: [0.99, 0.16],
+    faces: { main: [['w', 1.3, 1, { w: 0.9, h: 1.3, sh: 'closed' }], ['w', 3.3, 1, { w: 0.9, h: 1.3, sh: 'closed' }], ['w', 5.4, 1, { w: 1.0, h: 1.5, sh: 'closed' }], ['ac', 1.6, 0.6], ['w', 4.4, 0, { w: 0.9, h: 1.2, sh: 'closed' }]] } },
+  367671821: { h: 6.5, floors: 2, groundH: 3.0, wall: '#d6cfb6', trim: '#d6cfb6', surround: 0.05, shutter: '#5a3a2c', shutterType: 'wood', closed: 1, noBand: true, roof: 'hip', roofCol: '#7e5444', eave: 0.8, pitch: 0.32, rafters: 0.55, rafterCol: '#dcd6c0', mainDir: [0.99, 0.17],
+    faces: { main: [['w', 1.8, 1, { w: 0.9, h: 1.3, sh: 'closed' }]] } },
   // lato ovest
-  367675349: { h: 7.2, floors: 2, groundH: 3.2, wall: '#d98458', trim: '#e3a078', shutter: '#2f5a3a', shutterType: 'wood', grates: true, ...GX_ROOF, eave: 0.6, decorate: gxRecess },
-  367670027: { h: 7.3, floors: 2, groundH: 3.2, wall: '#d98458', trim: '#e3a078', shutter: '#2f5a3a', shutterType: 'wood', grates: true, ...GX_ROOF, eave: 0.6, decorate: gxRecess },
-  367674875: { h: 9.2, floors: 2, groundH: 3.4, ground: 'garage', garage: '#6a2a2a', garages: 2, wall: '#e9e8e4', trim: '#cfcfcb', shutter: '#7a2e2a', shutterType: 'roller', longBalcony: [1], balconyDepth: 1.3, railCol: '#3a3a3a', ac: 1, ...GX_ROOF, roofCol: '#8f5a46', decorate: gxBalconyPlants },
-  367674215: { h: 8.5, floors: 2, groundH: 3.2, wall: '#e3cfa8', trim: '#efe4cc', shutter: '#6a4a30', shutterType: 'wood', ...GX_ROOF },
-  367674612: { h: 9.5, floors: 2, groundH: 3.8, ground: 'portico', arches: true, porticoDepth: 1.3, bay: 4.2, noShopSigns: true, wall: '#ecc96a', trim: '#f2e2b8', shutter: '#7a4a2a', shutterType: 'wood', balconies: true, railCol: '#2e2e2c', ...GX_ROOF, roofCol: '#8a5444', eave: 0.9, pitch: 0.28, chimneys: 1, decorate: gxBank },
-  367670595: { h: 8.5, floors: 2, groundH: 3.8, ground: 'portico', arches: true, porticoDepth: 1.3, bay: 4.2, noShopSigns: true, wall: '#ecc96a', trim: '#f2e2b8', shutter: '#7a4a2a', shutterType: 'wood', ...GX_ROOF, roofCol: '#8a5444', eave: 0.9, pitch: 0.28 },
-  367675656: { h: 8.6, floors: 2, groundH: 3.0, wall: '#ebca6c', trim: '#f2e4be', shutter: '#6a3a22', shutterType: 'wood', balconies: true, railCol: '#2a2a28', ...GX_ROOF, roofCol: '#7e5040', eave: 1.0, chimneys: 2 },
+  // casa colonica arancione sul filo strada (s 26-64, foto gx 041/050): OSM la spezza in una striscia davanti e nel corpo, qui riunite.
+  // Facciata sulla via da sud a nord: finestra con inferriata e porta ad arco vetrata, due androni bui, loggia al primo piano;
+  // gronda a travetti di legno; testata nord a capanna con balconcino e finestra nel timpano
+  367675349: { h: 7.0, skip: true },
+  367670027: {
+    poly: [[-91.3, 59.3], [-86.1, 60.4], [-86.4, 61.9], [-73.9, 64.5], [-65.2, 26.7], [-72.9, 25.6], [-74.8, 32.9], [-77.3, 32.5], [-81.9, 54.1], [-89.7, 52.5]],
+    h: 7.0, floors: 2, groundH: 3.1, wall: '#d9784c', trim: '#d9784c', surround: 0.06, shutter: '#2f4a38', shutterType: 'wood', noBand: true, downpipes: false,
+    roof: 'gable', roofCol: '#8a5a48', eave: 0.75, pitch: 0.42, chimneys: 1, rafters: true, rafterCol: '#4a382a',
+    faces: {
+      rest: 'plain',
+      main: [
+        ['w', 2.4, 0, { w: 1.0, h: 1.3, sh: 'none', grate: true }], ['arch', 5.4, { w: 1.3, h: 2.7 }], ['d', 5.4, { w: 1.1, h: 2.05, col: '#2f6a4a', glass: true, trim: false }],
+        ['w', 3.0, 1, { w: 0.8, h: 0.9, sh: 'none' }], ['w', 9.6, 1, { w: 0.85, h: 1.2, sh: 'open' }], ['w', 12.4, 1, { w: 0.6, h: 0.9, sh: 'none' }],
+        ['o', 15.2, { w: 2.2, h: 2.4 }], ['pipe', 17.4], ['o', 20.0, { w: 0.95, h: 2.35 }], ['w', 22.6, 0, { w: 0.6, h: 0.8, sh: 'none', y: 1.2 }],
+        ['w', 19.2, 1, { w: 0.9, h: 1.15, sh: 'closed' }], ['w', 24.4, 1, { w: 0.85, h: 1.15, sh: 'open' }], ['w', 28.6, 1, { w: 0.7, h: 1.0, sh: 'none' }],
+        ['o', 33.4, { w: 3.0, h: 0.9, y: 4.2, depth: 1.2 }], ['pipe', 35.6], ['w', 37.0, 0, { w: 0.7, h: 1.0, sh: 'none', grate: true }],
+      ],
+      right: [ // testata nord, vista da nord: a sinistra la via
+        ['o', 1.6, { w: 1.7, h: 2.3 }], ['w', 4.2, 0, { w: 0.8, h: 1.1, sh: 'none', grate: true }], ['w', 5.8, 0, { w: 0.8, h: 1.1, sh: 'none', grate: true }],
+        ['w', 4.6, 1, { w: 0.9, h: 1.3, sh: 'none' }], ['pf', 3.0, 1, { w: 1.0, h: 2.2, sh: 'none' }], ['bal', 2.0, 4.0, 1, { depth: 0.7, col: '#2a2a28' }],
+        ['w', 3.2, 2, { w: 0.8, h: 1.0, sh: 'none', y: 0.7 }], ['d', 8.0, { w: 0.9, h: 2.1, col: '#5a4030' }],
+      ],
+    },
+  },
+  // casa bianca col balcone lungo fiorito (s 85, foto gx 085): piano terra cieco con due porte tamponate, due porte-finestre
+  // con tapparelle rosso-marroni chiuse sul balcone, due finestrelle al secondo piano
+  367674875: { h: 9.2, floors: 3, groundH: 3.1, floorH: 2.8, wall: '#e8e6e0', trim: '#e8e6e0', surround: 0.05, shutter: '#7a3428', shutterType: 'roller', noBand: true, ...GX_ROOF, roofCol: '#7e5444', soffit: '#5a4a40', eave: 0.6, pitch: 0.28, mainDir: [0.99, 0.16],
+    faces: { main: [
+      ['w', 0.9, 0, { w: 0.8, h: 1.2, sh: 'none', grate: true }], ['blind', 3.4, { w: 1.2, h: 2.4 }], ['blind', 5.6, { w: 1.2, h: 2.4 }], ['ac', 8.0, 2.0],
+      ['pf', 3.5, 1, { w: 0.95, h: 2.2, roll: 1 }], ['pf', 5.6, 1, { w: 0.95, h: 2.2, roll: 1 }], ['w', 0.9, 1, { w: 0.9, h: 1.2, grate: true, sh: 'none' }],
+      ['bal', -0.2, 'L', 1, { depth: 1.2, col: '#3a3632', slab: '#cfccc4', plants: 0.9 }],
+      ['w', 3.5, 2, { w: 0.9, h: 1.0, roll: 1, y: 0.8 }], ['w', 5.6, 2, { w: 0.9, h: 1.0, roll: 1, y: 0.8 }],
+    ] } },
+  // palazzina gialla della banca (s 124-156, foto gx 139/140): OSM separa il portico (striscia di 1,6 m) dal corpo, qui riuniti.
+  // Portico ad archi con vetrine verde-azzurre e pilastri chiari; al primo piano porte-finestre con persiane marroni e balconcini in ferro
+  367674612: { poly: [[-101.2, 155.0], [-90.6, 156.3], [-88.8, 123.5], [-99.2, 122.2], [-101.1, 136.6], [-99.2, 136.9]],
+    h: 7.8, floors: 2, groundH: 3.8, arcadeMain: true, wall: '#ecd08a', trim: '#ecd08a', surround: 0.04, shutter: '#6a3e26', shutterType: 'wood', closed: 0, noBand: true, downpipes: false,
+    roof: 'hip', roofCol: '#7a4a3a', soffit: '#4a3a30', eave: 1.0, pitch: 0.25, chimneys: 2, mainDir: [1, 0.05],
+    faces: { main: [
+      ['arcade', 0.2, 29.8, { n: 8, depth: 1.6, glass: '#3f6670', pil: '#ebe3cf', rise: 0.8 }], ['g', 31.3, { w: 2.4, h: 3.0, col: '#e8e8e4' }],
+      ['pipe', 9.0], ['pipe', 12.3],
+      ['pf', 2.2, 1, { w: 0.9, h: 2.1 }], ['pf', 4.6, 1, { w: 0.9, h: 2.1 }], ['bal', 1.2, 5.6, 1, { depth: 0.8, col: '#2a2a28', slab: '#e8dfc8' }],
+      ['w', 7.0, 1, { w: 0.9, h: 1.3 }], ['pf', 10.6, 1, { w: 0.9, h: 2.1 }], ['bal', 9.7, 11.5, 1, { depth: 0.7, col: '#2a2a28', slab: '#e8dfc8' }],
+      ['w', 15.2, 1, { w: 0.9, h: 1.3 }], ['w', 17.4, 1, { w: 0.9, h: 1.3 }], ['pf', 20.4, 1, { w: 0.9, h: 2.1 }], ['bal', 19.5, 21.3, 1, { depth: 0.7, col: '#2a2a28', slab: '#e8dfc8' }],
+      ['pf', 24.8, 1, { w: 1.1, h: 2.1 }], ['bal', 23.0, 26.6, 1, { depth: 0.9, col: '#2a2a28', slab: '#e8dfc8' }], ['w', 28.8, 1, { w: 0.9, h: 1.3 }], ['w', 31.4, 1, { w: 0.9, h: 1.3 }],
+    ] }, decorate: gxBank },
+  367670595: { h: 7.8, skip: true },
+  // residence giallo lungo (s 167-202, foto gx 184): ingresso centrale ad arco con loggia sopra, balconcini in ferro, cortile in autobloccanti
+  367675656: { h: 7.2, floors: 2, groundH: 3.1, wall: '#e8cf86', trim: '#e8cf86', surround: 0.04, shutter: '#6a3a26', shutterType: 'wood', closed: 0.2, noBand: true, downpipes: false,
+    roof: 'hip', roofCol: '#7a4a3a', soffit: '#4a3a30', eave: 0.6, pitch: 0.3, chimneys: 2, mainDir: [1, 0.09],
+    faces: { main: [
+      ['w', 1.2, 0, { w: 0.9, h: 1.3 }], ['w', 3.6, 0, { w: 0.9, h: 1.3 }], ['w', 6.0, 0, { w: 0.9, h: 1.3 }], ['w', 10.8, 0, { w: 0.9, h: 1.3 }], ['w', 13.2, 0, { w: 0.9, h: 1.3 }], ['w', 21.6, 0, { w: 0.9, h: 1.3 }], ['w', 24.0, 0, { w: 0.9, h: 1.3 }], ['w', 28.8, 0, { w: 0.9, h: 1.3 }], ['w', 31.2, 0, { w: 0.9, h: 1.3 }], ['w', 33.6, 0, { w: 0.9, h: 1.3 }], ['d', 8.4, { w: 1.0, h: 2.3, col: '#6a3a26' }], ['d', 26.4, { w: 1.0, h: 2.3, col: '#6a3a26' }],
+      ['arch', 17.4, { w: 1.8, h: 3.0, trim: '#f0e2b0' }], ['d', 17.4, { w: 1.2, h: 2.2, col: '#5a3a24', glass: true, trim: false }],
+      ['w', 1.2, 1, { w: 0.9, h: 1.3 }], ['w', 6.0, 1, { w: 0.9, h: 1.3 }], ['w', 10.8, 1, { w: 0.9, h: 1.3 }], ['w', 13.2, 1, { w: 0.9, h: 1.3 }], ['w', 21.6, 1, { w: 0.9, h: 1.3 }], ['w', 24.0, 1, { w: 0.9, h: 1.3 }], ['w', 28.8, 1, { w: 0.9, h: 1.3 }], ['w', 31.2, 1, { w: 0.9, h: 1.3 }], ['w', 33.6, 1, { w: 0.9, h: 1.3 }], ['pf', 3.0, 1, { w: 0.9, h: 2.1 }], ['bal', 2.25, 3.75, 1, { depth: 0.6, col: '#2a2a28', slab: '#e8dcb4' }], ['pf', 8.4, 1, { w: 0.9, h: 2.1 }], ['bal', 7.65, 9.15, 1, { depth: 0.6, col: '#2a2a28', slab: '#e8dcb4' }], ['pf', 26.4, 1, { w: 0.9, h: 2.1 }], ['bal', 25.65, 27.15, 1, { depth: 0.6, col: '#2a2a28', slab: '#e8dcb4' }], ['o', 17.4, { w: 1.7, h: 2.2, y: 3.25, depth: 1.2 }], ['bal', 16.4, 18.4, 1, { depth: 0.5, col: '#2a2a28', slab: '#e8dcb4' }],
+      ['pipe', 15.6], ['pipe', 19.2],
+    ] } },
   367673563: { h: 7.0, floors: 2, groundH: 3.1, blank: true, wall: '#b8b3a8', trim: '#c2beb5', roof: 'flat', decorate: gxRawFrame },
   367675752: { h: 6.2, floors: 2, wall: '#9fb4c8', trim: '#e6e8ea', shutter: '#ece8de', shutterType: 'roller', ...GX_ROOF },
-  367670731: { h: 4.0, floors: 1, wall: '#efc0a0', trim: '#f4e2d4', shutter: '#6a4a30', shutterType: 'roller', ...GX_ROOF, eave: 0.6, decorate: gxVeranda },
+  // casetta a un piano color sabbia (s 273, foto gx 273): veranda vetrata a sinistra, porta a vetri, tetto basso in tegole scure
+  367670731: { h: 3.6, floors: 1, groundH: 3.6, wall: '#e9c98e', trim: '#f2ede2', surround: 0.06, frame: '#f4f4f0', shutter: '#7a5a40', shutterType: 'roller', noBand: true,
+    roof: 'hip', roofCol: '#5e534c', eave: 0.6, pitch: 0.3, chimneys: 1, soffit: '#f0ece4', mainDir: [1, 0.09],
+    faces: { main: [
+      ['w', 1.3, 0, { w: 1.5, h: 1.4, sh: 'none', y: 0.8 }], ['w', 3.2, 0, { w: 1.5, h: 1.4, sh: 'none', y: 0.8 }], ['d', 5.6, { w: 1.0, h: 2.2, col: '#f4f4f0', glass: true }],
+      ['w', 8.0, 0, { w: 1.0, h: 1.2, roll: 0.3, y: 0.9 }],
+    ] } },
   367670130: { h: 9.7, floors: 3, wall: '#f2f0ea', trim: '#e2ddd2', shutter: '#7a5a3c', shutterType: 'roller', ...GX_ROOF },
-  367675155: { h: 7.5, floors: 2, wall: '#f0eee8', trim: '#e2ddd2', shutter: '#6a4a30', shutterType: 'roller', ...GX_ROOF },
-  367670204: { h: 8.9, floors: 2, groundH: 3.0, ground: 'garage', garage: '#6a5a4a', garages: 4, wall: '#efe9dc', trim: '#a8402e', shutter: '#7a2e2a', shutterType: 'roller', longBalcony: [1], railCol: '#8a2a22', roof: 'hip', roofCol: '#b0503a', eave: 1.1, pitch: 0.34, chimneys: 3 },
-  367675408: { h: 8.5, floors: 2, groundH: 3.2, wall: '#f2f0ec', trim: '#e6e2d8', shutter: '#8a6a4a', shutterType: 'roller', ...GX_ROOF, decorate: outerStair('#f2f2ee') },
-  367674439: { h: 9.0, floors: 2, groundH: 3.4, wall: '#a9b3b8', trim: '#e6e8ea', shutter: '#5a5e62', shutterType: 'roller', ac: 1, ...GX_ROOF, roofCol: '#7e5040' },
+  // casa vecchia bianca (s 285-294, foto gx 290/292): OSM la spezza in tre, qui riunita. Verso la via la testata a capanna quasi cieca
+  // con la canna fumaria; sul fianco nord porte in legno bianche e finestre con le persiane chiare chiuse
+  367675155: { poly: [[-113.6, 292.7], [-108.5, 293.1], [-106.2, 293.6], [-106.1, 293.1], [-93.5, 294.1], [-92.8, 285.1], [-103.6, 284.2], [-103.7, 285.1], [-103.2, 285.7], [-108.0, 284.9], [-112.9, 284.6]],
+    h: 7.6, floors: 2, groundH: 3.4, wall: '#e9e9e4', trim: '#e9e9e4', surround: 0.05, shutter: '#d6d6d0', shutterType: 'wood', closed: 1, noBand: true, downpipes: false,
+    roof: 'gable', roofCol: '#7e6a5c', eave: 0.4, pitch: 0.5, chimneys: 1, mainDir: [1, 0.08],
+    faces: { rest: 'plain', main: [
+      ['pil', 1.6, { w: 0.7, depth: 0.35, y1: 9.6 }], ['w', 4.6, 0, { w: 0.6, h: 0.9, sh: 'none', y: 1.2 }], ['w', 5.0, 1, { w: 0.7, h: 0.9, sh: 'closed' }], ['w', 4.5, 2, { w: 0.5, h: 0.6, sh: 'none', y: 0.9 }],
+    ], right: [
+      ['d', 2.4, { w: 1.0, h: 2.2, col: '#ecebe6' }], ['w', 5.0, 0, { w: 0.8, h: 1.2, sh: 'closed' }], ['d', 8.2, { w: 1.0, h: 2.2, col: '#ecebe6' }], ['w', 11.6, 0, { w: 0.8, h: 1.2, sh: 'closed' }], ['d', 15.0, { w: 1.0, h: 2.2, col: '#ecebe6' }], ['w', 18.0, 0, { w: 0.8, h: 1.2, sh: 'closed' }],
+      ['w', 2.4, 1, { w: 0.8, h: 1.3, sh: 'closed' }], ['w', 5.6, 1, { w: 0.8, h: 1.3, sh: 'closed' }], ['w', 8.8, 1, { w: 0.8, h: 1.3, sh: 'closed' }], ['w', 12.0, 1, { w: 0.8, h: 1.3, sh: 'closed' }], ['w', 15.2, 1, { w: 0.8, h: 1.3, sh: 'closed' }], ['w', 18.4, 1, { w: 0.8, h: 1.3, sh: 'closed' }],
+      ['pipe', 0.3], ['pipe', 19.8],
+    ] } },
+  367670887: { h: 7.6, skip: true },
+  367675331: { h: 7.6, skip: true },
+  // villa anni '70 (s 361, foto gx 361): seminterrato coi garage aperti, piano rialzato con la veranda lunga su pilastri e ringhiera
+  // rosso-marrone, tetto a padiglione in coppi con tre comignoli
+  367670204: { h: 6.6, floors: 2, groundH: 2.6, floorH: 3.0, wall: '#efe6d8', trim: '#efe6d8', surround: 0.04, shutter: '#6a3a2a', shutterType: 'roller', frame: '#5a2e22', noBand: true,
+    roof: 'hip', roofCol: '#b0583e', eave: 1.2, pitch: 0.34, chimneys: 3, soffit: '#e6ddcc', mainDir: [0.98, 0.2],
+    faces: { main: [
+      ['o', 4.2, { w: 6.0, h: 2.4, depth: 3 }], ['pil', 1.0, { w: 0.4, y1: 2.6, col: '#d9d2c4' }], ['g', 13.0, { w: 2.6, h: 2.2, col: '#8a7a68' }],
+      ['bal', -0.6, 'L', 1, { depth: 2.4, col: '#8a3a2a', slab: '#d9d2c4' }],
+      ['pil', 0.0, { w: 0.35, y0: 2.6, y1: 5.9, depth: 2.4, col: '#8a3a2a' }], ['pil', 6.0, { w: 0.35, y0: 2.6, y1: 5.9, depth: 2.4, col: '#8a3a2a' }], ['pil', 12.0, { w: 0.35, y0: 2.6, y1: 5.9, depth: 2.4, col: '#8a3a2a' }],
+      ['pf', 2.6, 1, { w: 2.2, h: 2.2, roll: 0.2 }], ['pf', 6.8, 1, { w: 1.8, h: 2.2, roll: 0.5 }], ['pf', 10.4, 1, { w: 1.4, h: 2.2, roll: 0.3 }], ['w', 14.6, 1, { w: 1.2, h: 1.3, roll: 0.4 }],
+    ] } },
+  // casa bianca semplice con la lesena centrale (s 507, foto gx 505/507): tapparelle color legno chiaro, balcone sul fianco sud
+  367675408: { h: 6.4, floors: 2, groundH: 3.0, wall: '#ecebe6', trim: '#ecebe6', surround: 0.03, shutter: '#c99a6a', shutterType: 'roller', noBand: true, downpipes: false,
+    roof: 'hip', roofCol: '#6e5a52', soffit: '#4a3e38', eave: 0.8, pitch: 0.28, chimneys: 2, mainDir: [0.98, 0.2],
+    faces: { main: [
+      ['pil', 5.3, { w: 0.55, depth: 0.1 }], ['pipe', 0.4], ['pipe', 10.2],
+      ['w', 2.6, 0, { w: 0.9, h: 1.3, roll: 0.15 }], ['w', 7.6, 0, { w: 1.4, h: 1.4, roll: 1 }], ['vent', 5.3, 0.3],
+      ['w', 2.6, 1, { w: 0.9, h: 1.3, roll: 1, col: '#e8e4da' }], ['w', 7.6, 1, { w: 1.4, h: 1.4, roll: 1 }],
+    ], left: [['bal', 0.4, 'L', 1, { depth: 1.1, col: '#4a3a32', slab: '#dedad2' }], ['pf', 4.0, 1, { w: 0.9, h: 2.1, roll: 0.4 }], ['ac', 6.0, 2.0], ['w', 3.0, 0, { w: 0.9, h: 1.2, roll: 0.3 }]] } },
+  // casa grigio-azzurra rialzata (s 529, foto gx 529): seminterrato bianco con le inferriate, piano alto col portoncino in legno a vetri
+  // sul balcone, scala esterna in ferro, timpano verso la via con la gronda a travetti
+  367674439: { h: 6.2, floors: 2, groundH: 2.6, floorH: 3.0, wall: '#a9b7c2', trim: '#eef0f0', surround: 0.08, frame: '#f4f4f2', shutter: null, noBand: false,
+    roof: 'gable', roofCol: '#6a5a52', eave: 1.1, pitch: 0.36, rafters: 0.5, rafterCol: '#e8e6e0', chimneys: 1, mainDir: [0.98, 0.22],
+    faces: { main: [
+      ['paint', { col: '#e9e9e4', y1: 2.6 }], ['paint', { col: '#b9b4aa', y1: 0.5 }],
+      ['w', 2.4, 0, { w: 0.9, h: 0.9, sh: 'none', grate: true, y: 1.1 }], ['d', 5.6, { w: 1.2, h: 2.2, col: '#ecebe6' }], ['w', 9.4, 0, { w: 1.2, h: 0.9, sh: 'none', grate: true, y: 1.1 }],
+      ['bal', 1.6, 7.6, 1, { depth: 1.0, col: '#ecebe6', slab: '#d6d4ce' }], ['d', 5.4, { f: 1, w: 1.1, h: 2.3, col: '#a8582e', glass: true }], ['w', 2.6, 1, { w: 0.9, h: 1.3, sh: 'none' }],
+      ['w', 9.6, 1, { w: 1.4, h: 1.3, sh: 'none' }], ['w', 6.0, 2, { w: 1.6, h: 0.35, sh: 'none', y: 0.3 }],
+    ] }, decorate: outerStair('#ecebe6') },
   367673519: { h: 5.2, floors: 1, wall: '#f2f0ec', trim: '#e6e2d8', shutter: '#8a6a4a', shutterType: 'roller', ...GX_ROOF, roofCol: '#7a4a3a', eave: 0.9, chimneys: 2, decorate: gxPinkPortico },
-  367673272: { h: 9.7, floors: 2, groundH: 3.4, wall: '#f0efea', trim: '#d9d9d4', shutter: '#5a5e62', shutterType: 'roller', ...GX_ROOF },
+  // casa bassa col tetto a padiglione in coppi e il volume grigio a due piani sopra, con la falda unica scura (s 584-590, foto gx 584/590)
+  367673272: { h: 6.2, floors: 2, groundH: 3.0, wall: '#8f8b87', trim: '#8f8b87', surround: 0.03, shutter: '#6a6460', shutterType: 'roller', noBand: true, downpipes: false,
+    roof: 'hip', roofCol: '#4a4644', soffit: '#3a3634', eave: 0.9, pitch: 0.12, chimneys: 0, mainDir: [0.98, 0.19] },
+  367673877: { h: 3.2, floors: 1, groundH: 3.2, wall: '#d8d2c8', trim: '#d8d2c8', surround: 0.03, shutter: '#6a5a50', shutterType: 'roller', noBand: true,
+    roof: 'hip', roofCol: '#9a5a44', eave: 0.9, pitch: 0.3, chimneys: 1, mainDir: [0.98, 0.21] },
   367675163: { h: 9.7, floors: 2, groundH: 3.4, wall: '#f2f0ea', trim: '#e2ddd2', shutter: '#8a6a4a', shutterType: 'roller', longBalcony: [1], balconyDepth: 1.4, railCol: '#6a4a30', ...GX_ROOF },
   // lato est
-  1421123503: { h: 6.9, floors: 2, wall: '#b8bcbf', trim: '#8a8f94', shutter: '#4a4e54', shutterType: 'roller', roof: 'flat' },
-  1421123504: { h: 7.5, floors: 2, wall: '#c9ccce', trim: '#8a8f94', shutter: '#4a4e54', shutterType: 'roller', roof: 'flat' },
-  367673729: { h: 9.8, floors: 3, wall: '#e6d6bc', trim: '#f0e6d4', shutter: '#6a4a30', shutterType: 'wood', roof: 'gable', roofCol: '#8a5a44', eave: 0.8, pitch: 0.4, chimneys: 1, decorate: gxOfficeSign },
+  // case moderne grigio chiaro (s 374-375, foto gx 374/375): timpano verso la via, loggia centrale rientrata grigio scuro con balcone pieno
+  1421123503: { h: 6.4, floors: 2, groundH: 3.0, wall: '#c8c7c1', trim: '#c8c7c1', surround: 0.02, frame: '#4a4c50', shutter: null, noBand: true, downpipes: false,
+    roof: 'gable', ridgeCross: true, roofCol: '#7c7f84', gableColor: '#c8c7c1', eave: 0.35, pitch: 0.62, chimneys: 0, mainDir: [-0.98, -0.21],
+    faces: { main: [
+      ['paint', { col: '#9a9a96', x0: 5.2, x1: 9.7, y0: 0, y1: 7.6000000000000005 }], ['bal', 5.2, 9.7, 1, { depth: 0.9, rail: 'solid', col: '#9a9a96', slab: '#9a9a96' }],
+      ['w', 6.5, 1, { w: 0.8, h: 1.5, sh: 'none' }], ['w', 8.4, 1, { w: 0.8, h: 1.5, sh: 'none' }],
+      ['d', 8.3, { w: 1.1, h: 2.3, col: '#8a8a86', trim: false }], ['w', 6.2, 0, { w: 0.8, h: 0.8, sh: 'none', y: 1.0 }], ['w', 11.3, 0, { w: 2.0, h: 0.45, sh: 'none', y: 1.7 }],
+      ['paint', { col: '#3a3a38', x0: 0.6, x1: 0.85, y0: 0.3, y1: 5.6000000000000005 }], ['paint', { col: '#3a3a38', x0: 14.1, x1: 14.3, y0: 0.3, y1: 5.6000000000000005 }],
+    ] } },
+  1421123504: { h: 6.8, floors: 2, groundH: 3.0, wall: '#c8c7c1', trim: '#c8c7c1', surround: 0.02, frame: '#4a4c50', shutter: null, noBand: true, downpipes: false,
+    roof: 'gable', ridgeCross: true, roofCol: '#7c7f84', gableColor: '#c8c7c1', eave: 0.35, pitch: 0.62, chimneys: 0, mainDir: [-0.98, -0.21],
+    faces: { main: [
+      ['paint', { col: '#9a9a96', x0: 5.3, x1: 9.7, y0: 0, y1: 8.0 }], ['bal', 5.3, 9.7, 1, { depth: 0.9, rail: 'solid', col: '#9a9a96', slab: '#9a9a96' }],
+      ['w', 6.5, 1, { w: 0.8, h: 1.5, sh: 'none' }], ['w', 8.5, 1, { w: 0.8, h: 1.5, sh: 'none' }],
+      ['d', 8.4, { w: 1.1, h: 2.3, col: '#8a8a86', trim: false }], ['w', 6.3, 0, { w: 0.8, h: 0.8, sh: 'none', y: 1.0 }], ['w', 11.4, 0, { w: 2.0, h: 0.45, sh: 'none', y: 1.7 }],
+      ['paint', { col: '#3a3a38', x0: 0.6, x1: 0.85, y0: 0.3, y1: 6.0 }], ['paint', { col: '#3a3a38', x0: 14.2, x1: 14.4, y0: 0.3, y1: 6.0 }],
+    ] } },
+  // palazzina rosata degli uffici (s 636, foto gx 636/645): finestre quadrate senza persiane, tende grigie al piano terra, insegna verde
+  367673729: { h: 9.2, floors: 3, groundH: 3.0, wall: '#e9d4c2', trim: '#e9d4c2', surround: 0.05, frame: '#e8e8e4', shutter: null, noBand: true, roof: 'gable', roofCol: '#7a5444', eave: 0.8, pitch: 0.42, chimneys: 2, rafters: 0.6, rafterCol: '#5a4034',
+    winW: 0.8, winH: 1.0, spacing: 2.6, decorate: (kit, d) => { gxOfficeSign(kit, d); kit.base = d.F.M; const g = new THREE.BoxGeometry(2.6, 0.04, 1.0); g.rotateX(0.35); g.translate(d.L * 0.3, 2.45, 0.5); kit.add('matte', g, '#d8d8d2'); } },
+  // villa bianca coi garage sotto la veranda e il balcone lungo pieno (s 397-403, foto gx 397/403)
+  367670525: { h: 6.6, floors: 2, groundH: 3.0, wall: '#f1efe8', trim: '#f1efe8', surround: 0.04, shutter: '#8a6a4a', shutterType: 'roller', noBand: true,
+    roof: 'hip', roofCol: '#9a5040', eave: 0.9, pitch: 0.3, soffit: '#ece8de', mainDir: [0.98, 0.19], longBalcony: [1], balconyDepth: 1.6, railCol: '#ece9e2' },
+  // casetta bassa color nocciola col posto auto coperto (s 414, foto gx 414)
+  367671786: { h: 3.4, floors: 1, groundH: 3.4, wall: '#c9b394', trim: '#c9b394', surround: 0.04, shutter: '#6a4a36', shutterType: 'roller', noBand: true, roof: 'hip', roofCol: '#6a4e44', eave: 0.7, pitch: 0.3, mainDir: [0.98, 0.21] },
+  // casa bassa dietro il muro con le fotinie (s 418): si vedono il tetto e la canna fumaria alta
+  367670376: { h: 3.4, floors: 1, groundH: 3.4, wall: '#d9c7a8', trim: '#d9c7a8', surround: 0.04, shutter: '#6a4a36', shutterType: 'roller', noBand: true, roof: 'hip', roofCol: '#7a4a3a', eave: 0.8, pitch: 0.3, chimneys: 2, mainDir: [-0.98, -0.22] },
+  // villetta beige col prato e l'ulivo (s 426, foto gx 426)
+  367676079: { h: 3.6, floors: 1, groundH: 3.6, wall: '#d8c8a8', trim: '#d8c8a8', surround: 0.04, shutter: '#7a5a40', shutterType: 'roller', noBand: true, roof: 'hip', roofCol: '#8a5a4a', eave: 0.8, pitch: 0.3, mainDir: [0.99, 0.11] },
+  // casa a due piani col balcone lungo sopra il giardino rialzato (s 468, foto gx 468)
+  367675700: { h: 6.6, floors: 2, groundH: 3.0, wall: '#eceae4', trim: '#eceae4', surround: 0.04, shutter: '#6a4a36', shutterType: 'roller', noBand: true, roof: 'hip', roofCol: '#7a4a3a', eave: 0.9, pitch: 0.3, longBalcony: [1], balconyDepth: 1.3, railCol: '#e6e4de', mainDir: [-0.98, -0.2] },
+  // casa bassa bianca con la gronda larga in legno scuro (s 469, foto gx 469)
+  367673268: { h: 3.6, floors: 1, groundH: 3.6, wall: '#f0efea', trim: '#f0efea', surround: 0.04, shutter: '#3a3430', shutterType: 'roller', noBand: true, roof: 'hip', roofCol: '#5a4a42', eave: 1.3, pitch: 0.16, soffit: '#3a3030', chimneys: 2, mainDir: [0.98, 0.19] },
+  // casa bianca a due piani dietro il cortile in autobloccanti: porta e finestre verdi, padiglione in coppi
+  367675050: { h: 6.6, floors: 2, groundH: 3.1, wall: '#efede6', trim: '#e4e0d6', surround: 0.04, shutter: '#2f5a44', shutterType: 'wood', door: '#2f5a44', noBand: true, roof: 'hip', roofCol: '#9a5a44', eave: 0.6, pitch: 0.3, chimneys: 1 },
+  // tettoia dei posti auto davanti alla villa bianca: pilastri bianchi e falda in coppi
+  367674943: { h: 2.8, floors: 1, groundH: 2.8, blank: true, wall: '#f1efe8', trim: '#f1efe8', noBand: true, downpipes: false, roof: 'hip', roofCol: '#9a5040', eave: 0.5, pitch: 0.3, chimneys: 0, mainDir: [0.98, 0.19] },
 };
 
 // ================================================================ via Roma ovest e via Angelo Velo (dal municipio al ponte sul Brenta), riferimento Street View
@@ -2170,7 +2318,7 @@ function fontanivaStation(kit, bd, ctx) {
 // Fra la ferrovia e il supermercato, a ovest di via Fornaci (posizione indicata dall'utente sulla foto satellitare):
 // due capannoni in mattoni a vista; sul corpo nord le due ciminiere gemelle con la passerella.
 const FORNACE_N = 367668804, FORNACE_S = 367670170, FORNACE = [FORNACE_N, FORNACE_S];
-const FAR_FOG = 0.3, FAR_IDS = new Set([VGS.center, VGS.west, VGS.east, FORNACE_N, FORNACE_S]); // monumenti visibili da lontano (buildStreets)
+const FAR_FOG = 0.3, FAR_IDS = new Set([VGS.center, VGS.west, VGS.east, FORNACE_N, FORNACE_S, 367675179 /* MB_TOWER, campanile */]); // monumenti visibili da lontano (buildStreets): niente nebbia lontana né scarto per distanza
 function brickFrustum(kit, color, x, z, y0, y1, w0, w1, rot = 0) { // tronco di piramide quadrata, UV in metri (la texture non si stira)
   const T = 1.6, h = y1 - y0, pos = [], uv = [];
   const c = Math.cos(rot), sn = Math.sin(rot), P = (lx, y, lz) => [x + lx * c + lz * sn, y, z - lx * sn + lz * c];
@@ -3009,7 +3157,7 @@ function giovanniExtras({ kit, col, rand, pole, tryTree, inBuilding, planeMesh, 
 
   // --- lato ovest: viottolo in porfido con la palma (s 60), piazzale lastricato coi posti auto (s 120-170)
   { const { x, y } = at(64, -1, W2 + 7); tryTree(x, y, (px, pz) => palm(kit, px, pz, r, 5.5)); }
-  flat(122, 170, -1, W2 - 0.05, W2 + 11, '#b5a796');
+  // il piazzale (s 122-170) è la fascia 'pave' in autobloccanti della definizione della via
   for (let s = 126; s <= 166; s += 2.7) stall(s, -1, W2 + 1.2, 4.8);
   car(131, -1, W2 + 3.6, true); car(147.2, -1, W2 + 3.6, true); car(160.7, -1, W2 + 3.6, true);
   // lato est: conifere potate dietro la rete (s 126-172) e specchio parabolico
@@ -4521,35 +4669,53 @@ const STREETS = [
   },
   {
     key: 'giovanni', start: [-57, 2], W2: 2.75, maxLen: 1018,
+    pave: [
+      { sd: -1, s0: 6, s1: 66, w: 3.2, col: '#77746f' },   // casa grigia e colonica: asfalto fino al muro
+      { sd: -1, s0: 122, s1: 170, w: 11, mat: 'pavers' }, // piazzale della banca in autobloccanti
+      { sd: -1, s0: 170, s1: 206, w: 9.8, mat: 'pavers', col: '#f4f0ec' }, // cortile del residence
+      { sd: -1, s0: 282, s1: 296, w: 1.6, col: '#77746f' }, // casa vecchia bianca sul filo strada
+    ],
     match: (r) => r.name === 'Via Giovanni XXIII' || r.name === 'Via Fontanivese',
     sidewalk: (q, s) => { const w = s > 300 && s < 460, e = (s > 316 && s < 366) || (s > 545 && s < 580); return w && e ? true : w ? -1 : e ? 1 : false; },
     sidewalkCol: '#a9a59c',
     fence: (q, s, sd) => (sd < 0 ? s > 58 && s < 652 : s > 400 && s < 600),
     zones: [
-      // lato est
-      { sd: 1, s0: 2, s1: 112, style: 'none' },                         // parco della villa (civici.js)
-      { sd: 1, s0: 112, s1: 126, style: 'shadeNet', gate: false },       // telo verde sulla rete
+      // lato est (rilievo gx: foto 079-645)
+      { sd: 1, s0: 2, s1: 100, style: 'none' },                         // parco della villa (civici.js)
+      { sd: 1, s0: 100, s1: 126, style: 'rustRail', gate: false },       // rustico: ringhiera arrugginita sul cordolo, prato e alberi
       { sd: 1, s0: 126, s1: 172, style: 'chainLink', gate: false },      // conifere potate dietro la rete
       { sd: 1, s0: 172, s1: 296, style: 'wire', gate: false },        // prato e platani
       { sd: 1, s0: 296, s1: 366, style: 'none' },                        // laterale e muro del cantiere (extras)
-      { sd: 1, s0: 366, s1: 404, style: 'tallHedge', gate: false },      // casa moderna grigia dietro la siepe
+      { sd: 1, s0: 366, s1: 404, style: 'hedge', gate: false },          // case moderne grigie dietro la siepe sul muretto
+      { sd: 1, s0: 404, s1: 442, style: 'photinia', gate: false },       // casa bassa dietro il muro con le fotinie
+      { sd: 1, s0: 442, s1: 476, style: 'mzRail' },                      // giardino rialzato: muretto curvo e ringhiera grigia
       { sd: 1, s0: 476, s1: 506, style: 'hedge' },                       // palme
       { sd: 1, s0: 512, s1: 600, style: 'construction', gate: false },   // campo recintato
       { sd: 1, s0: 600, s1: 672, style: 'none' },                        // parcheggio e incrocio
       { sd: 1, s0: 672, s1: 880, style: 'chainLink', gate: false },      // striscia di alberi giovani
       // lato ovest
-      { sd: -1, s0: 2, s1: 58, style: 'none' },
-      { sd: -1, s0: 120, s1: 172, style: 'none' },                       // piazzale della banca
+      { sd: -1, s0: 2, s1: 66, style: 'none' },                          // casa grigia e colonica sul filo strada
+      { sd: -1, s0: 66, s1: 82, style: 'rustRail' },                     // palazzina bianca: ringhiera marrone sul muretto
+      { sd: -1, s0: 82, s1: 100, style: 'none' },                        // aiuola in cemento e marciapiede all'angolo
+      { sd: -1, s0: 100, s1: 120, style: 'wildHedge', gate: false },     // case beige dietro gli arbusti fioriti
+      { sd: -1, s0: 120, s1: 206, style: 'none' },                       // piazzale della banca e cortile del residence
       { sd: -1, s0: 214, s1: 250, style: 'mesh', gate: false },          // lotto in costruzione
       { sd: -1, s0: 252, s1: 268, style: 'tinGate', gate: false },       // lotto vuoto con la lamiera
+      { sd: -1, s0: 268, s1: 282, style: 'shadeNet' },                   // casetta col trampolino: rete col telo verde e cancello
+      { sd: -1, s0: 282, s1: 298, style: 'none' },                       // casa vecchia bianca sul filo strada
       { sd: -1, s0: 315, s1: 346, style: 'wire', gate: false },       // prato in vendita
-      { sd: -1, s0: 500, s1: 562, style: 'whiteRail' },                  // ringhiere bianche e pilastri rosa
+      { sd: -1, s0: 346, s1: 382, style: 'concrete' },                   // villa anni '70: muri in cemento e rampa del seminterrato
+      { sd: -1, s0: 382, s1: 410, style: 'hedge' },                      // villa bianca: siepe sul muretto
+      { sd: -1, s0: 410, s1: 446, style: 'plasterPillar' },              // villette col prato: ringhiera nera
+      { sd: -1, s0: 446, s1: 500, style: 'mzRail' },                     // casa bassa bianca: ringhiera grigia sul muretto
+      { sd: -1, s0: 500, s1: 572, style: 'whiteRail' },                  // ringhiere bianche e pilastri rosa
       { sd: -1, s0: 572, s1: 616, style: 'photinia' },                   // fotinie sul muretto
       { sd: -1, s0: 616, s1: 650, style: 'fauxWood' },                   // staccionata in cemento finto legno
       { sd: -1, s0: 652, s1: 672, style: 'none' },                       // parcheggio in ghiaia
       { sd: -1, s0: 672, s1: 708, style: 'wire', gate: false },       // rete all'inizio dei campi
     ],
     junctionFrom: 30,
+    claim: [367670525], // villa bianca arretrata (baricentro a 36 m dalla via)
     polesFrom: 684, polesSide: -1,
     gardenTrees: 0.06,
     extras: giovanniExtras,
@@ -5072,6 +5238,8 @@ function buildStreet(scene, world, def, P, kit, ctx) {
     }
     const s = SPECS[bd.id] || genericSpec(bd, mulberry(bd.id));
     SPEC_H.set(bd.id, s.h);
+    if (s.skip) { bd.h = s.h; if (bd.collider) bd.collider.height = bd.h; continue; } // pezzo assorbito dalla pianta di un vicino (poly)
+    if (s.poly) bd.poly = s.poly; // pianta corretta dal rilievo (OSM spezza o deforma l'edificio)
     palazzo(kit, ctx, bd, s);
     bd.h = s.h + 1.6; if (bd.collider) bd.collider.height = bd.h;
   }
@@ -5185,6 +5353,35 @@ function buildStreet(scene, world, def, P, kit, ctx) {
       kit.base = new THREE.Matrix4().makeRotationY(Math.atan2(q.ty, q.tx)).setPosition(x, 0, -y);
       kit.box('matte', def.sidewalkCol || '#a49a90', -0.52, 0.52, 0, 0.14, -0.75, 0.75);
       kit.box('matte', '#c9c4bb', -0.52, 0.52, 0.14, 0.16, -0.75 * sd - 0.08, -0.75 * sd + 0.08);
+    }
+  }
+  kit.base = new THREE.Matrix4();
+  // --- fasce pavimentate tra carreggiata e case (asfalto fino al muro, cortili in autobloccanti): coprono il prato
+  for (const pv of def.pave || []) {
+    if (pv.mat) { // superficie con texture: un'unica striscia continua con UV in metri, così il disegno non si spezza
+      const tile = TILE[pv.mat] || 1, w = pv.w ?? 3, o0 = W2 - 0.05, sd = pv.sd, pos = [], uv = [];
+      const P = (s, o) => { const q = chain.at(Math.min(s, chain.len - 0.01)); return [q.x + q.rx * sd * o, 0.05, -(q.y + q.ry * sd * o)]; };
+      for (let s = pv.s0; s < pv.s1; s += 1) {
+        const s1 = Math.min(s + 1, pv.s1), a = P(s, o0), b = P(s, o0 + w), c = P(s1, o0 + w), d = P(s1, o0);
+        const ua = [s / tile, 0], ub = [s / tile, w / tile], uc = [s1 / tile, w / tile], ud = [s1 / tile, 0];
+        // verso l'alto: il prodotto vettoriale dipende dal lato della strada
+        const up = ((b[2] - a[2]) * (d[0] - a[0]) - (b[0] - a[0]) * (d[2] - a[2])) > 0;
+        const tri = up ? [a, b, c, a, c, d] : [a, c, b, a, d, c], tuv = up ? [ua, ub, uc, ua, uc, ud] : [ua, uc, ub, ua, ud, uc];
+        for (const p of tri) pos.push(...p);
+        for (const t of tuv) uv.push(...t);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.computeVertexNormals();
+      kit.base = new THREE.Matrix4(); // la fascia precedente lascia la matrice dell'ultimo box
+      kit.add(pv.mat, g, pv.col || '#ffffff');
+      continue;
+    }
+    for (let s = pv.s0; s < pv.s1; s += 1) {
+      const q = chain.at(Math.min(s + 0.5, chain.len - 0.01)), w = pv.w ?? 3, o0 = W2 - 0.05, sd = pv.sd;
+      kit.base = new THREE.Matrix4().makeRotationY(Math.atan2(q.ty, q.tx)).setPosition(q.x + q.rx * sd * (o0 + w / 2), 0, -(q.y + q.ry * sd * (o0 + w / 2)));
+      kit.box('matte', pv.col || '#6a6864', -0.52, 0.52, 0, 0.025, -w / 2, w / 2);
     }
   }
   kit.base = new THREE.Matrix4();

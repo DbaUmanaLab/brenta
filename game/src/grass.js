@@ -111,6 +111,8 @@ export class Grass {
       const m = new Mesh('grassMask-' + kind, scene);
       src.geometry.applyToMesh(m);
       m.material = mm; m.renderingGroupId = 1;
+      // le mesh fuse dal bridge portano il colore nei vertici: moltiplicherebbe il colore-codice della maschera
+      m.useVertexColors = false;
       m.layerMask = E.MASK_LAYER; // invisibile nel rendering principale
       m.freezeWorldMatrix(src.getWorldMatrix().clone());
       m.isPickable = false;

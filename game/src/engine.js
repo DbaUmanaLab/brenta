@@ -20,6 +20,30 @@ export const E = {
 };
 
 /**
+ * Nebbia lontana: oltre FAR_FOG.near metri il colore sfuma verso quello della nebbia, ed è pieno a FAR_FOG.far.
+ * Copre il punto in cui auto, lampioni e riquadri statici smettono di essere disegnati (bridge.js, vehicle.js).
+ * La ricevono tutti i materiali PBR con la nebbia, tranne i monumenti che si devono vedere da lontano
+ * (materiali con fogScale: villa Gallarati Scotti, fornaci, campanili).
+ */
+export const FAR_FOG = { near: 140, far: 240 };
+function farFog(scene) {
+  let seen = -1;
+  scene.onBeforeRenderObservable.add(() => {
+    if (scene.materials.length === seen) return;
+    seen = scene.materials.length;
+    for (const m of scene.materials) {
+      if (m._farFog || !(m instanceof PBRMaterial)) continue;
+      m._farFog = true;
+      if (m.fogEnabled === false || m.pluginManager?.getPlugin('fogscale')) continue;
+      // distanze come costanti nel GLSL: un uniform aggiunto a un materiale già compilato non entra nel suo uniform buffer
+      new Hook(m, 'farfog', {
+        fragment: { CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR: `#ifdef FOG\n  finalColor.rgb = mix(finalColor.rgb, vFogColor, smoothstep(${FAR_FOG.near.toFixed(1)}, ${FAR_FOG.far.toFixed(1)}, length(vFogDistance)));\n#endif` },
+      });
+    }
+  });
+}
+
+/**
  * Camera Babylon definita da posizione, bersaglio e vettore "su" (come lookAt di three).
  * La usano la camera di gioco, la maschera dell'erba vista dall'alto e le sagome degli alberi.
  */
@@ -60,6 +84,7 @@ export function createEngine(canvas) {
   camera.layerMask = E.MAIN_LAYER;
   scene.activeCamera = camera;
   Object.assign(E, { engine, scene, camera });
+  farFog(scene);
   return E;
 }
 

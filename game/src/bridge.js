@@ -19,7 +19,9 @@ import {
 import { puddleHook, puddleable } from './puddles.js';
 import { E, pbr, Hook, geometryFrom, addCaster, removeCaster, addShadowGenerator } from './engine.js';
 
-const CHUNK = 500, CHUNK_FAR = 900, INST_FAR = 400, SHADOW_CELL = 150; // riquadri delle mesh statiche grandi, distanze massime di disegno
+// riquadri delle mesh statiche fuse e distanze massime di disegno: oltre FAR_FOG.far (engine.js) la nebbia lontana copre già tutto
+// (il riquadro si scarta quando il suo centro è oltre CHUNK_FAR: il bordo più vicino è a CHUNK_FAR - CHUNK·0.71)
+const CHUNK = 300, CHUNK_FAR = 470, INST_FAR = 300, SHADOW_CELL = 150, LINE_CELL = 120, LINE_FAR = 330;
 
 const WRAP = { [THREE.RepeatWrapping]: Texture.WRAP_ADDRESSMODE, [THREE.ClampToEdgeWrapping]: Texture.CLAMP_ADDRESSMODE, [THREE.MirroredRepeatWrapping]: Texture.MIRROR_ADDRESSMODE };
 // le leggi di decadimento diverse da 2 (lampioni 1.6, torcia 1.4) sono riportate all'inverso del quadrato
@@ -423,6 +425,7 @@ export class Bridge {
       if (o.isLight) { lights = true; return; }
       if ((o.isMesh || o.isLine) && vis) {
         if (this._mergeable(o)) this.pendMerge.push(o); // unite al prossimo sync (vedi _flushMerge)
+        else if (o.isLine) this._bakeLines(o);
         else this._bakeOne(o);
         done.push(o);
       }
@@ -445,7 +448,9 @@ export class Bridge {
     rec.node._worldMatrixDeterminantIsDirty = true;
     if (rec.inst) this._instances(o, rec);
     rec.node.doNotSyncBoundingInfo = !rec.inst;
-    if (cull) rec.node.addLODLevel(CHUNK_FAR, null); // oltre questa distanza la nebbia li ha già cancellati
+    // oltre questa distanza la nebbia li ha già cancellati. Babylon misura dal centro della sfera di contorno: i pezzi
+    // molto più grandi di un riquadro (i triangoli del prato di base attraversano tutta la mappa) non si scartano mai
+    if (cull && rec.node.getBoundingInfo().boundingSphere.radiusWorld < CHUNK) rec.node.addLODLevel(CHUNK_FAR, null);
     if (rec.inst && o.count > 50) this.instCull.push({ o, rec, all: new Float32Array(o.instanceMatrix.array), cols: o.instanceColor ? new Float32Array(o.instanceColor.array) : null, n: o.count });
     this.baked.set(o, rec);
     return rec;
@@ -462,6 +467,35 @@ export class Bridge {
     return [m.type, m.name, noColor ? 'vc' + puddleable(m) : c(m.color), c(m.emissive), m.emissiveIntensity, m.roughness, m.metalness, t(m.map), t(m.emissiveMap), t(m.normalMap), t(m.roughnessMap),
       t(m.aoMap), t(m.alphaMap), t(m.bumpMap), m.opacity, m.alphaTest, m.side, m.vertexColors, m.depthWrite, m.depthTest, m.flatShading, m.polygonOffset,
       m.polygonOffsetFactor, m.polygonOffsetUnits, m.fog, m.toneMapped, m.wireframe, m.blending].join('|');
+  }
+
+  /**
+   * linee statiche (cavi, bordi): un LineSystem per riquadro di LINE_CELL metri, in coordinate mondo, scartato oltre
+   * LINE_FAR. Le linee non ricevono la nebbia lontana (non sono PBR): senza scarto resterebbero sospese nella nebbia.
+   */
+  _bakeLines(o) {
+    const p = o.geometry.attributes.position, idx = o.geometry.index, M = o.matrixWorld.elements;
+    const n = idx ? idx.count : p.count, at = (k) => (idx ? idx.getX(k) : k);
+    const v = (i) => { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); return new Vector3(M[0] * x + M[4] * y + M[8] * z + M[12], M[1] * x + M[5] * y + M[9] * z + M[13], M[2] * x + M[6] * y + M[10] * z + M[14]); };
+    const segs = [];
+    if (o.isLineSegments) for (let k = 0; k + 1 < n; k += 2) segs.push([v(at(k)), v(at(k + 1))]);
+    else for (let k = 0; k + 1 < n; k++) segs.push([v(at(k)), v(at(k + 1))]);
+    const cells = new Map();
+    for (const sg of segs) {
+      const key = Math.floor((sg[0].x + sg[1].x) / 2 / LINE_CELL) + ',' + Math.floor((sg[0].z + sg[1].z) / 2 / LINE_CELL);
+      (cells.get(key) || cells.set(key, []).get(key)).push(sg);
+    }
+    const c = o.material.color;
+    for (const lines of cells.values()) {
+      const m = MeshBuilder.CreateLineSystem(o.name || 'lines', { lines }, E.scene);
+      m.color = new Color3(c.r, c.g, c.b);
+      m.isPickable = false;
+      m.layerMask = E.MAIN_LAYER;
+      m.freezeWorldMatrix();
+      m.addLODLevel(LINE_FAR, null);
+      this.baked.set({ lineCell: true }, { kind: 'mesh', node: m, lines: true });
+    }
+    this.baked.set(o, { skip: true }); // così sync non la ricrea, se il gruppo resta in scena per le sue luci
   }
 
   /** mesh statiche semplici: verranno fuse con le altre dello stesso materiale */
@@ -531,12 +565,16 @@ export class Bridge {
         const plans = pieces.map(({ o, tris, nTri }) => {
           const g = o.geometry, idx = g.index?.array, pos = g.attributes.position;
           const vi = (t, k) => (idx ? idx[t * 3 + k] : t * 3 + k);
-          let used, remap = null;
+          let used;
           if (!tris) { used = null; nv += pos.count; ni += nTri * 3; return { o, tris, nTri, used, vi, n: pos.count }; }
-          remap = new Int32Array(pos.count).fill(-1); used = [];
-          for (const t of tris) for (let k = 0; k < 3; k++) { const v = vi(t, k); if (remap[v] < 0) { remap[v] = used.length; used.push(v); } }
+          // indici locali del pezzo, con un'unica tabella di appoggio (riazzerata dopo l'uso)
+          if (!this._remap || this._remap.length < pos.count) this._remap = new Int32Array(Math.max(pos.count, 1 << 16)).fill(-1);
+          const R = this._remap, loc = new Uint32Array(tris.length * 3); used = [];
+          let q = 0;
+          for (const t of tris) for (let k = 0; k < 3; k++) { const v = vi(t, k); if (R[v] < 0) { R[v] = used.length; used.push(v); } loc[q++] = R[v]; }
+          for (const v of used) R[v] = -1;
           nv += used.length; ni += tris.length * 3;
-          return { o, tris, nTri, used, remap, vi, n: used.length };
+          return { o, tris, nTri, used, loc, vi, n: used.length };
         });
         const out = {};
         if (G.tint) out.color = new Float32Array(nv * 3);
@@ -575,9 +613,8 @@ export class Bridge {
           }
           const T = P.tris || { length: P.nTri }, k1 = flip ? 2 : 1, k2 = flip ? 1 : 2;
           for (let j = 0; j < T.length; j++) {
-            const t = P.tris ? P.tris[j] : j, R = P.remap;
-            const a = P.vi(t, 0), b = P.vi(t, k1), c = P.vi(t, k2);
-            index[io++] = vo + (R ? R[a] : a); index[io++] = vo + (R ? R[b] : b); index[io++] = vo + (R ? R[c] : c);
+            if (P.loc) { index[io++] = vo + P.loc[j * 3]; index[io++] = vo + P.loc[j * 3 + k1]; index[io++] = vo + P.loc[j * 3 + k2]; continue; }
+            index[io++] = vo + P.vi(j, 0); index[io++] = vo + P.vi(j, k1); index[io++] = vo + P.vi(j, k2);
           }
           vo += P.n;
         }
