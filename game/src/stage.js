@@ -32,6 +32,20 @@ export const SCENES = {
     key: { from: [0.3, 2.6, 2.4], color: '#ffd09a', I: 2.0 }, rim: { from: [-0.6, 2.4, -2.6], color: '#ffe0b0', I: 1.5 }, amb: 1.0, exp: 1.0 },
   altare: { focus: [0.5, 0.62], npc: { feet: [0.5, 0.6], h: 0.2, yaw: 0 }, me: { feet: [0.42, 0.84], h: 0.38, yaw: 3.0 },
     key: { from: [0, 2.2, 2.0], color: '#ffc98a', I: 2.0 }, rim: { from: [0, 2.5, -2.5], color: '#ffd9a0', I: 1.4 }, amb: 1.0, exp: 1.0 },
+  // soggiorno di casa Zanon: sole basso dalle finestre a sinistra; di notte la luce fredda della pioggia
+  casa: { focus: [0.5, 0.55], npc: { feet: [0.5, 0.7], h: 0.3, yaw: 0.4 }, me: { feet: [0.83, 1.16], h: 0.8, yaw: -2.5 },
+    key: { from: [-2.6, 1.4, -0.4], color: '#ffc27a', I: 2.6 }, rim: { from: [1.6, 2.0, -2.0], color: '#d8b890', I: 0.7 }, amb: 0.7, exp: 0.8 },
+  casa_notte: { focus: [0.5, 0.55], npc: { feet: [0.5, 0.7], h: 0.3, yaw: 0.4 }, me: { feet: [0.83, 1.16], h: 0.8, yaw: -2.5 },
+    key: { from: [-2.6, 1.4, -0.4], color: '#8fa6c8', I: 1.3 }, rim: { from: [1.6, 2.0, -2.0], color: '#c8a070', I: 0.45 }, amb: 0.8, exp: 0.62 },
+  // l'auto sotto casa, di notte sotto la pioggia: lampione in alto a sinistra
+  auto: { focus: [0.42, 0.6], npc: { feet: [0.62, 0.86], h: 0.3, yaw: -0.4 }, me: { feet: [0.5, 0.93], h: 0.34, yaw: -2.2 },
+    key: { from: [-0.8, 3.0, -1.0], color: '#ffd9a0', I: 2.2 }, rim: { from: [2.0, 1.5, -2.0], color: '#6f86a8', I: 0.9 }, amb: 0.9, exp: 0.75 },
+  // via della zona industriale, notte di pioggia: lampioni in fondo alla strada, il motorino a sinistra
+  industriale: { focus: [0.45, 0.6], npc: { feet: [0.6, 0.72], h: 0.24, yaw: -0.3 }, me: { feet: [0.38, 0.8], h: 0.3, yaw: -2.3 },
+    key: { from: [0.5, 3.0, -2.0], color: '#ffe2a8', I: 1.6 }, rim: { from: [-1.5, 1.5, 2.0], color: '#7f93b0', I: 0.8 }, amb: 0.9, exp: 0.75 },
+  // sagrato del Duomo, mattina coperta, selciato bagnato
+  piazza: { focus: [0.5, 0.68], npc: { feet: [0.42, 0.84], h: 0.14, yaw: 0.35 }, me: { feet: [0.78, 1.08], h: 0.5, yaw: -2.6 },
+    key: { from: [0.5, 3.0, 1.5], color: '#dfe6ec', I: 1.6 }, rim: { from: [-1.0, 2.0, -2.0], color: '#b8c4d0', I: 1.0 }, amb: 1.0, exp: 0.95 },
 };
 
 const srgbToLin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);

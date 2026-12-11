@@ -76,7 +76,53 @@ function makeTex() {
       g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, r * 1.3, r, Math.random() * 3, 0, 7); g.fill();
     }
   }, [1, 1]);
-  return { plaster, brick, slats, pebble, pavers: paversTex() };
+  return { plaster, brick, slats, pebble, pavers: paversTex(), herring: herringTex() };
+}
+
+// muro di cinta del cimitero (foto dell'utente): corsi di mattoni vecchi rosati alternati a fasce di ciottoli
+// di fiume posati di taglio a spina di pesce (ogni fila inclinata al contrario della precedente), malta grigia.
+// La tessera copre TILE.herring metri: 4 moduli da 40 cm = un corso di mattoni + due file di ciottoli.
+function herringTex() {
+  const S = 512;
+  return tex(S, S, (g) => {
+    let seed = 11;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    g.fillStyle = '#8d8a84'; g.fillRect(0, 0, S, S); // malta
+    for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '0,0,0' : '255,255,250'},${0.05 + rnd() * 0.07})`; g.fillRect(rnd() * S, rnd() * S, 1.5, 1.5); }
+    const U = S / 4, BR = 26, ROW = (U - BR) / 2; // 128 px a modulo: mattoni 26 px, due file di ciottoli da 51 px
+    const bricks = [[176, 88, 74], [190, 112, 96], [160, 70, 60], [200, 136, 120], [150, 84, 70], [186, 98, 84]];
+    const stones = [[178, 170, 154], [150, 146, 138], [200, 190, 168], [142, 128, 132], [162, 142, 140], [184, 158, 118], [132, 132, 134], [210, 204, 188], [190, 182, 170]];
+    for (let m = 0; m < 4; m++) {
+      const y0 = m * U;
+      // corso di mattoni sfalsato, spigoli consumati e patina biancastra
+      const bl = S / 6, off = (m % 2) * bl / 2;
+      for (let k = -1; k < 7; k++) {
+        const x = k * bl + off + 2, w = bl - 5 - rnd() * 6, [r0, g0, b0] = bricks[Math.floor(rnd() * bricks.length)], kk = 0.9 + rnd() * 0.2;
+        for (const ox of [-S, 0, S]) {
+          g.fillStyle = `rgb(${r0 * kk | 0},${g0 * kk | 0},${b0 * kk | 0})`; g.fillRect(x + ox, y0 + 3, w, BR - 5);
+          g.fillStyle = 'rgba(240,225,215,.25)'; for (let j = 0; j < 6; j++) g.fillRect(x + ox + rnd() * w, y0 + 3 + rnd() * (BR - 8), 4 + rnd() * 14, 2 + rnd() * 3);
+          g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x + ox, y0 + BR - 4, w, 2);
+        }
+      }
+      // due file di ciottoli di taglio, inclinate in versi opposti
+      for (let f = 0; f < 2; f++) {
+        const cy = y0 + BR + ROW * f + ROW / 2, lean = (f === 0 ? 1 : -1) * (0.62 + rnd() * 0.1), n = 22, step = S / n;
+        for (let k = 0; k < n; k++) {
+          const cx = k * step + step / 2 + (rnd() - 0.5) * 3, a = lean + (rnd() - 0.5) * 0.25, rl = ROW * (0.5 + rnd() * 0.1), rw = step * (0.36 + rnd() * 0.12);
+          const [r0, g0, b0] = stones[Math.floor(rnd() * stones.length)], kk = 0.88 + rnd() * 0.24;
+          for (const ox of [-S, 0, S]) {
+            const X = cx + ox;
+            g.save(); g.translate(X, cy); g.rotate(a);
+            g.fillStyle = 'rgba(40,38,36,.35)'; g.beginPath(); g.ellipse(1.5, 2, rw, rl, 0, 0, 7); g.fill(); // ombra nella malta
+            g.fillStyle = `rgb(${r0 * kk | 0},${g0 * kk | 0},${b0 * kk | 0})`; g.beginPath(); g.ellipse(0, 0, rw, rl, 0, 0, 7); g.fill();
+            for (let j = 0; j < 10; j++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '30,28,30' : '250,245,235'},${0.15 + rnd() * 0.2})`; g.fillRect((rnd() - 0.5) * rw * 1.4, (rnd() - 0.5) * rl * 1.5, 1.5, 1.5); }
+            g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.ellipse(-rw * 0.3, -rl * 0.3, rw * 0.35, rl * 0.45, 0, 0, 7); g.fill(); // luce sul dorso
+            g.restore();
+          }
+        }
+      }
+    }
+  });
 }
 
 // autobloccanti 20x10 cm posati a spina di pesce a 90° (cortili di via Giovanni XXIII): la tessera copre
@@ -117,7 +163,7 @@ function paversTex() {
 }
 
 // ---------------------------------------------------------------- kit di modellazione
-export const TILE = { plaster: 3, brick: 1.6, pebble: 1.2, pavers: 1.6 };
+export const TILE = { plaster: 3, brick: 1.6, pebble: 1.2, pavers: 1.6, herring: 1.6 };
 
 export class Kit {
   constructor() { this.parts = new Map(); this.base = new THREE.Matrix4(); }
@@ -1237,6 +1283,7 @@ export function makeMats(T) {
     porfido: new THREE.MeshStandardMaterial({ map: T.porfido.clone(), roughness: 0.95 }),
     pebble: new THREE.MeshStandardMaterial({ map: LT.pebble, vertexColors: true, roughness: 1 }),
     pavers: new THREE.MeshStandardMaterial({ map: LT.pavers, vertexColors: true, roughness: 0.93 }),
+    herring: new THREE.MeshStandardMaterial({ map: LT.herring, vertexColors: true, roughness: 1 }),
   };
   mats.porfido.map.repeat.set(2.5, 2.5);
   mats.porfido.map.needsUpdate = true;

@@ -169,7 +169,7 @@ export class UI {
     const P = (x, y) => [(x - B.minX) * S, (B.maxY - y) * S];
     g.fillStyle = '#d9d0bc'; g.fillRect(0, 0, c.width, c.height);
     const fillPoly = (poly, col) => { g.fillStyle = col; g.beginPath(); poly.forEach(([x, y], i) => { const [a, b] = P(x, y); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.closePath(); g.fill(); };
-    const AC = { forest: '#9aa784', scrub: '#aeb48e', farmland: '#d3c99a', industrial: '#bdb6b0', quarry: '#c4b49a', cemetery: '#a9b394', park: '#a8bb8c', pitch: '#9dbb88' };
+    const AC = { forest: '#9aa784', scrub: '#aeb48e', farmland: '#d3c99a', wheat: '#dcc27a', whiteGravel: '#ddd8cc', industrial: '#bdb6b0', quarry: '#c4b49a', cemetery: '#a9b394', park: '#a8bb8c', pitch: '#9dbb88' };
     for (const a of map.areas) if (AC[a.k]) fillPoly(a.poly, AC[a.k]);
     for (const w of map.water) fillPoly(w.poly, '#6d8fa0');
     g.lineCap = 'round';

@@ -1228,6 +1228,65 @@ function romaExtras({ kit, ctx, col, rand, pole, tryTree, inBuilding, planeMesh,
   void planeMesh; void world; void rand;
 }
 
+// ---------------------------------------------------------------- linea ferroviaria in piena linea (doppio binario elettrificato)
+// Riempie i tratti dei due binari OSM fra la stazione (estremo est dei marciapiedi) e il bordo est della mappa che non sono già
+// armati altrove: stesso armamento della stazione (massicciata, traversine ogni 62 cm, rotaie col fungo lucido) e pali TE con
+// mensola ogni 46 m, fili di contatto e corda portante. Salta via Fornaci, il passaggio a livello di via Dante (lastra e fili propri)
+// e i ponti dei sottopassi aperti (impalcato con le rotaie in underpass.js); sopra la galleria di via dell'Unità d'Italia passa.
+function railLine(kit, col, map, scene, ctx) {
+  const lines = map.rail.filter((l) => Math.abs(l[0][0] - l.at(-1)[0]) > 1000).map((l) => (l[0][0] < l.at(-1)[0] ? l : [...l].reverse()));
+  if (lines.length !== 2) return;
+  const SKIP = [[-262, -196], [-43, -33]], SKIP_TE = [[-292, -166], [-108, 34]];
+  const inR = (x, R) => R.some(([a, b]) => x > a && x < b);
+  const open = (x, y) => groundY(x, -y, 10) < -0.3; // ponte di un sottopasso aperto
+  const wires = [];
+  lines.forEach((pts, li) => {
+    const C = new Chain(pts), O = new Chain(lines[1 - li]);
+    const q0 = C.at(C.len / 2), p0 = O.at(O.project(q0.x, q0.y).s);
+    const inw = (p0.x - q0.x) * q0.rx + (p0.y - q0.y) * q0.ry > 0 ? 1 : -1; // l'altro binario sta a destra (+z locale)?
+    const [b0, b1] = inw > 0 ? [-2.4, 2.0] : [-2.0, 2.4];
+    const frameAt = (s, off = 0) => { const q = C.at(s); return new THREE.Matrix4().makeRotationY(Math.atan2(q.ty, q.tx)).setPosition(q.x + q.rx * off, 0, -(q.y + q.ry * off)); };
+    for (let s = 0; s < C.len - 0.5; s += 3) {
+      const q = C.at(s + 1.5);
+      if (inR(q.x, SKIP) || open(q.x, q.y)) continue;
+      const L = Math.min(3.02, C.len - s);
+      kit.base = frameAt(s);
+      kit.box('pebble', '#8b847a', 0, L, 0.06, 0.15, b0, b1);
+      for (let k = 0.3; k < L; k += 0.62) kit.box('matte', '#9a958c', k - 0.12, k + 0.12, 0.13, 0.24, -1.25, 1.25);
+      for (const z of [-0.7175, 0.7175]) {
+        kit.box('metal', '#4e4844', 0, L, 0.24, 0.36, z - 0.035, z + 0.035);
+        kit.box('metal', '#b4b2ae', 0, L, 0.36, 0.375, z - 0.03, z + 0.03);
+      }
+    }
+    // pali TE sul lato esterno, mensole verso il binario
+    const SP = 46, off = -inw * 2.55;
+    for (let s = 12; s < C.len - 4; s += SP) {
+      const q = C.at(s), x = q.x + q.rx * off, y = q.y + q.ry * off;
+      if (inR(q.x, SKIP_TE) || open(q.x, q.y) || open(x, y) || col.polyAt(x, -y)?.data || ctx.roadDist(x, -y) < 4) continue;
+      kit.base = frameAt(s, off);
+      kit.box('metal', '#8d9298', -0.13, 0.13, 0, 8.0, -0.1, 0.1);
+      kit.box('metal', '#8d9298', -0.05, 0.05, 6.85, 6.95, Math.min(0, inw * 2.9), Math.max(0, inw * 2.9));
+      kit.box('metal', '#8d9298', -0.04, 0.04, 5.95, 6.0, Math.min(0, inw * 2.6), Math.max(0, inw * 2.6));
+      const tie = new THREE.BoxGeometry(0.05, 0.05, 1.5); tie.rotateX(-inw * 0.62); tie.translate(0, 6.45, inw * 0.65); kit.add('metal', tie, '#8d9298');
+      kit.box('dark', '#6a5a3a', -0.06, 0.06, 5.75, 5.95, inw * 2.55 - 0.06, inw * 2.55 + 0.06); // isolatore
+      kit.box('matte', '#a9a69e', -0.3, 0.3, 0, 0.25, -0.3, 0.3); // plinto
+      if (((s - 12) / SP) % 4 === 1) { kit.box('matte', '#f2f2ee', -0.03, 0.03, 2.2, 2.6, -inw * 0.12, -inw * 0.1); kit.box('dark', '#1e1e1e', -0.02, 0.02, 2.3, 2.5, -inw * 0.125, -inw * 0.12); } // numero del palo
+      col.addPolygon(boxPolyRot(x, -y, 0.2, 0.2, Math.atan2(q.ty, q.tx)), 8);
+    }
+    // fili sopra l'asse del binario: contatto a 5.8 m, corda portante con la catenaria fra un palo e l'altro
+    for (let s = 0; s < C.len - 3; s += 3) {
+      const A = C.at(s), B = C.at(s + 3);
+      if (inR((A.x + B.x) / 2, SKIP_TE)) continue;
+      const sg = (u) => 6.75 - 0.55 * Math.sin((((((u - 12) % SP) + SP) % SP) / SP) * Math.PI);
+      wires.push(A.x, 5.8, -A.y, B.x, 5.8, -B.y, A.x, sg(s), -A.y, B.x, sg(s + 3), -B.y);
+      if (s % 9 === 0) wires.push(A.x, 5.8, -A.y, A.x, sg(s), -A.y); // pendini
+    }
+  });
+  kit.base = new THREE.Matrix4();
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3));
+  scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#262626' })));
+}
+
 // ---------------------------------------------------------------- via Fornaci: strada senza uscita tagliata in due dalla ferrovia
 // (Street View fornaci2: cartello di fondo cieco all'imbocco da via Roma, a sud recinzione dell'azienda e staccionata bianca,
 // portale di limitazione d'altezza). Il vecchio passaggio a livello è chiuso: restano l'asfalto, le lastre fra le rotaie e le barriere abbassate.
@@ -2938,8 +2997,717 @@ const SV_SPECS = {
   367673087: EU_GARAGE,
   367671035: EU_GARAGE,
 };
-const SPECS = { ...VC_SPECS, ...VV_SPECS, ...MC_SPECS, ...RM_SPECS, ...DT_SPECS, ...MG_SPECS, ...GX_SPECS, ...VR_SPECS, ...ME_SPECS, ...MB_SPECS, ...CH_SPECS, ...MZ_SPECS, ...SV_SPECS };
-const CUSTOM = { 367671231: clockPavilion, 367670895: greenhouse, 367669951: mallBuilding, 296337182: mallMarket, ...MC_CUSTOM, ...VR_CUSTOM, ...MB_CUSTOM };
+// ================================================================ quartieri a sud-ovest: via Kennedy, via delle Magnolie, via degli Ontani,
+// via dell'Unità d'Italia (supermercato e sottopasso), via Primo Maggio (campo sportivo), via della Pace (cimitero).
+// Rilievo Street View 2023-2025 (sv2/notes.md nello scratchpad); insegne generiche.
+const SUD_ROOF = { roof: 'hip', roofCol: '#8a5a46', eave: 0.9, pitch: 0.3 };
+const SUD_TWIN = { h: 6.6, floors: 2, groundH: 3.0, ground: 'garage', garage: '#3f7a74', garages: 2, wall: '#f4f3ee', trim: '#e8e6e0', shutter: '#3f7a74', shutterType: 'roller', roof: 'hip', roofCol: '#6a5048', eave: 0.6, pitch: 0.3, chimneys: 2 };
+function peeling(kit, d) { // intonaco scrostato del vecchio laboratorio (via Kennedy, s 20)
+  const r = mulberry(55);
+  for (let i = 0; i < 14; i++) { const x = r() * (d.L - 1.6), y = r() * 5.5, w = 0.4 + r() * 1.4, h = 0.3 + r() * 1.1; kit.box('matte', r() < 0.5 ? '#a9a49a' : '#bdb6a8', x, x + w, y, y + h, 0, 0.012); }
+}
+function glazedShed(kit, d) { // capannone bianco con la fascia alta di lastre traslucide ondulate (via Kennedy, s 30-40)
+  const { L } = d;
+  kit.box('glass', '#a9b9bc', 0.3, L - 0.3, 4.2, 7.0, 0, 0.06);
+  for (let x = 0.3; x < L - 0.2; x += 0.25) kit.box('matte', '#c9d2d2', x, x + 0.04, 4.2, 7.0, 0.06, 0.09); // onde delle lastre
+  for (let x = 0.3; x <= L - 0.2; x += L / Math.max(1, Math.round(L / 6))) kit.box('metal', '#d9dcd9', x - 0.08, x + 0.08, 4.2, 7.0, 0.06, 0.12);
+  kit.box('matte', '#efefe9', -0.05, L + 0.05, 4.05, 4.2, 0, 0.12);
+}
+function redTrimShed(kit, d) { // capannone basso bianco: fascia in lamiera grigia ondulata col filo rosso (via Kennedy, s 150)
+  const { L } = d;
+  kit.box('metal', '#a6abae', -0.1, L + 0.1, 3.4, 4.6, 0, 0.12);
+  for (let x = 0; x < L; x += 0.3) kit.box('metal', '#8e9396', x, x + 0.05, 3.4, 4.6, 0.12, 0.14);
+  for (const y of [3.4, 4.55]) kit.box('matte', '#b8302a', -0.12, L + 0.12, y - 0.05, y + 0.05, 0.12, 0.16);
+  kit.box('dark', '#6a6a66', L * 0.6, L * 0.6 + 3, 0, 2.8, 0, 0.04);
+}
+function scaffoldFront(kit, d) { // casa in costruzione col ponteggio (via Kennedy, s 174)
+  const { L } = d, c = '#9a8a6a';
+  for (let x = -0.5; x <= L + 0.6; x += 1.8) for (const z of [0.4, 1.4]) kit.box('metal', c, x - 0.03, x + 0.03, 0, 5.6, z - 0.03, z + 0.03);
+  for (let y = 1.8; y < 5.7; y += 1.9) {
+    for (const z of [0.4, 1.4]) kit.box('metal', c, -0.5, L + 0.6, y - 0.03, y + 0.03, z - 0.03, z + 0.03);
+    kit.box('matte', '#8a7a5a', -0.5, L + 0.6, y - 0.05, y, 0.4, 1.4); // tavole
+    kit.box('metal', '#d0a020', -0.5, L + 0.6, y + 0.95, y + 1.0, 1.38, 1.42); // parapetto giallo
+  }
+  for (let x = -0.5; x < L; x += 3.6) { const g = new THREE.BoxGeometry(0.05, 2.6, 0.05); g.rotateZ(0.6); g.translate(x + 0.9, 2.9, 1.42); kit.add('metal', g, c); }
+}
+function brickBalconyBand(kit, d) { // villette a schiera: parapetto del balcone e fioriere in mattoni a vista (via delle Magnolie, s 70)
+  const { L, groundH } = d;
+  kit.box('brick', '#ffffff', 0.5, L - 0.5, groundH, groundH + 1.05, 0, 1.3);
+  kit.box('matte', '#e8e4dc', 0.5, L - 0.5, groundH - 0.18, groundH, 0, 1.35);
+  kit.box('brick', '#ffffff', 0.4, 3.2, 0, 0.9, 0.2, 1.4);
+}
+function prefabClub(kit, d) { // spogliatoi prefabbricati gialli e bianchi del campetto (via delle Magnolie, s 140)
+  const { L } = d;
+  kit.box('matte', '#f2f0ea', L * 0.62, L, 0, 3.0, 0, 0.03);
+  for (let x = 1; x < L * 0.6; x += 2.4) { kit.box('matte', '#ecebe6', x, x + 1.2, 1.6, 2.4, 0.03, 0.06); kit.box('glass', '#4a5560', x + 0.1, x + 1.1, 1.7, 2.3, 0.06, 0.07); }
+  kit.box('dark', '#d6d4ce', L * 0.5, L * 0.5 + 1.0, 0, 2.2, 0.03, 0.06);
+  kit.box('matte', '#e4e4e0', L * 0.75, L * 0.75 + 0.9, 2.0, 2.6, 0.03, 0.45); // condizionatore
+}
+
+// supermercato di via dell'Unità d'Italia (OSM 367669875): stecca a due piani a tetto piano, lunga facciata ocra verso la via
+// con la fila di finestrelle quadre dai telai verdi e i manifesti al piano terra; testata sud bianca con l'ingresso vetrato,
+// pensilina e insegna rossa; piazzale in autobloccanti grigi con paracarri, ricovero dei carrelli, auto parcheggiate
+function supermarket(kit, bd, ctx) {
+  const poly = bd.poly.map(W), H = 7.0;
+  extrudePoly(kit, poly, H, 'plaster', '#e2c36c');
+  const edges = edgesOf(poly), main = edges.filter((e) => e.len > 8).reduce((b, e) => (-e.N[0] > -b.N[0] ? e : b)); // la stecca guarda a ovest, verso la via
+  for (const e of edges) {
+    if (e.len < 3) continue;
+    const F = facadeFrame(e.A, e.B, e.N), L = F.len; kit.base = F.M;
+    kit.box('matte', '#efece2', -0.08, L + 0.08, H - 0.55, H + 0.25, 0, 0.18); // cornicione
+    kit.box('matte', '#bfb49a', 0, L, 0, 0.45, 0, 0.05); // zoccolo
+    const isMain = e === main;
+    for (let x = 2; x < L - 1.5 - (isMain ? L * 0.3 : 0); x += 3.4) { // finestrelle del piano alto
+      kit.box('matte', '#3e6a4a', x, x + 1.15, 4.2, 5.35, 0, 0.06); kit.box('glass', '#3a4650', x + 0.1, x + 1.05, 4.3, 5.25, 0.04, 0.07);
+    }
+    if (!isMain) continue;
+    const wb = L * 0.3;
+    kit.box('plaster', '#f4f2ee', L - wb, L + 0.1, 0, H + 0.7, 0, 0.35); // testata bianca
+    kit.box('glass', '#2f3a44', L - wb + 1, L - 1, 0.1, 3.2, 0.35, 0.4); // vetrate dell'ingresso
+    for (let x = L - wb + 1; x <= L - 0.9; x += 2.2) kit.box('metal', '#c9ccd0', x - 0.05, x + 0.05, 0.1, 3.2, 0.38, 0.44);
+    kit.box('matte', '#f4f4f0', L - wb + 0.5, L - 0.5, 3.3, 3.6, 0.35, 2.8); // pensilina
+    kit.box('matte', '#c8202a', L - wb + 0.5, L - 0.5, 3.45, 3.6, 2.8, 2.84);
+    for (let x = L - wb + 2.5; x < L - 1; x += 1.2) for (let k = 0; k < 2; k++) kit.box('dark', '#5a5e62', x - 0.25, x + 0.25, 4.3 + k * 0.9, 4.9 + k * 0.9, 0.35, 0.4); // griglie
+    ctx.sign(F, L - wb / 2, H - 0.1, 0.38, Math.min(9, wb * 0.8), 1.0, 'SUPERMERCATO', { bg: '#c8202a', fg: '#ffffff', font: 'bold 80px Arial' });
+    const r = mulberry(31);
+    for (let x = 1.5; x < L - wb - 1.5; x += 2.3) { // manifesti delle offerte al piano terra
+      kit.box('matte', '#f4f2ea', x, x + 1.2, 0.9, 2.7, 0, 0.05);
+      kit.box('matte', ['#c8202a', '#2a5aa8', '#f2c230', '#3e8a4a'][Math.floor(r() * 4)], x + 0.08, x + 1.12, 1.9, 2.6, 0.05, 0.06);
+    }
+    kit.box('dark', '#4a4a4a', L * 0.35, L * 0.35 + 1.8, 0, 2.4, 0, 0.05); // uscita di sicurezza
+    // piazzale in autobloccanti davanti alla stecca
+    kit.box('pavers', '#d8d6d0', -6, L + 4, 0, 0.045, 0, 19);
+    for (let x = -4; x < L + 2; x += 2.6) kit.box('matte', '#f0eee8', x - 0.06, x + 0.06, 0.045, 0.055, 12, 18);
+    for (let x = 0.8; x < L - 0.4; x += 1.6) kit.box('matte', '#bdbab2', x - 0.17, x + 0.17, 0, 0.55, 0.9, 1.25); // paracarri
+    // ricovero dei carrelli con la copertura curva
+    { const x0 = L - wb - 6; for (const x of [x0, x0 + 4]) for (const z of [5, 7]) kit.box('metal', '#8d9298', x - 0.05, x + 0.05, 0, 2.2, z - 0.05, z + 0.05);
+      const g = new THREE.CylinderGeometry(1.4, 1.4, 4.4, 14, 1, true, -Math.PI / 2, Math.PI); g.rotateZ(Math.PI / 2); g.scale(1, 0.35, 1); g.translate(x0 + 2, 2.2, 6); kit.add('glass', g, '#c9d4da');
+      for (let i = 0; i < 6; i++) kit.box('metal', '#a8aeb2', x0 + 0.3 + i * 0.6, x0 + 0.8 + i * 0.6, 0.15, 0.95, 5.4, 6.6); }
+    kit.base = new THREE.Matrix4();
+    const at = (x, z) => new THREE.Vector3(x, 0, z).applyMatrix4(F.M);
+    const rot = Math.atan2(F.U[0], F.U[1]);
+    for (const [x, z, on] of [[4, 14.5, 1], [9.2, 14.5, 1], [17, 14.5, 1], [22.2, 14.5, 0.4], [30, 14.5, 1], [L - 9, 9, 0.6]]) {
+      if (r() > on || x > L) continue;
+      const p = at(x, z), m = makeCarModel(['#c9ccd0', '#3a3f46', '#e8e8e4', '#8a2a24'][Math.floor(r() * 4)]);
+      m.position.set(p.x, 0, p.z); m.rotation.y = rot; addStaticCar(m); ctx.world?.collision?.addPolygon(boxPolyRot(p.x, p.z, 0.95, 2.1, rot + Math.PI / 2), 1.4);
+    }
+  }
+  kit.base = new THREE.Matrix4();
+  bd.h = H + 0.3; if (bd.collider) bd.collider.height = bd.h;
+}
+
+// ---------------------------------------------------------------- cimitero (via della Pace)
+const CIM_POLY = [[104, -196], [154, -187], [154, -192], [177, -188], [194, -294], [166, -314], [169, -334], [98, -346], [74, -201]];
+const CIM_CENTER = [134, -262];
+const CIM_GATE = [124, -341.7];            // cancello principale nel muro sud, accanto alla cappella
+const CIM_TOMB = [134.2, -247.8];          // tomba di famiglia della storia (places.cimitero)
+// lato nord, dal satellite: campi di grano fra la strada della ferrovia e la massicciata (due appezzamenti) e piazzale bianco
+const CIM_FIELDS = [
+  [[53, -195], [80, -187], [100, -182.5], [120, -178.5], [136, -175.5], [137, -146.5], [53, -147.8]],
+  [[137.6, -175.4], [165, -170.3], [171, -169.8], [172, -147.2], [137.6, -146.6]],
+];
+const CIM_LOT = [[86, -190.5], [100, -185.3], [120, -181.2], [136, -178.2], [165, -172.6], [176.5, -172], [177, -188], [154, -187], [104, -196], [88, -199]];
+// strada della ferrovia (via Dante -> piazzale): asfaltata fino a metà, poi strada bianca
+function prepCimiteroNord(map) {
+  for (const F of CIM_FIELDS) map.areas.push({ k: 'wheat', poly: F });
+  map.areas.push({ k: 'whiteGravel', poly: CIM_LOT });
+  const i = map.roads.findIndex((r) => r.pts.length > 4 && Math.hypot(r.pts[0][0] + 24, r.pts[0][1] + 224) < 3 && Math.hypot(r.pts.at(-1)[0] - 168, r.pts.at(-1)[1] + 179) < 3);
+  if (i < 0) { console.warn('[cimitero] strada della ferrovia non trovata'); return; }
+  const r = map.roads[i], X = 70;
+  const k = r.pts.findIndex((p) => p[0] > X), a = r.pts[k - 1], b = r.pts[k], t = (X - a[0]) / (b[0] - a[0]), m = [X, a[1] + (b[1] - a[1]) * t];
+  const white = { ...r, pts: [m, ...r.pts.slice(k)], white: true };
+  r.pts = [...r.pts.slice(0, k), m];
+  map.roads.splice(i + 1, 0, white);
+}
+const CIM_CHAPEL = [367675517, 367670997, 367671095];
+function frontFrame(bd) { // terna con +z verso l'interno del cimitero (la facciata delle cappelline guarda i viali)
+  const ob = obb(bd.poly.map(W)), c = [CIM_CENTER[0], -CIM_CENTER[1]];
+  const dirs = [[ob.ux, ob.uz, ob.L, ob.W], [-ob.ux, -ob.uz, ob.L, ob.W], [-ob.uz, ob.ux, ob.W, ob.L], [ob.uz, -ob.ux, ob.W, ob.L]];
+  const tx = c[0] - ob.cx, tz = c[1] - ob.cz;
+  const [nx, nz, depth, width] = dirs.reduce((b, d) => (d[0] * tx + d[1] * tz > b[0] * tx + b[1] * tz ? d : b));
+  return { ob, M: new THREE.Matrix4().makeRotationY(Math.atan2(nx, nz)).setPosition(ob.cx, 0, ob.cz), width, depth };
+}
+function cross(kit, x, y, z, s = 1, col = '#d9d4c6') {
+  kit.box('matte', col, x - 0.06 * s, x + 0.06 * s, y, y + 0.9 * s, z - 0.06 * s, z + 0.06 * s);
+  kit.box('matte', col, x - 0.3 * s, x + 0.3 * s, y + 0.55 * s, y + 0.67 * s, z - 0.06 * s, z + 0.06 * s);
+}
+function familyChapel(kit, bd) { // cappellina di famiglia: frontone, portina in bronzo con la grata, croce sul colmo
+  const { M, width: Wd, depth: D } = frontFrame(bd), r = mulberry(bd.id);
+  const H = Math.max(2.8, Math.min(5.2, (bd.h || 3) + 0.2)), w = Wd / 2, d = D / 2;
+  const style = Math.floor(r() * 4);
+  const [mat, wall, trim, roof] = [['plaster', '#eeebe4', '#d9d2c2', '#6f9a86'], ['brick', '#ffffff', '#e6dfcf', '#8a5a46'], ['matte', '#9c9a94', '#c8c4ba', '#6a6a66'], ['plaster', '#e9dcc0', '#f4efe2', '#5f8a7a']][style];
+  kit.base = M;
+  kit.box(mat, wall, -w, w, 0, H, -d, d);
+  kit.box('matte', trim, -w - 0.12, w + 0.12, 0, 0.35, -d - 0.12, d + 0.3); // zoccolo e gradino
+  kit.box('matte', trim, -w - 0.1, w + 0.1, H - 0.25, H, -d - 0.1, d + 0.1);
+  const P = Math.min(1.4, w * 0.55);
+  kit.prism(mat, wall, [[-w, H], [w, H], [0, H + P]], -d, d); // timpano e volume del tetto (estruso lungo z)
+  const rg = new THREE.BoxGeometry(Math.hypot(w, P) + 0.25, 0.08, D + 0.4);
+  for (const k of [-1, 1]) { const g = rg.clone(); g.rotateZ(k * Math.atan2(P, w)); g.translate(k * w / 2, H + P / 2 + 0.04, 0); kit.add('roof', g, roof); }
+  kit.prism('matte', trim, [[-w - 0.15, H - 0.05], [w + 0.15, H - 0.05], [0, H + P + 0.1]], d, d + 0.08); // cornice del frontone
+  const dw = Math.min(1.0, Wd * 0.4);
+  kit.box('dark', '#5a4a2e', -dw / 2, dw / 2, 0.35, 2.3, d, d + 0.04); // portina in bronzo
+  for (let x = -dw / 2 + 0.1; x < dw / 2; x += 0.14) kit.box('metal', '#3a3226', x - 0.015, x + 0.015, 1.2, 2.2, d + 0.04, d + 0.07);
+  kit.halfDisk('matte', trim, 0, 2.3, dw / 2 + 0.12, d, d + 0.06, 12);
+  kit.box('matte', '#2a2622', -0.45, 0.45, 2.55, 2.85, d + 0.01, d + 0.03); // targa del nome
+  cross(kit, 0, H + P, 0, 0.8, trim);
+  if (r() < 0.5) for (const k of [-1, 1]) kit.box('matte', '#c8302a', k * (dw / 2 + 0.3) - 0.06, k * (dw / 2 + 0.3) + 0.06, 0.35, 0.55, d + 0.1, d + 0.22); // lumini
+  kit.base = new THREE.Matrix4();
+  bd.h = H + P; if (bd.collider) bd.collider.height = bd.h;
+}
+function cemeteryChapel(kit, bd, ctx) { // chiesetta del cimitero sul muro sud: facciata a capanna verso la via, lesene, campaniletto e guglia
+  const polys = CIM_CHAPEL.map((id) => ctx.world.map.buildings.find((b) => b.id === id)).filter(Boolean).map((b) => b.poly.map(W));
+  const ob = obb(polys.flat()), H = 8.2;
+  // facciata verso sud (via della Pace): +z locale verso sud in dati, cioè +z mondo
+  const s = Math.sign(ob.uz) || 1, nx = -ob.uz * s, nz = ob.ux * s; // asse corto
+  const front = nz > 0 ? [nx, nz] : [-nx, -nz];
+  const M = new THREE.Matrix4().makeRotationY(Math.atan2(front[0], front[1])).setPosition(ob.cx, 0, ob.cz);
+  const across = Math.abs(front[0] * ob.uz - front[1] * ob.ux) > 0.7 ? ob.L : ob.W, deep = across === ob.L ? ob.W : ob.L;
+  const w = across / 2, d = deep / 2, wall = '#f2efe8';
+  kit.base = M;
+  kit.box('plaster', wall, -w, w, 0, H, -d, d - 0.3);
+  for (const x of [-w, w]) kit.box('matte', '#e2dccc', x - 0.35, x + 0.35, 0, H, -d, d + 0.05);
+  kit.box('matte', '#e2dccc', -w - 0.3, w + 0.3, H - 0.4, H, -d - 0.2, d + 0.15);
+  for (const z of [-d + 2, 0, d - 2]) { // finestre ad arco sui fianchi
+    for (const x of [-w - 0.02, w - 0.02]) { kit.base = M.clone().multiply(new THREE.Matrix4().makeTranslation(x, 0, z)).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2 * Math.sign(x || 1))); kit.box('glass', '#3a4048', -0.45, 0.45, 3.2, 5.6, 0, 0.06); kit.halfDisk('glass', '#3a4048', 0, 5.6, 0.45, 0, 0.06, 12); kit.base = M; }
+  }
+  const F = { M: M.clone().multiply(new THREE.Matrix4().makeTranslation(-w, 0, d)) };
+  kit.base = F.M; churchFront(kit, F, across, H, wall, { oculus: true, bell: true });
+  kit.base = M;
+  const ob2 = { ...ob, M: M.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, 0)).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2)), L: deep, W: across };
+  hipRoof(kit, 'roof', '#8a5a46', ob2, H, { eave: 0.4, pitch: 0.42, gable: true, gableMat: 'plaster', gableColor: wall });
+  kit.base = M; // guglia sul retro (OSM: 16 m)
+  kit.box('plaster', wall, -0.9, 0.9, H, H + 3.2, -d + 0.4, -d + 2.2);
+  const sp = new THREE.ConeGeometry(0.95, 4.2, 4); sp.rotateY(Math.PI / 4); sp.translate(0, H + 5.3, -d + 1.3); kit.add('matte', sp, '#7a8a86');
+  cross(kit, 0, H + 7.4, -d + 1.3, 1.1, '#3a3a3a');
+  kit.base = new THREE.Matrix4();
+  for (const id of CIM_CHAPEL) { const b = ctx.world.map.buildings.find((x) => x.id === id); if (b) { b.h = H + 3; if (b.collider) b.collider.height = b.h; } }
+}
+function cemeteryObelisk(kit, bd) { // ossario a guglia nell'angolo nord-ovest (OSM 16 m)
+  const ob = obb(bd.poly.map(W)); kit.base = ob.M;
+  kit.box('matte', '#d9d4c8', -1.4, 1.4, 0, 1.2, -1.4, 1.4);
+  const g = new THREE.CylinderGeometry(0.35, 0.95, 9, 4, 1); g.rotateY(Math.PI / 4); g.translate(0, 5.7, 0); kit.add('matte', g, '#e8e4da');
+  cross(kit, 0, 10.2, 0, 1.4, '#c9c2b0');
+  kit.base = new THREE.Matrix4(); bd.h = 11.5; if (bd.collider) bd.collider.height = bd.h;
+}
+function colombario(kit, bd) { // blocco a U dei loculi: lastre di marmo a griglia con lumini e portafiori, portico e cornicione
+  const poly = bd.poly.map(W), H = (bd.h || 7) > 9 ? 5.6 : 4.6;
+  extrudePoly(kit, poly, H, 'plaster', '#e9e5dc');
+  for (const e of edgesOf(poly)) {
+    if (e.len < 2.5) continue;
+    const F = facadeFrame(e.A, e.B, e.N), L = F.len; kit.base = F.M;
+    kit.box('matte', '#d6d0c2', -0.15, L + 0.15, H - 0.45, H + 0.1, 0, 0.45);
+    kit.box('matte', '#bdb7a8', 0, L, 0, 0.3, 0, 0.12);
+    const rows = Math.floor((H - 0.9) / 0.78), n = Math.floor((L - 0.6) / 0.86), x0 = (L - n * 0.86) / 2, r = mulberry(bd.id + Math.round(L * 10));
+    for (let i = 0; i < n; i++) for (let k = 0; k < rows; k++) {
+      const x = x0 + i * 0.86, y = 0.35 + k * 0.78, c = r() < 0.12 ? '#c9c4b8' : ['#ece9e2', '#e4e0d6', '#d8d4cc', '#e9e2d2'][Math.floor(r() * 4)];
+      kit.box('matte', c, x + 0.03, x + 0.83, y + 0.03, y + 0.75, 0, 0.03);
+      if (c === '#c9c4b8') continue; // loculo libero
+      kit.box('metal', '#8a6a3a', x + 0.36, x + 0.48, y + 0.52, y + 0.66, 0.03, 0.09); // lumino in bronzo
+      kit.box('matte', '#2a2622', x + 0.2, x + 0.64, y + 0.3, y + 0.42, 0.03, 0.035); // nome
+      if (r() < 0.55) kit.box('leaf', ['#c8302a', '#e8c020', '#f2f0ea', '#c860a0'][Math.floor(r() * 4)], x + 0.6, x + 0.76, y + 0.08, y + 0.3, 0.03, 0.16); // fiori
+    }
+  }
+  kit.base = new THREE.Matrix4();
+  bd.h = H + 0.1; if (bd.collider) bd.collider.height = bd.h;
+}
+const CIM_CUSTOM = { 367675685: colombario, 367675999: colombario, [CIM_CHAPEL[0]]: cemeteryChapel, [CIM_CHAPEL[1]]: () => {}, [CIM_CHAPEL[2]]: () => {}, 367674909: cemeteryObelisk };
+const CIM_SMALL = [367670645, 367670713, 367670906, 367670945, 367671011, 367671051, 367671360, 367671373, 367671384, 367671474, 367671508, 367671525, 367671630, 367671726, 367671730, 367671869, 367672254, 367672434, 367672477, 367672692, 367672839, 367672996, 367674802, 367675535, 367675558];
+for (const id of CIM_SMALL) CIM_CUSTOM[id] = familyChapel;
+
+function inPoly(P, x, y) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+function polyEdgeDist(P, x, y) { let b = Infinity; for (let i = 0; i < P.length; i++) { const a = P[i], c = P[(i + 1) % P.length], dx = c[0] - a[0], dy = c[1] - a[1], l2 = dx * dx + dy * dy; let u = ((x - a[0]) * dx + (y - a[1]) * dy) / l2; u = Math.max(0, Math.min(1, u)); b = Math.min(b, Math.hypot(x - a[0] - dx * u, y - a[1] - dy * u)); } return b; }
+
+function cemeteryExtras(o) { // via della Pace: mura, cancelli, viali, tombe, cipressi, parcheggio, cabina elettrica
+  const { kit, col, tryTree, inBuilding, scene, planeMesh } = o;
+  const { at, facing, local, flat, stall, lamp, done } = streetHelpers(o);
+  const r = mulberry(1919), I = () => { kit.base = new THREE.Matrix4(); };
+  const P = CIM_POLY;
+  // terna del rilievo: u lungo il muro sud (verso est), v verso nord, origine al cancello
+  const ux = 0.986, uy = 0.167, vx = -0.167, vy = 0.986;
+  const D = (u, v) => [CIM_GATE[0] + ux * u + vx * v, CIM_GATE[1] + uy * u + vy * v];
+  const rotUV = Math.atan2(uy, ux); // rotazione (dati) dell'asse u
+  const M = (u, v) => { const [x, y] = D(u, v); return new THREE.Matrix4().makeRotationY(rotUV).setPosition(x, 0, -y); };
+  // --- mura: sud, ovest e i due tratti estremi del lato nord in ciottoli di fiume a spina di pesce fra corsi di mattoni
+  // (foto 081-092 e foto dell'utente), al centro del lato nord il retro delle cappelle, a est blocchi di cemento (080, 083)
+  const gates = [{ c: CIM_GATE, w: 3.6 }, { c: [90.7, -302], w: 3.4 }, { c: [92, -198], w: 3.0, north: true }, { c: [165.5, -190], w: 3.4, north: true }];
+  for (let i = 0; i < P.length; i++) {
+    const A = P[i], B = P[(i + 1) % P.length], dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy), rot = Math.atan2(dy, dx);
+    const pebble = (A[0] === 169 && B[0] === 98) || (A[0] === 98 && B[0] === 74) || (A[0] === 74) || (A[0] === 154 && B[0] === 154) || (A[0] === 154 && B[0] === 177);
+    const chapels = A[0] === 104 && B[0] === 154; // lato nord, tratto centrale: retro intonacato delle cappelle addossate al muro
+    const cuts = [];
+    for (const g of gates) { const t = ((g.c[0] - A[0]) * dx + (g.c[1] - A[1]) * dy) / l, dd = Math.abs((g.c[0] - A[0]) * dy - (g.c[1] - A[1]) * dx) / l; if (dd < 2 && t > 0 && t < l) cuts.push([t - g.w / 2, t + g.w / 2]); }
+    const runs = []; let t0 = 0; for (const [a, b] of cuts.sort((p, q) => p[0] - q[0])) { runs.push([t0, a]); t0 = b; } runs.push([t0, l]);
+    kit.base = new THREE.Matrix4().makeRotationY(rot).setPosition(A[0], 0, -A[1]);
+    for (const [a, b] of runs) {
+      if (b - a < 0.2) continue;
+      if (pebble) {
+        kit.box('herring', '#ffffff', a, b, 0.25, 2.5, 0, 0.42);
+        kit.box('brick', '#e8dcd6', a, b, 0, 0.25, -0.03, 0.45); // zoccolo in mattoni
+        kit.box('brick', '#e6cfc6', a - 0.02, b + 0.02, 2.5, 2.62, -0.05, 0.47); // copertina: due corsi di mattoni
+        kit.box('matte', '#8f8a82', a - 0.02, b + 0.02, 2.62, 2.66, -0.06, 0.48);
+        const n = Math.max(1, Math.round((b - a) / 6.5));
+        for (let k = 0; k <= n; k++) { const x = a + (b - a) * k / n; kit.box('brick', '#e6cfc6', Math.max(a, x - 0.26), Math.min(b, x + 0.26), 0, 2.5, -0.02, 0.44); } // lesene in mattoni ai capi e ogni 6 m
+      } else if (chapels) {
+        kit.box('plaster', '#e2d9c6', a, b, 0, 3.4, 0, 0.35);
+        kit.box('matte', '#bdb3a0', a, b, 0, 0.35, -0.03, 0.38);
+        kit.box('roof', '#9a5d45', a - 0.05, b + 0.05, 3.4, 3.55, -0.25, 0.6); // coppi sulla copertina
+        for (let x = a + 2.6; x < b - 1; x += 2.6 + r() * 1.2) { kit.box('matte', '#3a4a3a', x - 0.02, x + 0.02, 0.4, 3.0, -0.03, 0); } // pluviali
+      } else {
+        kit.box('matte', '#c9c4b8', a, b, 0, 2.6, 0, 0.3);
+        for (let y = 0.2; y < 2.6; y += 0.2) kit.box('matte', '#b4afa4', a, b, y - 0.008, y + 0.008, -0.006, 0.306);
+        for (let x = a + 3; x < b; x += 3) kit.box('matte', '#a9a499', x - 0.012, x + 0.012, 0, 2.6, -0.008, 0.308);
+        kit.box('matte', '#d2cdc2', a - 0.02, b + 0.02, 2.6, 2.72, -0.04, 0.34);
+        for (let x = a + 2; x < b - 3; x += 9 + r() * 8) if (r() < 0.55) hedgeBox(kit, x, x + 2 + r() * 3, 1.9, 3.0, -0.2, 1.4, 'photinia'); // fotinie che scavalcano il muro
+      }
+      const cx = A[0] + dx / l * (a + b) / 2, cy = A[1] + dy / l * (a + b) / 2;
+      col.addPolygon(boxPolyRot(cx + dy / l * 0.2, -(cy - dx / l * 0.2), (b - a) / 2, 0.25, rot), 2.7);
+    }
+  }
+  I();
+  // --- cancelli: pilastri in pietra con la sfera, ante in ferro battuto aperte verso l'interno
+  for (const g of gates) {
+    const main = g === gates[0];
+    let best = null; for (let i = 0; i < P.length; i++) { const A = P[i], B = P[(i + 1) % P.length], l = Math.hypot(B[0] - A[0], B[1] - A[1]), dd = Math.abs((g.c[0] - A[0]) * (B[1] - A[1]) - (g.c[1] - A[1]) * (B[0] - A[0])) / l; if (!best || dd < best.dd) best = { dd, rot: Math.atan2(B[1] - A[1], B[0] - A[0]) }; }
+    kit.base = new THREE.Matrix4().makeRotationY(best.rot).setPosition(g.c[0], 0, -g.c[1]);
+    for (const k of [-1, 1]) {
+      const x = k * (g.w / 2 + 0.3);
+      kit.box('matte', '#d9d2c2', x - 0.32, x + 0.32, 0, 3.0, -0.12, 0.54);
+      kit.box('matte', '#e6e0d2', x - 0.4, x + 0.4, 3.0, 3.18, -0.2, 0.62);
+      const sph = new THREE.SphereGeometry(0.24, 12, 8); sph.translate(x, 3.42, 0.21); kit.add('matte', sph, '#e6e0d2');
+      // anta aperta a 70 gradi
+      const leaf = new THREE.Matrix4().makeTranslation(k * g.w / 2, 0, 0.2).multiply(new THREE.Matrix4().makeRotationY(-k * 1.2));
+      const KB = kit.base; kit.base = KB.clone().multiply(leaf);
+      const lw = g.w / 2 - 0.05;
+      kit.box('dark', '#1e1e1e', -k * lw - 0.03, 0.03 * k, 0.15, 0.22, -0.02, 0.02);
+      kit.box('dark', '#1e1e1e', -k * lw - 0.03, 0.03 * k, 2.15, 2.22, -0.02, 0.02);
+      for (let x2 = 0.1; x2 < lw; x2 += 0.13) { const xx = -k * x2; kit.box('dark', '#1e1e1e', xx - 0.012, xx + 0.012, 0.15, 2.25 + (main ? Math.sin(x2 / lw * Math.PI) * 0.35 : 0), -0.012, 0.012); }
+      kit.base = KB;
+    }
+    if (main) { kit.box('matte', '#b8b2a4', -g.w / 2 - 0.6, g.w / 2 + 0.6, 0, 0.1, -3, 0.6); cross(kit, 0, 3.0, 0.21, 0.9, '#1e1e1e'); }
+    if (g.north) { // cancelli sul lato nord: soglia in pietra, vialetto verso l'interno, croce sopra l'arco di ferro
+      kit.box('matte', '#bdb6a6', -g.w / 2 - 0.3, g.w / 2 + 0.3, 0, 0.08, -0.6, 0.8);
+      kit.box('matte', '#cfc7b6', -g.w / 2 + 0.2, g.w / 2 - 0.2, 0.02, 0.06, 0.8, 8);
+      for (let x2 = -g.w / 2; x2 < g.w / 2; x2 += 0.1) { const yy = 3.0 + Math.cos(x2 / g.w * Math.PI) * 0.45; kit.box('dark', '#1e1e1e', x2 - 0.012, x2 + 0.012, yy - 0.03, yy + 0.03, 0.19, 0.23); }
+      cross(kit, 0, 3.45, 0.21, 0.5, '#1e1e1e');
+    }
+  }
+  I();
+  // --- viali in ghiaia: viale centrale dal cancello, viale trasversale, vialetti tra i campi
+  const pathBox = (u0, u1, v0, v1, c = '#cfc7b6') => { kit.base = M(0, 0); kit.box('matte', c, u0, u1, 0.02, 0.06, -v1, -v0); I(); };
+  pathBox(-1.6, 1.6, 0.5, 150); pathBox(-70, 75, 84, 88); pathBox(-70, 75, 34, 36.5, '#c9c1b0'); pathBox(-70, 75, 126, 128.5, '#c9c1b0');
+  for (const u of [-42, -21, 22, 44]) pathBox(u - 1, u + 1, 2, 150, '#c9c1b0');
+  // --- tombe a terra in file, orientate verso i viali; libera la tomba di famiglia della storia
+  const tomb = (() => { const dx = CIM_TOMB[0] - CIM_GATE[0], dy = CIM_TOMB[1] - CIM_GATE[1]; return [dx * ux + dy * uy, dx * vx + dy * vy]; })();
+  const stones = ['#e8e6e0', '#8a8884', '#3a3a3c', '#b89a8e', '#d8ccb0', '#efeee9', '#5a5856'];
+  const flowers = ['#c8302a', '#e8c020', '#f2f0ea', '#c860a0', '#e86a30', '#8a2a8a'];
+  for (let v = 4; v < 150; v += 3.3) for (let u = -68; u < 74; u += 1.55) {
+    if (Math.abs(u) < 2.6 || Math.abs(v - 86) < 3.2 || Math.abs(v - 35.2) < 2.6 || Math.abs(v - 127.2) < 2.6 || [-42, -21, 22, 44].some((p) => Math.abs(u - p) < 1.9)) continue;
+    if (Math.hypot(u - tomb[0], v - tomb[1]) < 3.2) continue;
+    const [x, y] = D(u, v);
+    if (gates.some((g) => g.north && Math.hypot(x - g.c[0], y - g.c[1]) < 9)) continue; // vialetti dai cancelli nord
+    if (!inPoly(P, x, y) || polyEdgeDist(P, x, y) < 4.2 || inBuilding(x, y) || inBuilding(x + vx * 2, y + vy * 2) || inBuilding(x - vx * 2, y - vy * 2)) continue;
+    if (r() < 0.18) continue; // posti liberi
+    const c = stones[Math.floor(r() * stones.length)], c2 = r() < 0.5 ? c : stones[Math.floor(r() * stones.length)];
+    kit.base = M(u, v);
+    kit.box('matte', c, -0.5, 0.5, 0, 0.32, -0.95, 1.05); // lastra
+    kit.box('matte', c2, -0.42, 0.42, 0.32, 0.4, -0.85, 0.95);
+    const hh = 0.7 + r() * 0.6, hw = 0.3 + r() * 0.15, arch = r() < 0.3;
+    kit.box('matte', c2, -hw, hw, 0.3, 0.3 + hh, -1.2, -0.98); // lapide in testa (lato nord)
+    if (arch) kit.halfDisk('matte', c2, 0, 0.3 + hh, hw, -1.2, -0.98, 10);
+    if (r() < 0.35) cross(kit, 0, 0.3 + hh + (arch ? hw : 0), -1.09, 0.45, c2 === '#3a3a3c' ? '#b8a060' : c2);
+    kit.box('dark', '#2a2622', -0.16, 0.16, 0.3 + hh * 0.55, 0.3 + hh * 0.75, -0.979, -0.975); // foto ovale e nome
+    if (r() < 0.75) kit.box('leaf', flowers[Math.floor(r() * flowers.length)], -0.28, -0.04, 0.4, 0.72, -0.9, -0.66); // fiori
+    if (r() < 0.6) kit.box('matte', '#c8302a', 0.12, 0.24, 0.4, 0.58, -0.88, -0.76); // lumino rosso
+    col.addPolygon(boxPolyRot(x, -y, 0.5, 1.15, rotUV), 0.45);
+  }
+  I();
+  // tomba di famiglia della storia: cappa in granito scuro con l'angelo
+  {
+    kit.base = M(tomb[0], tomb[1]);
+    kit.box('matte', '#4a4846', -1.3, 1.3, 0, 0.45, -1.4, 1.4);
+    kit.box('matte', '#5a5856', -1.15, 1.15, 0.45, 0.55, -1.25, 1.25);
+    kit.box('matte', '#4a4846', -1.1, 1.1, 0.45, 2.1, -1.7, -1.35);
+    kit.prism('matte', '#4a4846', [[-1.1, 2.1], [1.1, 2.1], [0, 2.6]], -1.7, -1.35);
+    kit.box('metal', '#b8a060', -0.6, 0.6, 1.5, 1.7, -1.34, -1.32); // nome in bronzo
+    statue(kit, 0, 2.6, -1.52, 0.75);
+    for (const k of [-0.8, 0.8]) kit.box('matte', '#c8302a', k - 0.08, k + 0.08, 0.55, 0.78, 1.0, 1.16);
+    I();
+    const [x, y] = D(tomb[0], tomb[1]); col.addPolygon(boxPolyRot(x, -y, 1.3, 1.6, rotUV), 0.6);
+  }
+  // croce monumentale all'incrocio dei viali
+  { kit.base = M(0, 86); kit.box('matte', '#bdb6a6', -1.6, 1.6, 0, 0.4, -1.6, 1.6); kit.box('matte', '#d6cfbf', -0.8, 0.8, 0.4, 1.2, -0.8, 0.8); cross(kit, 0, 1.2, 0, 5.2, '#e9e5da'); I();
+    const [x, y] = D(0, 86); col.addPolygon(boxPolyRot(x, -y, 1.6, 1.6, rotUV), 6); }
+  // cipressi lungo il viale centrale e il trasversale; fontanella e cestini
+  for (let v = 8; v < 148; v += 11) for (const k of [-1, 1]) { if (Math.abs(v - 86) < 5) continue; const [x, y] = D(k * 3.4, v); if (inPoly(P, x, y) && !inBuilding(x, y)) tryTree(x, y, (px, pz) => cypress(kit, px, pz, 8 + r() * 3)); }
+  for (let u = -60; u < 70; u += 14) { if (Math.abs(u) < 6) continue; const [x, y] = D(u, 89.6); if (inPoly(P, x, y) && polyEdgeDist(P, x, y) > 3 && !inBuilding(x, y)) tryTree(x, y, (px, pz) => cypress(kit, px, pz, 7 + r() * 2)); }
+  { kit.base = M(2.6, 6); kit.box('matte', '#8a8884', -0.3, 0.3, 0, 0.9, -0.3, 0.3); kit.box('metal', '#6a6a66', -0.05, 0.05, 0.9, 1.15, -0.05, 0.25); kit.box('matte', '#2a5a3a', 0.8, 1.4, 0, 0.9, -0.4, 0.2); I(); }
+  // --- parcheggio a ovest (anello di strade OSM 43/512): asfalto, stalli, aiuola con l'albero
+  {
+    const pk = [[66, -305], [82, -302], [88, -341], [72, -343]];
+    const g = new THREE.ShapeGeometry(new THREE.Shape(pk.map(([x, y]) => new THREE.Vector2(x, y)))); g.rotateX(-Math.PI / 2); g.translate(0, 0.05, 0);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#77746f', roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -5 })); m.receiveShadow = true; scene.add(m);
+    const lr = Math.atan2(-39, 6); // lato lungo (verso sud)
+    for (let k = 0; k < 13; k++) { const t = (k + 0.5) / 13; for (const [x0, y0, x1, y1] of [[66, -305, 72, -343], [82, -302, 88, -341]]) { const x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t; kit.base = new THREE.Matrix4().makeRotationY(lr).setPosition(x, 0, -y); kit.box('matte', '#ecebe6', -0.06, 0.06, 0.05, 0.065, x0 < 70 ? 0 : -5, x0 < 70 ? 5 : 0); } }
+    I();
+    tryTree(77, -322, (px, pz) => addTree('broad', px, pz, 7, { tint: leafTint('#4a7a34', 0.66), w: 0.9 }));
+    o.pole(73, -346, 0.15, 0.99, ['parking']);
+  }
+  // --- cabina elettrica a torre all'angolo sud-ovest (foto 103): bianca, fori di ventilazione, isolatori e fili
+  {
+    kit.base = new THREE.Matrix4().makeRotationY(rotUV).setPosition(88.8, 0, 346.6);
+    kit.box('plaster', '#efede6', -1.5, 1.5, 0, 8.2, -1.5, 1.5);
+    kit.box('matte', '#d9d6ce', -1.75, 1.75, 8.2, 8.5, -1.75, 1.75);
+    for (const x of [-0.8, 0, 0.8]) kit.disk('dark', '#2a2a2a', x, 7.3, 0.17, 1.5, 1.53, 10);
+    kit.box('dark', '#5a6066', -0.5, 0.5, 0, 2.2, 1.5, 1.53);
+    for (const x of [-0.9, 0, 0.9]) { kit.box('metal', '#7a6a5a', x - 0.04, x + 0.04, 6.0, 6.6, 1.5, 2.1); kit.disk('matte', '#6a4a3a', x, 6.6, 0.08, 1.95, 2.15, 8); }
+    I(); col.addPolygon(boxPolyRot(88.8, 346.6, 1.6, 1.6, rotUV), 8.5);
+  }
+  // cassonetti verdi del verde (foto 091/097)
+  for (const [x, y] of [[183, -331.6], [185.4, -331.3]]) { kit.base = new THREE.Matrix4().makeRotationY(rotUV).setPosition(x, 0, -y); kit.box('matte', '#2f6a3a', -0.6, 0.6, 0.1, 1.25, -0.5, 0.5); kit.box('matte', '#2a5a32', -0.65, 0.65, 1.25, 1.32, -0.55, 0.55); I(); col.addPolygon(boxPolyRot(x, -y, 0.65, 0.55, rotUV), 1.3); }
+  for (let s = 20; s < 240; s += 36) lamp(s, 1);
+  o.pole(...facing(60, 1, 3.4, false), ['limit50']);
+  // --- lato nord: piazzale in ghiaia bianca davanti ai due cancelli, campi di grano fino alla ferrovia (CIM_FIELDS)
+  {
+    // papaveri e fiordalisi sul bordo dei campi verso il piazzale e la strada
+    for (const F of CIM_FIELDS) for (let i = 0; i < F.length; i++) {
+      const a = F[i], b = F[(i + 1) % F.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l;
+      for (let t = 0; t < l; t += 0.5) {
+        if (r() > 0.4) continue;
+        const d = 0.3 + r() * 1.4, x = a[0] + (b[0] - a[0]) * t / l + nx * d, y = a[1] + (b[1] - a[1]) * t / l + ny * d;
+        if (!inPoly(F, x, y)) continue;
+        const h = 0.6 + r() * 0.35, c = r() < 0.82 ? '#c81e22' : r() < 0.6 ? '#3a5ac8' : '#f2efe4';
+        kit.box('leaf', '#4a6a2a', x - 0.01, x + 0.01, 0, h, -y - 0.01, -y + 0.01);
+        kit.box('leaf', c, x - 0.06, x + 0.06, h, h + 0.07, -y - 0.06, -y + 0.06);
+      }
+    }
+    // siepe spontanea sul lato ovest del grano e filare di alberi lungo la massicciata
+    kit.base = new THREE.Matrix4().makeRotationY(Math.PI / 2 - 0.02).setPosition(50, 0, 199); hedgeBox(kit, 0, 50, 0, 2.8, -0.9, 0.9, 'wild'); I();
+    col.addPolygon(boxPolyRot(50.5, 173.5, 0.9, 25, -0.02), 2.6);
+    for (let x = -12; x < 58; x += 5 + r() * 3) tryTree(x, -141.4 + r() * 1.5 + x * 0.022, (px, pz) => addTree(r() < 0.3 ? 'aspen' : 'broad', px, pz, 8 + r() * 5, { tint: leafTint('#4a7a34', 0.6 + r() * 0.2), w: 0.8 + r() * 0.3 }));
+    for (let x = 60; x < 176; x += 9 + r() * 12) { if (r() < 0.5) continue; const [px, py] = [x, -143.2 + (x - 60) * 0.022]; kit.base = new THREE.Matrix4().makeRotationY(r() * 3).setPosition(px, 0, -py); hedgeBox(kit, -1.2, 1.2, 0, 1.4 + r(), -0.9, 0.9, 'wild'); I(); }
+    // piazzale: lampioni a fungo, cestini, fontanella, panchina e cartello del cimitero
+    for (const [x, y] of [[100, -187], [130, -181.5], [160, -175], [174, -186]]) { discLamp(kit, x, y, 6); col.addPolygon(boxPolyRot(x, -y, 0.15, 0.15, 0), 6); }
+    const fr = (x, y, rr) => { kit.base = new THREE.Matrix4().makeRotationY(rr).setPosition(x, 0, -y); };
+    const wr = Math.atan2(4, 23); // muro nord-est
+    fr(158, -189.6, wr); kit.box('matte', '#2f5a3a', -0.35, 0.35, 0, 1.0, -1.0, -0.4); kit.box('matte', '#2a5032', -0.38, 0.38, 1.0, 1.05, -1.03, -0.37); // cestino
+    fr(171.5, -188.4, wr); kit.box('matte', '#8a8884', -0.25, 0.25, 0, 0.95, -0.7, -0.2); kit.box('metal', '#6a6a66', -0.04, 0.04, 0.85, 1.05, -0.95, -0.45); kit.box('matte', '#6a6860', -0.45, 0.45, 0, 0.05, -1.3, -0.1); // fontanella
+    fr(112, -194.0, Math.atan2(9, 50)); kit.box('dark', '#5a4030', -1.0, 1.0, 0.42, 0.47, -0.9, -0.5); kit.box('dark', '#5a4030', -1.0, 1.0, 0.5, 0.85, -0.52, -0.47); for (const x of [-0.85, 0.85]) kit.box('metal', '#3a3a3a', x - 0.04, x + 0.04, 0, 0.45, -0.9, -0.5); // panchina
+    I();
+    col.addPolygon(boxPolyRot(158, 188.9, 0.4, 0.35, wr), 1.0);
+    col.addPolygon(boxPolyRot(112, 193.3, 1.0, 0.25, Math.atan2(9, 50)), 0.5);
+    o.pole(98, -186.6, -0.97, -0.24, ['parking']);
+  }
+  void at; void local; void stall; void planeMesh; void scene;
+  done();
+}
+
+// ---------------------------------------------------------------- via Kennedy
+function discLamp(kit, x, y, h = 6) { // lampione a fungo: palo grigio e piatto circolare (via delle Magnolie, via degli Ontani)
+  kit.base = new THREE.Matrix4().makeTranslation(x, 0, -y);
+  kit.box('metal', '#8d9298', -0.06, 0.06, 0, h, -0.06, 0.06);
+  const g = new THREE.CylinderGeometry(0.55, 0.3, 0.16, 16); g.translate(0, h + 0.1, 0); kit.add('metal', g, '#8d9298');
+  const l = new THREE.CylinderGeometry(0.32, 0.32, 0.02, 16); l.translate(0, h + 0.01, 0); kit.add('glass', l, '#eef0e6');
+  kit.base = new THREE.Matrix4();
+}
+function edgeDashes(o, s0, s1, col = '#b8443a', step = 3) { // linee di margine rosse tratteggiate (via Kennedy)
+  const { kit, chain, W2 } = o;
+  for (let s = s0; s < s1; s += step) for (const sd of [-1, 1]) {
+    const q = chain.at(s), x = q.x + q.rx * sd * (W2 - 0.35), y = q.y + q.ry * sd * (W2 - 0.35);
+    if (o.otherDist(x, y) < 1.5) continue;
+    kit.base = new THREE.Matrix4().makeRotationY(Math.atan2(q.ty, q.tx)).setPosition(x, 0, -y);
+    kit.box('matte', col, -step * 0.3, step * 0.3, 0.1, 0.112, -0.07, 0.07);
+  }
+  kit.base = new THREE.Matrix4();
+}
+function kennedyExtras(o) {
+  const { kit, col, pole, tryTree, inBuilding, chain, W2 } = o;
+  const { at, facing, local, flat, lamp, tree, done } = streetHelpers(o);
+  const r = mulberry(7401), I = () => { kit.base = new THREE.Matrix4(); };
+  edgeDashes(o, 8, chain.len - 6);
+  for (let s = 14; s < chain.len - 5; s += 35) lamp(s, 1);
+  pole(...facing(5, 1, W2 + 0.9, false), ['limit30']); pole(...facing(5, -1, W2 + 0.9, true), ['limit30']);
+  pole(...facing(chain.len - 8, -1, W2 + 0.9, false), ['noTrucks']);
+  flat(2, 22, 1, W2, W2 + 2.2, '#9a8e86'); // marciapiede in autobloccanti rossi e grigi all'angolo (foto v0000)
+  // pergola di vite davanti al capannone vetrato (s 24-42)
+  { kit.base = local(24, 1, W2 + 3.2);
+    for (let x = 0; x <= 18; x += 3) { kit.box('metal', '#5a5a56', x - 0.04, x + 0.04, 0, 2.6, -0.04, 0.04); kit.box('metal', '#5a5a56', x - 0.04, x + 0.04, 2.55, 2.6, -0.04, 2.0); }
+    for (let x = 0; x < 18; x += 1.5) hedgeBox(kit, x, x + 1.4, 2.5, 2.95, -0.3, 2.0, 'wild', { dens: 0.5 });
+    I(); }
+  // alberi dei giardini: magnolia, palme, aceri giapponesi rossi, olivo, ulivi
+  tree(10, -1, W2 + 6, 'broad', 8, 1.1, '#2f5a2a');
+  for (const [s, sd, off] of [[34, 1, 12], [83, -1, 10], [86, -1, 13], [132, 1, 10], [165, 1, 9], [168, 1, 12]]) { const { x, y } = at(s, sd, off); tryTree(x, y, (px, pz) => palm(kit, px, pz, r, 6 + r() * 2)); }
+  for (const [s, sd] of [[60, -1], [72, 1], [116, 1]]) { const { x, y } = at(s, sd, W2 + 4); tryTree(x, y, (px, pz) => blobTree(kit, px, pz, r, { h: 2.2, r: 1.4, cols: ['#8a2c2a', '#9c3a30'] })); }
+  tree(130, -1, W2 + 6, 'broad', 5, 0.8, '#6a7a5a');
+  for (const s of [52, 56]) { const { x, y } = at(s, -1, W2 + 3); tryTree(x, y, (px, pz) => blobTree(kit, px, pz, r, { h: 1.0, r: 1.1, cols: ['#d84a7a', '#e86a8a', '#c8302a'] })); } // azalee
+  // cantiere (s 168-190): rete arancione, bagno chimico rosso, cumulo di ghiaia, cartello
+  { const M = local(176, -1, W2 + 6); kit.base = M;
+    kit.box('matte', '#c8302a', -0.6, 0.6, 0, 2.3, 0, 1.2); kit.box('matte', '#f2f2ee', -0.62, 0.62, 2.3, 2.4, -0.02, 1.22); kit.box('matte', '#f2f2ee', -0.4, 0.4, 1.6, 1.85, -0.03, 0);
+    const g = new THREE.ConeGeometry(2.2, 1.3, 10); g.translate(5, 0.65, 4); kit.add('matte', g, '#a9a499');
+    I(); const p = at(176, -1, W2 + 6.6); col.addPolygon(boxPolyRot(p.x, -p.y, 0.7, 0.7, 0), 2.4); }
+  void inBuilding; void pole;
+  done();
+}
+
+// ---------------------------------------------------------------- via delle Magnolie
+function magnolieExtras(o, west) {
+  const { kit, col, tryTree, chain, W2, scene } = o;
+  const { at, facing, local, flat, stall, tree, done } = streetHelpers(o);
+  const r = mulberry(7502), I = () => { kit.base = new THREE.Matrix4(); };
+  for (let s = 10; s < chain.len - 4; s += 33) { const { x, y } = at(s, -1, W2 + 1.75); if (!o.inBuilding(x, y) && o.otherDist(x, y) > 2) { discLamp(kit, x, y); col.addPolygon(boxPolyRot(x, -y, 0.15, 0.15, 0), 6); } }
+  if (!west) { edgeDashes(o, chain.len - 10, chain.len - 2, '#b8443a', 1.2); done(); return; }
+  // piazzale di parcheggio all'inizio (foto v0000): asfalto, stalli, albero fiorito, cartello del passaggio pedonale
+  flat(2, 30, -1, W2 + 2, W2 + 18, '#6e6c68');
+  for (let s = 4; s < 28; s += 2.6) stall(s, -1, W2 + 7, 5);
+  { const { x, y } = at(14, -1, W2 + 4); tryTree(x, y, (px, pz) => blobTree(kit, px, pz, r, { h: 3.2, r: 1.8, cols: ['#8a4a5a', '#a05a6a', '#6a3a3a'] })); }
+  o.pole(...facing(9, -1, W2 + 1.6, false), ['pedestrian']);
+  for (let s = 40; s < 120; s += 16) { const { x, y } = at(s, 1, W2 + 9 + r() * 20); tryTree(x, y, (px, pz) => blobTree(kit, px, pz, r, { h: 2.6, r: 1.3 })); } // alberelli nel prato
+  // campo da calcio di allenamento (OSM) con le porte, sabbia del beach volley, pallone pressostatico bianco
+  const W3 = (x, y) => [x, -y];
+  const goal = (a, b, w = 7.3, h = 2.44) => { // porta al centro del lato a-b (dati), aperta verso l'interno
+    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, rot = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    kit.base = new THREE.Matrix4().makeRotationY(rot).setPosition(...[mx, 0, -my]);
+    for (const x of [-w / 2, w / 2]) kit.box('metal', '#f4f4f0', x - 0.06, x + 0.06, 0, h, -0.06, 0.06);
+    kit.box('metal', '#f4f4f0', -w / 2 - 0.06, w / 2 + 0.06, h - 0.12, h, -0.06, 0.06);
+    for (const x of [-w / 2, w / 2]) kit.box('metal', '#c9ccd0', x - 0.03, x + 0.03, 0, 0.05, 0, 1.8);
+    kit.box('dark', '#d8d8d2', -w / 2, w / 2, 0.05, h - 0.1, 1.78, 1.8); // rete
+    I(); const p = W3(mx, my); col.addPolygon(boxPolyRot(p[0], p[1], w / 2, 0.15, rot), h);
+  };
+  const pitch = (Q, lines = true) => { // Q: 4 vertici (dati) del rettangolo; righe bianche lungo il bordo e la metà
+    if (lines) for (let i = 0; i < 4; i++) { const a = Q[i], b = Q[(i + 1) % 4], l = Math.hypot(b[0] - a[0], b[1] - a[1]); kit.base = new THREE.Matrix4().makeRotationY(Math.atan2(b[1] - a[1], b[0] - a[0])).setPosition(a[0], 0, -a[1]); kit.box('matte', '#f0f0ea', 0, l, 0.1, 0.112, -0.06, 0.06); }
+    I();
+  };
+  const fq = [[-526, -387], [-498, -426], [-568, -479], [-597, -438]];
+  pitch(fq);
+  goal(fq[0], fq[1], 5); goal(fq[2], fq[3], 5);
+  for (const Q of [[[-502, -376], [-480, -407], [-495, -418], [-518, -388]], [[-502, -376], [-488, -365], [-466, -396], [-480, -407]]]) pitch(Q);
+  { // beach volley: sabbia, rete, pali
+    const Q = [[-501, -328], [-494, -324], [-481, -348], [-487, -352]];
+    const g = new THREE.ShapeGeometry(new THREE.Shape(Q.map(([x, y]) => new THREE.Vector2(x, y)))); g.rotateX(-Math.PI / 2); g.translate(0, 0.06, 0);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#d9c9a0', roughness: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -5 })); m.receiveShadow = true; scene.add(m);
+    const a = [(Q[0][0] + Q[3][0]) / 2, (Q[0][1] + Q[3][1]) / 2], b = [(Q[1][0] + Q[2][0]) / 2, (Q[1][1] + Q[2][1]) / 2];
+    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    kit.base = new THREE.Matrix4().makeRotationY(Math.atan2(b[1] - a[1], b[0] - a[0])).setPosition(mx, 0, -my);
+    for (const x of [-4.6, 4.6]) kit.box('metal', '#c9ccd0', x - 0.05, x + 0.05, 0, 2.6, -0.05, 0.05);
+    kit.box('dark', '#2a2a2a', -4.5, 4.5, 1.6, 2.43, -0.01, 0.01); kit.box('matte', '#f2f2ee', -4.5, 4.5, 2.36, 2.43, -0.02, 0.02);
+    I();
+  }
+  { // pallone bianco (tensostruttura) sul campo ovale: semi-ellissoide con le costole
+    const cx = -459.5, cy = -375.5, phi = Math.atan2(29, 35);
+    const g = new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2); g.scale(9.5, 9, 21); g.rotateY(phi); g.translate(cx, 0, -cy); kit.add('matte', g, '#eeeee8');
+    for (let k = -18; k <= 18; k += 3) { const t = new THREE.TorusGeometry(1, 0.012, 4, 24, Math.PI); const z = k / 21, s = Math.sqrt(Math.max(0, 1 - z * z)); t.scale(9.55 * s, 9.05 * s, 1); t.translate(0, 0, k); t.rotateY(phi); t.translate(cx, 0, -cy); kit.add('matte', t, '#b8bab8'); }
+    col.addPolygon(boxPolyRot(cx, -cy, 20, 9, Math.atan2(-35, 29)), 9);
+  }
+  // pali dei fari del campo e grandi tigli/ippocastani lungo la rete (foto v0105_Lt, v0175_Lt)
+  for (const p of [[-523, -392], [-503, -423], [-571, -474], [-592, -444]]) { kit.base = new THREE.Matrix4().makeTranslation(p[0], 0, -p[1]); kit.box('metal', '#a9aeb2', -0.1, 0.1, 0, 12, -0.1, 0.1); kit.box('metal', '#8d9298', -0.6, 0.6, 11.4, 12.2, -0.2, 0.2); I(); col.addPolygon(boxPolyRot(p[0], -p[1], 0.2, 0.2, 0), 12); }
+  for (let s = 104; s < 180; s += 12) tree(s, -1, W2 + 6 + r() * 3, 'broad', 10 + r() * 3, 1.3, '#3f6a2e');
+  // alberi giovani nei prati, pioppi in fondo
+  for (let s = 140; s < 175; s += 7) { const { x, y } = at(s, 1, W2 + 8 + r() * 14); tryTree(x, y, (px, pz) => blobTree(kit, px, pz, r, { h: 2.2, r: 1.2, cols: ['#6a8a3a', '#7a9a44'] })); }
+  done(); void W3;
+}
+
+// ---------------------------------------------------------------- via degli Ontani
+function ontaniExtras(o) {
+  const { kit, col, tryTree, chain, W2 } = o;
+  const { at, facing, local, tree, done } = streetHelpers(o);
+  const r = mulberry(7603), I = () => { kit.base = new THREE.Matrix4(); };
+  for (let s = 12; s < chain.len - 4; s += 34) { const { x, y } = at(s, 1, W2 + 1.75); if (!o.inBuilding(x, y) && o.otherDist(x, y) > 2) { discLamp(kit, x, y); col.addPolygon(boxPolyRot(x, -y, 0.15, 0.15, 0), 6); } }
+  // mini rotatoria all'incrocio con via delle Magnolie e via dell'Unità d'Italia (anello OSM 341)
+  { const cx = -339, cy = -398; const g = new THREE.CylinderGeometry(5.2, 5.4, 0.22, 28); g.translate(cx, 0.11, -cy); kit.add('matte', g, '#bdb8ae');
+    const g2 = new THREE.CylinderGeometry(4.9, 4.9, 0.05, 28); g2.translate(cx, 0.245, -cy); kit.add('leaf', g2, '#5f7a3a');
+    col.addPolygon(boxPolyRot(cx, -cy, 3.6, 3.6, 0.4), 0.3);
+    kit.base = new THREE.Matrix4().makeTranslation(cx, 0, -cy + 4.2); kit.box('matte', '#e8c020', -0.15, 0.15, 0, 0.9, -0.15, 0.15); I();
+    o.pole(cx, cy - 4.2, 0, -1, ['keepRight']); }
+  // terreno in vendita col cartello (s 70, lato est), serra a tunnel (s 210-245, lato est)
+  { kit.base = local(72, -1, W2 + 6); for (const x of [-0.9, 0.9]) kit.box('matte', '#6a5a46', x - 0.05, x + 0.05, 0, 2.4, -0.05, 0.05); kit.box('matte', '#2a6a3a', -1.0, 1.0, 1.4, 2.2, 0.05, 0.08); I();
+    const m = o.planeMesh(1.9, 0.7, textTex('VENDESI', { bg: '#2a6a3a', fg: '#f4f4f0', font: 'bold 80px Arial', w: 512, h: 190 })); m.matrix.copy(local(72, -1, W2 + 6)).multiply(new THREE.Matrix4().makeTranslation(0, 1.8, 0.09).multiply(new THREE.Matrix4().makeRotationY(Math.PI))); o.scene.add(m); }
+  { const M = local(226, -1, W2 + 9); kit.base = M; const rr = 2.6;
+    const g = new THREE.CylinderGeometry(rr, rr, 30, 16, 1, true, -Math.PI / 2, Math.PI); g.rotateZ(Math.PI / 2); g.scale(1, 0.85, 1); kit.add('glass', g, '#e4e8e4');
+    for (let x = -15; x <= 15; x += 3) { const t = new THREE.TorusGeometry(rr, 0.03, 4, 16, Math.PI); t.rotateY(Math.PI / 2); t.scale(1, 0.85, 1); t.translate(x, 0, 0); kit.add('metal', t, '#9aa0a5'); }
+    I(); const p = at(226, -1, W2 + 9); col.addPolygon(boxPolyRot(p.x, -p.y, 15, rr, Math.atan2(p.q.ty, p.q.tx)), 2.2); }
+  for (const [s, off] of [[100, 6], [118, 8], [150, 7], [176, 5], [254, 9], [262, 6]]) tree(s, 1, W2 + off, 'broad', 6 + r() * 3, 0.9, '#4a7a34');
+  for (const s of [268, 276]) { const { x, y } = at(s, 1, W2 + 7); tryTree(x, y, (px, pz) => palm(kit, px, pz, r, 6)); }
+  for (const s of [40, 84, 138, 196]) { const { x, y } = at(s, -1, W2 + 8 + r() * 10); tryTree(x, y, (px, pz) => blobTree(kit, px, pz, r, { h: 3, r: 1.6 })); }
+  o.pole(...facing(212, -1, W2 + 1.0, false), ['pedestrian']);
+  done();
+}
+
+// ---------------------------------------------------------------- via dell'Unità d'Italia
+const UNITA_TRENCH = [[-389.5, -255.9], [-427.8, -181.8], [-453.0, -127.9], [-506.5, -22.2]];
+function unitaExtras(o, north) {
+  const { kit, col, tryTree, chain, W2, world } = o;
+  const { at, facing, tree, lamp, done } = streetHelpers(o);
+  const r = mulberry(7704);
+  for (let s = 10; s < chain.len - 4; s += 34) lamp(s, 1, W2 + 2.4);
+  if (!north) {
+    // filare di frassini e platani giovani sul prato davanti al supermercato (foto 058-070)
+    for (let s = 36; s < 128; s += 9) tree(s, 1, W2 + 7 + r() * 1.5, 'broad', 8 + r() * 2, 0.8, '#5a8a3a');
+    for (const s of [60, 96]) tree(s, -1, W2 + 9, 'broad', 7, 0.9, '#4a7a34');
+    // totem alto arancione delle insegne (generico) all'ingresso della trincea
+    { const { q, x, y } = at(chain.len - 6, 1, W2 + 5); kit.base = new THREE.Matrix4().makeRotationY(Math.atan2(q.ty, q.tx)).setPosition(x, 0, -y);
+      kit.box('matte', '#e2e0da', -0.5, 0.5, 0, 7.5, -0.5, 0.5); kit.box('matte', '#e8742a', -0.52, 0.52, 4.6, 7.2, -0.52, 0.52); kit.base = new THREE.Matrix4(); col.addPolygon(boxPolyRot(x, -y, 0.55, 0.55, 0), 7.5); }
+    o.pole(...facing(6, 1, W2 + 1.0, false), ['limit50']);
+  }
+  // sopra la trincea: siepi di leyland dietro la rete e lampioni sui cigli (sottopasso in underpass.js)
+  if (!north) {
+    const res = routeChain(world.map, UNITA_TRENCH);
+    if (res) {
+      const T = res.chain;
+      for (let s = 30; s < T.len - 20; s += 4) for (const [sd, off] of [[-1, 4.9], [1, 6.9]]) {
+        if (s > 78 && s < 152) continue; // galleria: sopra passano i binari e via Roma
+        if (r() < 0.25) continue;
+        const q = T.at(s), x = q.x + q.rx * sd * off, y = q.y + q.ry * sd * off;
+        if (o.inBuilding(x, y) || o.otherDist(x, y) < 2.5) continue;
+        kit.base = new THREE.Matrix4().makeRotationY(Math.atan2(q.ty, q.tx)).setPosition(x, 0, -y);
+        hedgeBox(kit, -2.1, 2.1, 0, 3.4 + r() * 1.6, -0.8, 0.8, 'leyland');
+      }
+      kit.base = new THREE.Matrix4();
+      for (let s = 20; s < T.len - 10; s += 30) { if (s > 74 && s < 156) continue; const q = T.at(s), x = q.x + q.rx * 6.6, y = q.y + q.ry * 6.6; if (!o.inBuilding(x, y)) { streetLamp(kit, x, y, -q.rx, -q.ry); col.addPolygon(boxPolyRot(x, -y, 0.2, 0.2, 0), 9); } }
+    }
+  }
+  if (north) for (let s = 30; s < chain.len; s += 22) tree(s, -1, W2 + 7 + r() * 4, 'broad', 9 + r() * 4, 1.1, '#3f6a2e');
+  void tryTree;
+  done();
+}
+
+// ---------------------------------------------------------------- via Primo Maggio e il campo sportivo
+const PM_MAIN = [[-783, 105], [-726, 121], [-754, 222], [-812, 206]]; // campo principale (OSM), lati corti 0-1 e 2-3
+const PM_TRAIN = [[-831, 121], [-803, 128], [-821, 202], [-850, 195]];
+function pmExtras(o) {
+  const { kit, col, tryTree, inBuilding, chain, W2, scene } = o;
+  const { at, facing, local, flat, stall, car, lamp, tree, done } = streetHelpers(o);
+  const r = mulberry(7805), I = () => { kit.base = new THREE.Matrix4(); };
+  for (let s = 12; s < chain.len - 4; s += 36) lamp(s, 1);
+  // tratto del campo: s dove l'asse passa davanti al complesso (x -860 .. -713)
+  const sA = chain.project(-858, 62).s, sB = chain.project(-712, 90).s;
+  // striscia di parcheggio a pettine tra la via e il muro di cinta (foto 088-106)
+  flat(sA, sB, -1, W2, W2 + 6.2, '#6e6c68');
+  for (let s = sA + 2; s < sB - 2; s += 2.5) stall(s, -1, W2 + 0.4, 5.4);
+  // muro di cinta a pannelli prefabbricati in cemento, pilastri a H ogni 2,5 m, alto 2,6 m
+  const gates = [sA + (sB - sA) * 0.55, sA + (sB - sA) * 0.82];
+  for (let s = sA; s < sB - 0.1; s += 2.5) {
+    const isGate = gates.some((g) => s >= g - 3 && s < g + 3);
+    kit.base = local(s, -1, W2 + 6.4);
+    kit.box('matte', '#bdb8ac', -0.12, 0.12, 0, 2.75, 0, 0.28);
+    if (isGate) continue;
+    for (let k = 0; k < 5; k++) { const y = k * 0.52; kit.box('matte', k % 2 ? '#c4bfb3' : '#bab5a9', 0.12, 2.38, y, y + 0.5, 0.06, 0.2); }
+    if (r() < 0.25) kit.box('matte', '#7a8060', 0.3 + r(), 1.8, 0, 0.4 + r() * 0.8, 0.2, 0.21); // muffa e macchie
+    const p = at(s + 1.25, -1, W2 + 6.55); col.addPolygon(boxPolyRot(p.x, -p.y, 1.3, 0.15, Math.atan2(p.q.ty, p.q.tx)), 2.6);
+  }
+  I();
+  // cancelli in lamiera blu (due carrai e il pedonale), bandiera, bacheca, contenitore degli abiti usati
+  for (const g of gates) {
+    kit.base = local(g, -1, W2 + 6.5);
+    kit.box('metal', '#3a6ab0', -2.9, -0.05, 0, 2.6, 0.08, 0.14); kit.box('metal', '#3a6ab0', 0.05, 2.9, 0, 2.6, 0.08, 0.14);
+    for (let x = -2.8; x < 2.9; x += 0.4) kit.box('metal', '#2f5a98', x, x + 0.04, 0.1, 2.5, 0.14, 0.16);
+    I();
+    const p = at(g, -1, W2 + 6.55); col.addPolygon(boxPolyRot(p.x, -p.y, 3, 0.15, Math.atan2(p.q.ty, p.q.tx)), 2.6);
+  }
+  { kit.base = local(gates[0] + 6, -1, W2 + 7.2); kit.box('metal', '#d9dcdd', -0.06, 0.06, 0, 11, -0.06, 0.06); I();
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.0), new THREE.MeshStandardMaterial({ map: canvasTex('flagIT', 96, 64, (g) => { g.fillStyle = '#1e8a3e'; g.fillRect(0, 0, 32, 64); g.fillStyle = '#f4f4f0'; g.fillRect(32, 0, 32, 64); g.fillStyle = '#c8202a'; g.fillRect(64, 0, 32, 64); }), side: THREE.DoubleSide, roughness: 0.8 }));
+    fl.matrixAutoUpdate = false; fl.matrix.copy(local(gates[0] + 6, -1, W2 + 7.2)).multiply(new THREE.Matrix4().makeTranslation(0.78, 10.4, 0)); scene.add(fl);
+    const p = at(gates[0] + 6, -1, W2 + 7.2); col.addPolygon(boxPolyRot(p.x, -p.y, 0.1, 0.1, 0), 11); }
+  { kit.base = local(gates[1] - 6, -1, W2 + 6.2); kit.box('matte', '#6a5a46', -0.9, 0.9, 0.9, 2.1, -0.06, 0); kit.box('matte', '#f2efe6', -0.8, 0.8, 1.0, 2.0, -0.07, -0.06); for (let i = 0; i < 4; i++) kit.box('matte', ['#e8c020', '#c8302a', '#2a5aa8', '#f4f4f0'][i], -0.7 + i * 0.38, -0.4 + i * 0.38, 1.2 + (i % 2) * 0.3, 1.6 + (i % 2) * 0.3, -0.075, -0.07); I(); }
+  { kit.base = local(sA + 8, -1, W2 + 5.6); kit.box('matte', '#3e9a5a', -0.8, 0.8, 0, 1.9, -0.6, 0.6); kit.box('matte', '#2e7a46', -0.82, 0.82, 1.9, 2.05, -0.62, 0.62); I(); const p = at(sA + 8, -1, W2 + 5.6); col.addPolygon(boxPolyRot(p.x, -p.y, 0.8, 0.6, Math.atan2(p.q.ty, p.q.tx)), 2); }
+  o.pole(...facing(sA + 14, -1, W2 + 6.0, true), ['parking', 'noParking']);
+  o.pole(...facing(gates[1] + 8, -1, W2 + 6.0, true), ['parking', 'noParking']);
+  for (const s of [sA + 20, sA + 52, sB - 30]) car(s, -1, W2 + 3.2, true);
+  // platani capitozzati dentro il muro (foto 078-100)
+  for (let s = sA + 6; s < sB - 4; s += 9) tree(s, -1, W2 + 9.5, 'broad', 8 + r() * 2, 1.4, '#6a7a4a');
+  // --- campo principale: erba a strisce, righe, porte, panchine, recinzione bassa, reti parapalloni, torri faro
+  const Q = PM_MAIN, A0 = [(Q[0][0] + Q[1][0]) / 2, (Q[0][1] + Q[1][1]) / 2], A1 = [(Q[2][0] + Q[3][0]) / 2, (Q[2][1] + Q[3][1]) / 2];
+  const len = Math.hypot(A1[0] - A0[0], A1[1] - A0[1]), wid = Math.hypot(Q[1][0] - Q[0][0], Q[1][1] - Q[0][1]), rot = Math.atan2(A1[1] - A0[1], A1[0] - A0[0]);
+  const C = [(A0[0] + A1[0]) / 2, (A0[1] + A1[1]) / 2];
+  const PM = new THREE.Matrix4().makeRotationY(rot).setPosition(C[0], 0, -C[1]); // x lungo il campo, z di traverso
+  const L2 = len / 2 - 3, W2p = wid / 2 - 3;
+  kit.base = PM;
+  for (let x = -L2, k = 0; x < L2 - 0.01; x += (2 * L2) / 14, k++) kit.box('matte', k % 2 ? '#4a7a34' : '#557f3a', x, x + (2 * L2) / 14, 0.09, 0.1, -W2p - 2.5, W2p + 2.5);
+  const line = (x0, x1, z0, z1) => kit.box('matte', '#f2f2ec', Math.min(x0, x1) - 0.06, Math.max(x0, x1) + 0.06, 0.1, 0.112, Math.min(z0, z1) - 0.06, Math.max(z0, z1) + 0.06);
+  line(-L2, L2, -W2p, -W2p); line(-L2, L2, W2p, W2p); line(-L2, -L2, -W2p, W2p); line(L2, L2, -W2p, W2p); line(0, 0, -W2p, W2p);
+  for (const sx of [-1, 1]) { const e = sx * L2; line(e, e - sx * 16.5, -20.15, -20.15); line(e, e - sx * 16.5, 20.15, 20.15); line(e - sx * 16.5, e - sx * 16.5, -20.15, 20.15); line(e, e - sx * 5.5, -9.15, -9.15); line(e, e - sx * 5.5, 9.15, 9.15); line(e - sx * 5.5, e - sx * 5.5, -9.15, 9.15); kit.box('matte', '#f2f2ec', e - sx * 11 - 0.15, e - sx * 11 + 0.15, 0.1, 0.112, -0.15, 0.15); }
+  for (let a = 0; a < 48; a++) { const t0 = a / 48 * Math.PI * 2, t1 = (a + 1) / 48 * Math.PI * 2, x0 = Math.cos(t0) * 9.15, z0 = Math.sin(t0) * 9.15, x1 = Math.cos(t1) * 9.15, z1 = Math.sin(t1) * 9.15; const g = new THREE.BoxGeometry(Math.hypot(x1 - x0, z1 - z0) + 0.05, 0.01, 0.12); g.rotateY(-Math.atan2(z1 - z0, x1 - x0)); g.translate((x0 + x1) / 2, 0.106, (z0 + z1) / 2); kit.add('matte', g, '#f2f2ec'); }
+  for (const sx of [-1, 1]) { // porte regolamentari con la rete
+    const e = sx * L2;
+    for (const z of [-3.66, 3.66]) kit.box('metal', '#f6f6f2', e - 0.06, e + 0.06, 0, 2.44, z - 0.06, z + 0.06);
+    kit.box('metal', '#f6f6f2', e - 0.06, e + 0.06, 2.32, 2.44, -3.72, 3.72);
+    kit.box('dark', '#dcdcd6', e + sx * 1.9, e + sx * 1.92, 0.05, 2.0, -3.66, 3.66);
+    for (const z of [-3.66, 3.66]) kit.box('dark', '#dcdcd6', Math.min(e, e + sx * 1.9), Math.max(e, e + sx * 1.9), 0.05, 2.3, z - 0.01, z + 0.01);
+    for (const z of [-W2p, W2p]) { kit.box('metal', '#e8e020', e - 0.02, e + 0.02, 0, 1.5, z - 0.02, z + 0.02); kit.box('matte', '#e8c020', e, e + 0.02, 1.2, 1.5, z, z + 0.35); } // bandierine
+    // rete parapalloni alta dietro la porta
+    for (let z = -18; z <= 18; z += 6) kit.box('metal', '#9aa0a5', e + sx * 8 - 0.07, e + sx * 8 + 0.07, 0, 9, z - 0.07, z + 0.07);
+    for (let y = 1.2; y <= 9; y += 0.8) kit.box('dark', '#3a3e40', e + sx * 8 - 0.012, e + sx * 8 + 0.012, y - 0.012, y + 0.012, -18, 18); // rete a maglie larghe
+    for (let z = -18; z <= 18; z += 0.9) kit.box('dark', '#3a3e40', e + sx * 8 - 0.012, e + sx * 8 + 0.012, 1.2, 9, z - 0.012, z + 0.012);
+  }
+  // transenna bassa a tubi attorno al campo, panchine coperte sul lato est
+  for (const z of [-W2p - 3, W2p + 3]) { kit.box('metal', '#c9ccd0', -L2 - 4, L2 + 4, 1.05, 1.1, z - 0.03, z + 0.03); for (let x = -L2 - 4; x <= L2 + 4; x += 2.5) kit.box('metal', '#c9ccd0', x - 0.03, x + 0.03, 0, 1.1, z - 0.03, z + 0.03); }
+  for (const x of [-9, 9]) { const z = W2p + 4.8; kit.box('glass', '#b8c4cc', x - 3, x + 3, 0, 2.1, z + 0.6, z + 0.65); kit.box('metal', '#c9ccd0', x - 3, x + 3, 2.1, 2.16, z - 0.6, z + 0.65); kit.box('matte', '#2a4a8a', x - 2.8, x + 2.8, 0.45, 0.5, z - 0.1, z + 0.5); }
+  // tribunetta coperta sul lato ovest: quattro gradoni e la pensilina
+  { const z0 = -W2p - 5; for (let k = 0; k < 4; k++) kit.box('matte', '#bdb8ac', -15, 15, 0, 0.45 * (k + 1), z0 - k * 0.8 - 0.8, z0 - k * 0.8); for (let x = -15; x <= 15; x += 5) kit.box('metal', '#6a6e72', x - 0.08, x + 0.08, 0, 5.2, z0 - 3.4, z0 - 3.2); kit.box('metal', '#9aa0a5', -15.5, 15.5, 5.2, 5.35, z0 - 3.6, z0 + 0.6); for (let k = 0; k < 4; k++) for (let x = -14.5; x < 14.5; x += 0.5) kit.box('matte', k % 2 ? '#2a5aa8' : '#c8202a', x, x + 0.4, 0.45 * (k + 1), 0.45 * (k + 1) + 0.35, z0 - k * 0.8 - 0.6, z0 - k * 0.8 - 0.25); }
+  I();
+  for (const [lx, lz, hx, hz] of [[0, -W2p - 7.4, 15.5, 2], [L2 + 8, 0, 0.1, 18], [-L2 - 8, 0, 0.1, 18]]) { const p = new THREE.Vector3(lx, 0, lz).applyMatrix4(PM); col.addPolygon(boxPolyRot(p.x, p.z, hx, hz, rot), 3); }
+  for (const sx of [-1, 1]) for (const z of [-3.66, 3.66]) { const p = new THREE.Vector3(sx * L2, 0, z).applyMatrix4(PM); col.addPolygon(boxPolyRot(p.x, p.z, 0.1, 0.1, 0), 2.5); }
+  // quattro torri faro a traliccio agli angoli
+  for (const [sx, sz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+    const p = new THREE.Vector3(sx * (L2 - 12), 0, sz * (W2p + 7)).applyMatrix4(PM);
+    kit.base = new THREE.Matrix4().makeRotationY(rot).setPosition(p.x, 0, p.z);
+    lattice(kit, '#a9aeb2', 0.9, 0.35, 20, 1.2, 0.05);
+    kit.box('metal', '#8d9298', -1.6, 1.6, 19.6, 21.2, -0.3 * sz, 0.2 * sz);
+    for (let i = 0; i < 6; i++) kit.box('glass', '#eef0e6', -1.4 + (i % 3) * 0.95, -0.6 + (i % 3) * 0.95, 19.8 + Math.floor(i / 3) * 0.7, 20.4 + Math.floor(i / 3) * 0.7, -0.32 * sz, -0.3 * sz);
+    I(); col.addPolygon(boxPolyRot(p.x, p.z, 0.6, 0.6, 0), 20);
+  }
+  // --- campo di allenamento a ovest: righe e porte
+  { const T = PM_TRAIN; for (let i = 0; i < 4; i++) { const a = T[i], b = T[(i + 1) % 4], l = Math.hypot(b[0] - a[0], b[1] - a[1]); kit.base = new THREE.Matrix4().makeRotationY(Math.atan2(b[1] - a[1], b[0] - a[0])).setPosition(a[0], 0, -a[1]); kit.box('matte', '#f2f2ec', 0, l, 0.1, 0.112, -0.06, 0.06); }
+    for (const [a, b] of [[T[0], T[1]], [T[2], T[3]]]) { const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, rr = Math.atan2(b[1] - a[1], b[0] - a[0]); kit.base = new THREE.Matrix4().makeRotationY(rr).setPosition(mx, 0, -my); for (const x of [-2.5, 2.5]) kit.box('metal', '#f6f6f2', x - 0.05, x + 0.05, 0, 2, -0.05, 0.05); kit.box('metal', '#f6f6f2', -2.55, 2.55, 1.9, 2, -0.05, 0.05); I(); col.addPolygon(boxPolyRot(mx, -my, 2.5, 0.1, rr), 2); }
+    I(); }
+  // --- verso est: piazzale in ghiaia dietro la recinzione a bacchette zincate (s 725-860), cabina a torre (s 805)
+  const sC = chain.project(-700, 95).s;
+  for (let s = sC; s < Math.min(chain.len - 30, sC + 130); s += 2.5) { kit.base = local(s, -1, W2 + 1.6); kit.box('metal', '#a9aeb2', 0, 2.5, 1.55, 1.6, -0.02, 0.02); kit.box('metal', '#a9aeb2', 0, 2.5, 0.25, 0.3, -0.02, 0.02); for (let x = 0; x < 2.5; x += 0.13) kit.box('metal', '#a9aeb2', x - 0.012, x + 0.012, 0, 1.65, -0.012, 0.012); I(); const p = at(s + 1.25, -1, W2 + 1.6); if (o.otherDist(p.x, p.y) > 2) col.addPolygon(boxPolyRot(p.x, -p.y, 1.25, 0.08, Math.atan2(p.q.ty, p.q.tx)), 1.6); }
+  flat(sC, Math.min(chain.len - 30, sC + 130), -1, W2 + 1.7, W2 + 40, '#a29a88', 0.04);
+  { const s = Math.min(chain.len - 34, sC + 102); kit.base = local(s, -1, W2 + 4); kit.box('plaster', '#e9e6dc', -1.5, 1.5, 0, 8.0, 0, 3); kit.box('matte', '#d4d0c6', -1.7, 1.7, 8, 8.3, -0.2, 3.2); for (const x of [-0.7, 0, 0.7]) kit.disk('dark', '#2a2a2a', x, 7.2, 0.15, -0.02, 0.01, 10); I(); const p = at(s, -1, W2 + 5.5); col.addPolygon(boxPolyRot(p.x, -p.y, 1.6, 1.6, Math.atan2(p.q.ty, p.q.tx)), 8.3); }
+  // cortile rustico con le cataste di bancali (s 630, lato sud)
+  { const s = chain.project(-735, 75).s; kit.base = local(s, 1, W2 + 6); for (let k = 0; k < 4; k++) for (let i = 0; i < 9; i++) kit.box('matte', i % 2 ? '#8a6a46' : '#9a7a52', k * 1.3, k * 1.3 + 1.2, i * 0.15, i * 0.15 + 0.12, 0, 0.8); I(); }
+  for (const [x, y] of [[-760, 70], [-728, 78]]) tryTree(x, y, (px, pz) => addTree('broad', px, pz, 7, { tint: leafTint('#2f5a2a', 0.66), w: 1.0 })); // magnolie
+  for (let s = 40; s < 260; s += 47) { const { x, y } = at(s, r() < 0.5 ? 1 : -1, W2 + 9); tryTree(x, y, (px, pz) => palm(kit, px, pz, r, 6 + r() * 2)); }
+  void inBuilding;
+  done();
+}
+const SUD_SPECS = {
+  // via Kennedy (s da est)
+  367674089: { h: 3.2, floors: 1, groundH: 3.2, blank: true, wall: '#e9e6de', trim: '#e9e6de', roof: 'gable', roofCol: '#a25a42', eave: 0.3, pitch: 0.35 },
+  367670073: { h: 7.6, floors: 2, groundH: 3.6, wall: '#d6d1c4', trim: '#cbc5b6', shutter: '#6a6a66', shutterType: 'roller', closed: 0.6, roof: 'flat', winW: 0.8, winH: 0.9, decorate: peeling },
+  367672490: { h: 7.9, floors: 1, groundH: 7.9, blank: true, wall: '#f0efe8', trim: '#e6e4dc', roof: 'flat', decorate: glazedShed },
+  367675598: { h: 4.4, floors: 1, wall: '#e7dcc6', trim: '#f0ebe0', shutter: '#6a4a30', shutterType: 'roller', ...SUD_ROOF, eave: 1.0, pitch: 0.28 },
+  367672374: { h: 4.4, floors: 1, wall: '#e9dcc2', trim: '#f2ece0', shutter: '#3e6b4a', shutterType: 'roller', ...SUD_ROOF, roofCol: '#7a5446', eave: 1.0, pitch: 0.28, chimneys: 2, pebbleBase: 0.6 },
+  367674325: { h: 6.8, floors: 2, wall: '#f2f0ea', trim: '#e4e0d8', shutter: '#8a6a4a', shutterType: 'roller', roof: 'hip', roofCol: '#6e6660', pitch: 0.18, eave: 1.1, balcony: true, railCol: '#2e2e2c' },
+  367669930: { h: 4.1, floors: 1, wall: '#efe6d4', trim: '#f4efe4', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#6a4a3e', eave: 1.0, pitch: 0.3 },
+  367672756: { h: 6.6, floors: 2, groundH: 3.0, wall: '#f3f1ec', trim: '#eae6de', ground: 'garage', garage: '#d27a2a', garages: 1, shutter: '#a8562a', shutterType: 'roller', roof: 'flat' },
+  367671365: SUD_TWIN, 367673077: SUD_TWIN, 367672677: SUD_TWIN,
+  367675195: { h: 6.8, floors: 2, wall: '#efe3c8', trim: '#f4ecdc', shutter: '#8a5a3a', shutterType: 'roller', ...SUD_ROOF, decorate: outerStair('#ece4d2') },
+  367676041: { h: 6.6, floors: 2, wall: '#f2f0ea', trim: '#e4e0d8', shutter: '#5a5e62', shutterType: 'roller', roof: 'hip', roofCol: '#5e5048', eave: 0.7, pitch: 0.3 },
+  367675828: { h: 7.0, floors: 2, wall: '#efe6cf', trim: '#f6f1e6', shutter: '#9a6a3a', shutterType: 'roller', longBalcony: [1], railCol: '#f0f0ea', ...SUD_ROOF },
+  367670759: { h: 7.2, floors: 2, groundH: 3.2, wall: '#f1ece0', trim: '#e6dfcf', shutter: '#8a6a3a', shutterType: 'roller', ...SUD_ROOF, decorate: outerStair('#3a3430', '#ede7da') },
+  367673989: { h: 4.6, floors: 1, groundH: 4.6, blank: true, wall: '#f0efea', trim: '#f0efea', roof: 'flat', decorate: redTrimShed },
+  367676147: { h: 7.0, floors: 2, wall: '#e9cdb0', trim: '#f4ece0', shutter: '#6a4a30', shutterType: 'wood', ...SUD_ROOF, balcony: true, railCol: '#3a3430' },
+  367675962: { h: 4.2, floors: 1, groundH: 4.2, blank: true, wall: '#cfcac0', trim: '#cfcac0', roof: 'hip', roofCol: '#9a968e', eave: 0.3, pitch: 0.25, decorate: scaffoldFront },
+  367670828: { h: 7.0, floors: 2, wall: '#f2ecd8', trim: '#f6f2e6', shutter: '#3e7a4a', shutterType: 'roller', ...SUD_ROOF, decorate: mbAwnings },
+  367672032: { h: 7.4, floors: 2, wall: '#f4eedc', trim: '#f6f2e6', shutter: '#3e7a4a', shutterType: 'roller', ...SUD_ROOF, balcony: true, railCol: '#f2f2ee', decorate: mbAwnings },
+  // via delle Magnolie
+  367670142: { h: 8.0, floors: 2, groundH: 3.2, wall: '#d9c2a6', trim: '#efe6d8', shutter: '#5a5e62', shutterType: 'roller', ...SUD_ROOF, roofCol: '#7a5446', decorate: brickBalconyBand },
+  367671880: { h: 3.4, floors: 1, groundH: 3.4, blank: true, wall: '#ecd27a', trim: '#f2f0ea', roof: 'gable', roofCol: '#b0403a', eave: 0.3, pitch: 0.12, decorate: prefabClub },
+  367675898: { h: 7.4, floors: 2, wall: '#e8c870', trim: '#f4efe0', shutter: '#4a5a3a', shutterType: 'wood', ...SUD_ROOF, longBalcony: [1], railCol: '#8a4a32' },
+  367670182: { h: 4.6, floors: 1, wall: '#ecebe6', trim: '#b8302a', shutter: '#8a8d90', shutterType: 'roller', roof: 'flat' },
+  // via degli Ontani
+  367671608: { h: 7.4, floors: 2, wall: '#e9b86a', trim: '#f2ece0', shutter: '#6a3e2a', shutterType: 'wood', ...SUD_ROOF, longBalcony: [1], railCol: '#2e2e2c', pebbleBase: 0.5 },
+  367672479: { h: 7.6, floors: 2, wall: '#b8442e', trim: '#f0e6d4', shutter: '#5a3a2c', shutterType: 'wood', ...SUD_ROOF, roofCol: '#7e5040' },
+  367672157: { h: 7.4, floors: 2, wall: '#efd3c8', trim: '#f6f1ea', shutter: '#efe8de', shutterType: 'roller', ...SUD_ROOF },
+  // spogliatoi del campo di via Primo Maggio
+  367670600: { h: 3.6, floors: 1, groundH: 3.6, wall: '#f0eee6', trim: '#d9d6ce', shutter: '#8a8d90', shutterType: 'roller', roof: 'gable', roofCol: '#7a7e82', eave: 0.4, pitch: 0.2 },
+  367672163: { h: 3.6, floors: 1, groundH: 3.6, wall: '#f0eee6', trim: '#d9d6ce', shutter: '#8a8d90', shutterType: 'roller', roof: 'gable', roofCol: '#7a7e82', eave: 0.4, pitch: 0.2 },
+};
+const SUD_CUSTOM = { 367669875: supermarket, ...CIM_CUSTOM };
+
+const SPECS = { ...VC_SPECS, ...VV_SPECS, ...MC_SPECS, ...RM_SPECS, ...DT_SPECS, ...MG_SPECS, ...GX_SPECS, ...VR_SPECS, ...ME_SPECS, ...MB_SPECS, ...CH_SPECS, ...MZ_SPECS, ...SV_SPECS, ...SUD_SPECS };
+const CUSTOM = { 367671231: clockPavilion, 367670895: greenhouse, 367669951: mallBuilding, 296337182: mallMarket, ...MC_CUSTOM, ...VR_CUSTOM, ...MB_CUSTOM, ...SUD_CUSTOM };
 const FENCE_STYLE = {
   367670644: 'pebble', 367673365: 'pebble', 367670120: 'hedge', 367672475: 'railing',
   367671560: 'brickPebble', 367674105: 'hedge', 367671057: 'modern', 367672707: 'modern', 367670084: 'modern',
@@ -5141,12 +5909,157 @@ const STREETS = [
     sidewalk: null, fence: (q, s) => s > 40 && s < 62, junctionFrom: 6,
     zones: [{ sd: -1, s0: 40, s1: 62, style: 'hedge' }, { sd: 1, s0: 0, s1: 62, style: 'none' }],
   },
+  // ---- quartieri a sud-ovest (rilievo Street View 2023-2025, sv2/notes.md)
+  {
+    key: 'kennedy', start: [-1.9, -334.4], W2: 2.6, // da via della Pace verso ovest fino a via delle Magnolie; sd -1 = nord
+    match: (r) => r.name === 'Via Kennedy',
+    sidewalk: null, fence: (q, s) => s > 4, junctionFrom: 8, endStop: true,
+    zones: [
+      { sd: 1, s0: 2, s1: 20, style: 'none' },                       // vecchio laboratorio sul filo strada
+      { sd: 1, s0: 20, s1: 52, style: 'mzRail', gate: false },        // capannone vetrato con la pergola di vite
+      { sd: 1, s0: 58, s1: 96, style: 'plasterPillar' },
+      { sd: 1, s0: 100, s1: 124, style: 'mzRail' },                   // casa bianca col garage arancione e l'altalena
+      { sd: 1, s0: 126, s1: 146, style: 'concrete' },                 // vialetto in autobloccanti, muretto intonacato
+      { sd: 1, s0: 146, s1: 160, style: 'rustRail' },                 // scala esterna e rampa del seminterrato
+      { sd: 1, s0: 160, s1: 180, style: 'photinia' },
+      { sd: 1, s0: 180, s1: 190, style: 'mesh' },                     // tettoia coi bancali
+      { sd: 1, s0: 190, s1: 201, style: 'photinia', gate: false },    // fotinia d'angolo con lo stop
+      { sd: -1, s0: 6, s1: 40, style: 'mzRail' },                     // muretto in pietra e ringhiera, magnolia
+      { sd: -1, s0: 44, s1: 70, style: 'plasterPillar' },             // giardino delle azalee
+      { sd: -1, s0: 74, s1: 100, style: 'plasterPillar' },            // villa bassa con le palme
+      { sd: -1, s0: 102, s1: 122, style: 'modern' },                  // villette gemelle: cancelli grigio antracite
+      { sd: -1, s0: 122, s1: 140, style: 'photinia' },                // siepe di fotinia sul muretto, rampa del garage
+      { sd: -1, s0: 144, s1: 162, style: 'fauxWood', gate: false },   // capannone bianco: staccionata in cemento finto legno
+      { sd: -1, s0: 164, s1: 190, style: 'construction', gate: false }, // cantiere col ponteggio
+      { sd: -1, s0: 190, s1: 201, style: 'wire', gate: false },
+    ],
+    polesFrom: 96, polesSide: -1,
+    gardenTrees: 0.07,
+    extras: kennedyExtras,
+  },
+  {
+    key: 'magnolieOvest', start: [-477.9, -532.1], W2: 3.2, // nuova lottizzazione: marciapiedi rialzati, lampioni a fungo; sd -1 = nord-ovest (campi sportivi)
+    match: (r) => r.name === 'Via delle Magnolie',
+    sidewalk: () => true, sidewalkCol: '#8f8c87', fence: (q, s) => s > 4, junctionFrom: 8,
+    zones: [
+      { sd: -1, s0: 2, s1: 32, style: 'none' },                       // piazzale di parcheggio
+      { sd: -1, s0: 32, s1: 98, style: 'mesh' },                      // villette a schiera
+      { sd: -1, s0: 100, s1: 182, style: 'mesh', gate: false },       // rete verde a pannelli del campetto
+      { sd: -1, s0: 184, s1: 205, style: 'concrete' },
+      { sd: -1, s0: 205, s1: 222, style: 'mesh', gate: false },       // giardino d'angolo col grande albero
+      { sd: -1, s0: 222, s1: 262, style: 'mesh' },
+      { sd: 1, s0: 2, s1: 40, style: 'mesh' },
+      { sd: 1, s0: 40, s1: 168, style: 'none' },                      // prato incolto
+      { sd: 1, s0: 168, s1: 200, style: 'photinia' },                 // casa gialla con l'ibisco
+      { sd: 1, s0: 200, s1: 214, style: 'mesh', gate: false },
+      { sd: 1, s0: 224, s1: 262, style: 'mzRail' },                   // villa bianca col tetto piano
+    ],
+    zebraS: [6],
+    polesFrom: false,
+    gardenTrees: 0.05,
+    extras: (o) => magnolieExtras(o, true),
+  },
+  {
+    key: 'magnolieEst', start: [-329.7, -396.6], W2: 3.2, // dalla rotatoria verso est fino a via Kennedy; sd -1 = nord
+    match: (r) => r.name === 'Via delle Magnolie' && r.pts.length === 2,
+    sidewalk: () => true, sidewalkCol: '#8f8c87', fence: (q, s) => s > 4 && s < 90, junctionFrom: 8, endStop: true,
+    zones: [
+      { sd: -1, s0: 4, s1: 90, style: 'none' },                       // prati con gli alberelli
+      { sd: -1, s0: 92, s1: 128, style: 'photinia', gate: false },
+      { sd: 1, s0: 4, s1: 28, style: 'mesh' },
+      { sd: 1, s0: 28, s1: 92, style: 'none' },                       // prato e alberi coperti d'edera
+      { sd: 1, s0: 92, s1: 128, style: 'photinia', gate: false },
+    ],
+    polesFrom: false,
+    extras: (o) => magnolieExtras(o, false),
+  },
+  {
+    key: 'ontani', start: [-337.0, -407.2], W2: 3.0, maxLen: 320, // dalla rotatoria verso sud; sd -1 = est (lotti vuoti), +1 = ovest (ville)
+    match: (r) => r.name === 'Via degli Ontani',
+    sidewalk: () => true, sidewalkCol: '#8f8c87', fence: (q, s) => s > 6, junctionFrom: 12,
+    zones: [
+      { sd: 1, s0: 4, s1: 18, style: 'none' },
+      { sd: 1, s0: 18, s1: 60, style: 'photinia' },                   // muretti rivestiti in pietra e fotinie
+      { sd: 1, s0: 60, s1: 100, style: 'brickRail' },                 // casa ocra col balcone in mattoni
+      { sd: 1, s0: 108, s1: 168, style: 'photinia' },
+      { sd: 1, s0: 168, s1: 200, style: 'plasterPillar' },            // casa rossa con la loggia ad arco
+      { sd: 1, s0: 200, s1: 240, style: 'mesh' },
+      { sd: 1, s0: 240, s1: 262, style: 'hedge' },
+      { sd: 1, s0: 262, s1: 320, style: 'mesh' },
+      { sd: -1, s0: 4, s1: 100, style: 'none' },                      // terreno incolto in vendita
+      { sd: -1, s0: 100, s1: 130, style: 'mesh', gate: false },
+      { sd: -1, s0: 130, s1: 204, style: 'none' },
+      { sd: -1, s0: 204, s1: 250, style: 'mesh', gate: false },       // orto con la serra a tunnel
+      { sd: -1, s0: 250, s1: 320, style: 'hedge' },
+    ],
+    zebraS: [12, 212],
+    polesFrom: 240, polesSide: -1,
+    gardenTrees: 0.05,
+    extras: ontaniExtras,
+  },
+  {
+    key: 'unitaSud', W2: 3.3, // dalla rotatoria verso nord fino all'imbocco della trincea (underpass.js); sd +1 = est (supermercato)
+    route: [[-340.4, -389.4], [-387.0, -261.5], [-389.5, -255.9]],
+    claim: [367669875],
+    sidewalk: () => 1, sidewalkCol: '#8f8c87', fence: (q, s) => s > 6 && s < 132, junctionFrom: 10,
+    zones: [
+      { sd: 1, s0: 2, s1: 140, style: 'none' },                       // prato coi frassini davanti al supermercato
+      { sd: -1, s0: 4, s1: 30, style: 'concrete' },                   // muro in cemento col cancello grigio
+      { sd: -1, s0: 30, s1: 60, style: 'mesh', gate: false },
+      { sd: -1, s0: 60, s1: 140, style: 'none' },                     // prato
+    ],
+    zebraS: [8, 70],
+    polesFrom: false,
+    extras: (o) => unitaExtras(o, false),
+  },
+  {
+    key: 'unitaNord', W2: 3.3, // dall'uscita nord della trincea fino a via Primo Maggio; sd -1 = ovest
+    route: [[-506.5, -22.2], [-536.8, 70.3], [-536.0, 107.3], [-534.1, 111.7], [-504.8, 133.4]],
+    sidewalk: () => 1, sidewalkCol: '#8f8c87', fence: (q, s) => s > 4, junctionFrom: 10,
+    zones: [
+      { sd: -1, s0: 4, s1: 80, style: 'fieldMesh', gate: false },     // campi arati e colza dietro il cordolo e la rete
+      { sd: -1, s0: 80, s1: 122, style: 'tallHedge', gate: false },
+      { sd: -1, s0: 122, s1: 170, style: 'fieldMesh', gate: false },
+      { sd: 1, s0: 4, s1: 170, style: 'fieldMesh', gate: false },
+    ],
+    zebraS: [120],
+    polesFrom: false,
+    extras: (o) => unitaExtras(o, true),
+  },
+  {
+    key: 'primoMaggio', start: [-1388.3, 44.5], W2: 2.75, // da ovest verso via dell'Unità d'Italia; sd -1 = nord (campo sportivo)
+    match: (r) => r.name === 'Via Primo Maggio',
+    claim: [367670600, 367672163],
+    sidewalk: null, fence: (q, s) => s > 6, junctionFrom: 10,
+    zones: [
+      { sd: 1, s0: 128, s1: 150, style: 'tileWall' },                 // muretti bianchi coi coppi
+      { sd: -1, s0: 160, s1: 186, style: 'tileWall' },
+      { sd: -1, s0: 538, s1: 556, style: 'photinia' },
+      { sd: -1, s0: 556, s1: 860, style: 'none' },                    // parcheggio e muro del campo, piazzale in ghiaia (extras)
+      { sd: 1, s0: 520, s1: 558, style: 'concrete' },
+      { sd: 1, s0: 592, s1: 650, style: 'none' },                     // casa rurale e bancali
+      { sd: 1, s0: 700, s1: 800, style: 'hedge' },
+    ],
+    polesFrom: 60, polesSide: 1,
+    gardenTrees: 0.06,
+    extras: pmExtras,
+  },
+  {
+    key: 'pace', start: [6.3, -369.7], W2: 2.5, // via della Pace lungo il muro sud del cimitero; sd -1 = nord (cimitero)
+    match: (r) => r.name === 'Via della Pace',
+    claim: [...CIM_SMALL, ...CIM_CHAPEL, 367675685, 367675999, 367674909],
+    sidewalk: null, fence: (q, s) => s > 6 && (q.x < 60 || q.x > 200), junctionFrom: 8,
+    zones: [{ sd: -1, s0: 50, s1: 200, style: 'none' }, { sd: 1, s0: 50, s1: 200, style: 'none' }],
+    polesFrom: false,
+    extras: cemeteryExtras,
+  },
 ];
 
 // ---------------------------------------------------------------- preparazione (prima della costruzione del mondo)
 const PREP = [];
 export function prepareStreets(map) {
   growVilla(map);
+  prepCimiteroNord(map);
   for (const def of STREETS) {
     def.prepare?.(map);
     const res = def.route ? routeChain(map, def.route) : def.slice ? sliceChain(map, def.match, def.slice[0], def.slice[1]) : streetChain(map, def.match, def.start, def.maxLen);
@@ -5184,6 +6097,7 @@ export function buildStreets(scene, world, T) {
   // che la nebbia attenua meno: per lei sono FAR_FOG volte più vicini (vedi fogScale in bridge.js)
   ctx.farKit = new Kit();
   for (const P of PREP) buildStreet(scene, world, P.def, P, kit, ctx);
+  railLine(kit, world.collision, world.map, scene, ctx); // la linea fra la stazione e il bordo est, a nord del cimitero
   kit.build(scene, mats);
   const farMats = {};
   for (const [k, m] of Object.entries(mats)) { farMats[k] = m.clone(); farMats[k].userData.fogScale = FAR_FOG; }

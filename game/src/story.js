@@ -170,13 +170,13 @@ export class Story {
   async casaD1() {
     const { ui, player, env } = this.g;
     this.removeI('casa');
-    await ui.dialog([
+    await this.inPlace('casa', () => ui.dialog([
       this.me('La chiave gira a fatica. Odore di chiuso, di calce bagnata e di fiume.'),
       this.me('Le lenzuola sui mobili. L\'orologio della nonna fermo alle tre in punto.'),
       this.me('Nel cassetto della credenza: la vecchia torcia di papà. Funziona ancora.'),
       this.me('E le fotografie. Mamma e papà davanti al Duomo, il giorno della sagra del Beato. Dietro di loro, sul sagrato, un uomo col camice bianco che sorride all\'obiettivo.'),
       this.me('Sotto le foto, una cartellina: atto di successione, il certificato dell\'incidente del 2016... e un foglio a matita, con tre cerchi e un\'onda.'),
-    ]);
+    ]));
     this.inv.torcia = true; player.hasTorch = true;
     this.note('Fotografie di famiglia', 'Mamma e papà davanti al Duomo, festa del Beato Bertrando. Sullo sfondo, un medico in camice bianco. Sul retro, a penna: "Non fidarti di chi ti cura".');
     this.note('Foglio a matita', 'Tre cerchi concentrici attraversati da una linea ondulata. Accanto, la parola "GRETO" ripassata più volte.');
@@ -224,7 +224,7 @@ export class Story {
     this.addNPC('carla', 'la Signora Carla', this.door('tabaccheria'), () => this.carlaD2(), { scene: 'tabaccheria' });
     this.addNPC('lorenzo', 'Don Lorenzo', this.door('duomo'), () => this.lorenzoD2(), { scene: 'duomo' });
     const pz = this.P.piazza.pos;
-    this.addNPC('valli', 'il Dottor Valli', new THREE.Vector3(pz.x + 4, 0, pz.z + 3), () => this.valliD2());
+    this.addNPC('valli', 'il Dottor Valli', new THREE.Vector3(pz.x + 4, 0, pz.z + 3), () => this.valliD2(), { scene: 'piazza' });
     this.spawnVillagers(6);
     await wait(500);
     await this.fadeIn();
@@ -332,12 +332,12 @@ export class Story {
     else ui.toast('Le campane del Duomo suonano a martello.', 5000);
     this.bellT = 22;
     await wait(2500);
-    await ui.dialog([this.me('Le tre. Il telefono... nessun servizio. Neanche una tacca.')]);
+    await this.inPlace('casa_notte', () => ui.dialog([this.me('Le tre. Il telefono... nessun servizio. Neanche una tacca.')]));
     this.setObjective('Prova a far partire l\'auto', this.g.world.car.position);
     this.addI('auto', this.g.world.car.position, 'Avvia l\'auto', async () => {
       this.removeI('auto');
       audio.click();
-      await ui.dialog([this.me('Il motore tossisce una volta e muore. La batteria era nuova.'), this.me('Le campane non smettono. Vengono dal Duomo.')]);
+      await this.inPlace('auto', () => ui.dialog([this.me('Il motore tossisce una volta e muore. La batteria era nuova.'), this.me('Le campane non smettono. Vengono dal Duomo.')]));
       this.setObjective('Raggiungi la piazza del Duomo', this.P.piazza.pos);
       this.known.add('blocco_nord');
     }, { r: 3.5 });
@@ -654,10 +654,10 @@ export class Story {
   async motorino() {
     const { ui } = this.g;
     if (this.inv.motorino) return;
-    const c = await ui.dialog([
+    const c = await this.inPlace('industriale', () => ui.dialog([
       this.me('Un vecchio motorino da cantiere, con le chiavi ancora inserite. Il serbatoio è mezzo pieno.'),
       { name: 'Marco', text: 'Potrei forzare il blocco sulla strada per Cittadella. Lasciare tutto.', choices: ['Prendi il motorino.', 'Lascialo dov\'è.'] },
-    ]);
+    ]), { nightmare: true });
     if (c === 0) {
       this.inv.motorino = true;
       this.removeI('motorino');

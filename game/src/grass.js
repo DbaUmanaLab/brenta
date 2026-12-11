@@ -15,6 +15,7 @@ const TILE = 16, RES = 32, RADIUS = 38;
 const KIND = {
   base: { h: 0.32, tint: 0 }, grass: { h: 0.38, tint: 0 }, park: { h: 0.26, tint: 0 }, cemetery: { h: 0.22, tint: 0.1 },
   forest: { h: 0.5, tint: 0.25 }, scrub: { h: 0.6, tint: 0.35 }, farmland: { h: 0.75, tint: 0.85 },
+  wheat: { h: 1, tint: 1 }, // tinta piena = spighe dorate (vedi _fill)
 };
 
 function bladeClump() {
@@ -130,7 +131,7 @@ export class Grass {
 
     this.tiles = new Map();
     this.pool = [];
-    this.colors = [new THREE.Color('#465a26'), new THREE.Color('#5a6a2e'), new THREE.Color('#77763a'), new THREE.Color('#948448')];
+    this.colors = [new THREE.Color('#465a26'), new THREE.Color('#5a6a2e'), new THREE.Color('#77763a'), new THREE.Color('#948448'), new THREE.Color('#b8923e'), new THREE.Color('#d9b45e')];
   }
 
   _tileList(tx, tz) {
@@ -189,13 +190,17 @@ export class Grass {
       if (px[o] < 128) continue;
       const x = tx + u, z = tz + v;
       if (col.polyAt(x, z)) continue;
-      const h = (px[o + 1] / 255) * (0.65 + rnd() * 0.7), tint = px[o + 2] / 255;
+      const tint = px[o + 2] / 255, wheat = tint > 0.97;
+      const h = wheat ? 0.95 + rnd() * 0.2 : (px[o + 1] / 255) * (0.65 + rnd() * 0.7);
       q.setFromAxisAngle(up, rnd() * 6.283);
       const w = 0.8 + rnd() * 0.6;
       m4.compose(p.set(x, 0.03, z), q, s.set(w, h, w));
       M.set(m4.elements, n * 16);
-      const t = Math.min(2.999, tint * 2 + rnd() * 1.1);
-      c.copy(this.colors[Math.floor(t)]).lerp(this.colors[Math.ceil(t)], t % 1).offsetHSL(0, 0, (rnd() - 0.5) * 0.06);
+      if (wheat) c.copy(this.colors[4]).lerp(this.colors[5], rnd()).offsetHSL(0, 0, (rnd() - 0.5) * 0.08);
+      else {
+        const t = Math.min(2.999, tint * 2 + rnd() * 1.1);
+        c.copy(this.colors[Math.floor(t)]).lerp(this.colors[Math.ceil(t)], t % 1).offsetHSL(0, 0, (rnd() - 0.5) * 0.06);
+      }
       C[n * 4] = c.r; C[n * 4 + 1] = c.g; C[n * 4 + 2] = c.b; C[n * 4 + 3] = 1;
       n++;
     }

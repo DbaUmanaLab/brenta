@@ -6,7 +6,7 @@ const GENERIC = {
   cycleway: 'Pista ciclabile', service: 'Strada di servizio', pedestrian: 'Zona pedonale',
 };
 const AREA_NAME = {
-  forest: 'Bosco golenale', scrub: 'Boscaglia', farmland: 'Campi', farmyard: 'Aia', grass: 'Prato',
+  forest: 'Bosco golenale', scrub: 'Boscaglia', farmland: 'Campi', wheat: 'Campo di grano', whiteGravel: 'Piazzale', farmyard: 'Aia', grass: 'Prato',
   industrial: 'Zona industriale', quarry: 'Cava', cemetery: 'Cimitero', park: 'Parco', pitch: 'Campo sportivo',
   parking: 'Parcheggio', plaza: 'Sagrato', gravel: 'Greto',
 };
