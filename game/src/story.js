@@ -638,7 +638,7 @@ export class Story {
 
   async tomba() {
     this.removeI('tomba');
-    await this.g.ui.dialog([this.me('La lapide degli Zanon. Fango fresco sulle lettere dei nomi di mamma e papà. Infilata tra i fiori secchi, una pagina del diario.')]);
+    await this.inPlace('cimitero', () => this.g.ui.dialog([this.me('La lapide degli Zanon. Fango fresco sulle lettere dei nomi di mamma e papà. Infilata tra i fiori secchi, una pagina del diario.')]));
     this.inv.batterie++;
     await this.gotPage(3);
     this.g.ui.toast('Hai trovato anche una batteria in un lumino.');

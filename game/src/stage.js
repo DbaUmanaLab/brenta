@@ -46,6 +46,9 @@ export const SCENES = {
   // sagrato del Duomo, mattina coperta, selciato bagnato
   piazza: { focus: [0.5, 0.68], npc: { feet: [0.42, 0.84], h: 0.14, yaw: 0.35 }, me: { feet: [0.78, 1.08], h: 0.5, yaw: -2.6 },
     key: { from: [0.5, 3.0, 1.5], color: '#dfe6ec', I: 1.6 }, rim: { from: [-1.0, 2.0, -2.0], color: '#b8c4d0', I: 1.0 }, amb: 1.0, exp: 0.95 },
+  // cimitero di notte sotto la pioggia: viale lastricato verso la cappella, lampione acceso a sinistra del viale
+  cimitero: { focus: [0.55, 0.55], npc: { feet: [0.6, 0.62], h: 0.16, yaw: 0 }, me: { feet: [0.6, 1.06], h: 0.58, yaw: 2.9 },
+    key: { from: [-1.4, 2.8, -1.6], color: '#ffdca0', I: 2.0 }, rim: { from: [1.8, 1.6, -2.2], color: '#7f93b0', I: 1.0 }, amb: 0.85, exp: 0.7 },
 };
 
 const srgbToLin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
