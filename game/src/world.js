@@ -19,6 +19,7 @@ import { buildHedges } from './hedges.js';
 import { makeWater } from './water.js';
 import { makeCarModel, bakeStaticCars } from './vehicle.js';
 import { addTree } from './trees.js';
+import { prepareRoggia, buildRoggia } from './roggia.js';
 import { E } from './engine.js';
 
 // contenuti statici: convertiti in Babylon una volta sola e congelati (vedi Bridge.bake);
@@ -275,6 +276,8 @@ export function buildWorld(scene, map) {
   prepareStreets(map); // allarga via Chiesa e riserva le sue case alla ricostruzione dettagliata
   prepareUnderpasses(map); // trincee dei sottopassi ferroviari: buco nel terreno, strade incassate
   prepareBrenta(map); // valle del fiume: buco nel terreno, aree ritagliate, acqua del letto, strade adagiate, ponti
+  prepareRoggia(map); // roggia di via Maglio: alveo scavato, parcheggio di via degli Alpini
+  world.roadDepth = makeRoadDepth(map); // dopo le prepare*, che cambiano le larghezze
 
   const b = map.bounds;
   const cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2;
@@ -328,7 +331,7 @@ export function buildWorld(scene, map) {
   world.isWater = (x, z, y = null) => world.riverPolys.some((p) => (p.y == null || y == null || y < p.y + 1.5) &&
     Collision.pointInPoly(x, z, p) && !(p.holes || []).some((h) => Collision.pointInPoly(x, z, h)));
   for (const ww of map.waterways) {
-    if (ww.t === 'river') continue; // il fiume ha già il poligono
+    if (ww.t === 'river' || ww.deep) continue; // deep: scavata (roggia.js); il fiume ha già il poligono
     wg.push(ribbon(ww.pts, ww.w, 0.07, false));
   }
   const waterGeo = mergeFlat(wg);
@@ -358,7 +361,15 @@ export function buildWorld(scene, map) {
   for (const r of map.roads) {
     if (r.sunk) continue; // nella trincea di un sottopasso (underpass.js)
     if (r.white) { whg.push(ribbon(r.pts, r.w, 0.088)); continue; } // strada bianca in ghiaia (viachiesa.js)
-    if (r.paved) { pvg.push(ribbon(r.pts, r.w, 0.09)); continue; } // piazza lastricata in masselli (viachiesa.js)
+    if (r.paved) { // [x, y, d]: il capo vicino a (x, y) si accorcia di d metri, per non lastricare la strada su cui sbocca
+      const pts = r.pts.map((p) => [...p]), [ex, ey, d] = r.paved;
+      for (const [i, j] of [[0, 1], [pts.length - 1, pts.length - 2]]) {
+        if (Math.hypot(pts[i][0] - ex, pts[i][1] - ey) > 1.5) continue;
+        const l = Math.hypot(pts[j][0] - pts[i][0], pts[j][1] - pts[i][1]), t = Math.min(0.9, d / l);
+        pts[i] = [pts[i][0] + (pts[j][0] - pts[i][0]) * t, pts[i][1] + (pts[j][1] - pts[i][1]) * t];
+      }
+      pvg.push(ribbon(pts, r.w, 0.09)); continue;
+    } // piazza lastricata in masselli (viachiesa.js)
     const soft = ['path', 'track', 'footway', 'steps'].includes(r.t);
     (soft ? pg : rg).push(ribbon(r.pts, r.w, soft ? 0.085 : 0.09));
   }
@@ -437,11 +448,13 @@ export function buildWorld(scene, map) {
   buildLandmarks(scene, world, T);
   buildStreets(still, world, T);
   buildCivic(still, world, T);
+  buildRoggia(still, world, T);
   buildHedges(); // ciuffi di foglie istanziati sulle siepi registrate da vie e luoghi
   bakeStaticCars(scene);
 
   buildTrees(scene, map, col, world);
   buildLamps(scene, map, world);
+  world.lamps.push(...(world.extraLamps || []));
   buildProps(scene, map, world, T);
   buildBrenta(scene, world, T); // terreno della valle, ponti, greto
   world.roadGraph = buildRoadGraph(map.roads);
@@ -565,6 +578,32 @@ function buildTrees(scene, map, col, world) {
   world.treeCount = ok.length;
 }
 
+const NOT_CARRIAGEWAY = new Set(['path', 'footway', 'track', 'steps', 'cycleway', 'pedestrian']);
+/** Quanto un punto (dati) sta dentro una carreggiata: metri dal bordo, negativo se è fuori da tutte. Serve a non piantare
+ *  pali, segnali e recinzioni in mezzo a una strada, anche dove due vie si incrociano o la stessa via fa un gomito. */
+function makeRoadDepth(map) {
+  const C = 20, grid = new Map();
+  for (const r of map.roads) {
+    if (NOT_CARRIAGEWAY.has(r.t)) continue;
+    const h = r.w / 2;
+    for (let i = 1; i < r.pts.length; i++) {
+      const a = r.pts[i - 1], b = r.pts[i], s = { a, b, h };
+      for (let gx = Math.floor((Math.min(a[0], b[0]) - h) / C); gx <= Math.floor((Math.max(a[0], b[0]) + h) / C); gx++)
+        for (let gy = Math.floor((Math.min(a[1], b[1]) - h) / C); gy <= Math.floor((Math.max(a[1], b[1]) + h) / C); gy++) {
+          const k = gx + ',' + gy; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(s);
+        }
+    }
+  }
+  return (x, y) => {
+    let best = -Infinity;
+    for (const { a, b, h } of grid.get(Math.floor(x / C) + ',' + Math.floor(y / C)) || []) {
+      const dx = b[0] - a[0], dy = b[1] - a[1], u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+      best = Math.max(best, h - Math.hypot(x - a[0] - dx * u, y - a[1] - dy * u));
+    }
+    return best;
+  };
+}
+
 function buildLamps(scene, map, world) {
   const spots = [];
   const types = new Set(['residential', 'secondary', 'tertiary', 'unclassified', 'pedestrian', 'living_street']);
@@ -585,7 +624,7 @@ function buildLamps(scene, map, world) {
       acc += len;
     }
   }
-  const lamps = spots.filter((s) => !world.collision.polyAt(s.x, toZ(s.y)));
+  const lamps = spots.filter((s) => !world.collision.polyAt(s.x, toZ(s.y)) && world.roadDepth(s.x, s.y) < 0.1); // non dentro una casa né in una strada che incrocia
   const { body: pole, glass: bulbG, bulb: B } = lampModel();
   const poles = new THREE.InstancedMesh(pole, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.4 }), lamps.length);
   const bulbM = new THREE.MeshBasicMaterial({ color: '#ffd9a0' });

@@ -55,6 +55,7 @@ for (const [w] of world.waters) { w.material.addToRenderList(sky.mesh); w.materi
 bridge.keep = new Set(world.grassSources.map((s) => s.mesh)); // le superfici dell'erba non si fondono con le altre (maschera)
 bridge.sync(scene); // prima copia della città: le mesh statiche servono alla maschera dell'erba
 const statics = bridge.meshes();
+world.reflectRoggia?.(statics); // la roggia di via Maglio riflette ciò che le sta attorno
 const player = new Player(scene, world, audio);
 player.halo.userData.priority = 7;
 const enemies = new Enemies(scene, world, audio);
@@ -199,6 +200,7 @@ function updateAmbience(dt, danger) {
     // distanza dal fiume (bordo più vicino dei poligoni d'acqua)
     riverDist = 9999;
     for (const poly of world.riverPolys) {
+      if (poly.quiet) continue; // la roggia non ha il fragore del Brenta
       for (let i = 0; i < poly.length; i += 2) {
         const d = Math.hypot(poly[i][0] - player.pos.x, poly[i][1] - player.pos.z);
         if (d < riverDist) riverDist = d;
@@ -231,10 +233,10 @@ function updateWater() {
   if (waterTick-- > 0) return;
   waterTick = 20;
   const x = camera.position.x, z = camera.position.z;
-  for (const [mesh, P] of world.waters) {
+  for (const [mesh, P, R = 130] of world.waters) {
     let best = Infinity;
     for (let i = 0; i < P.length; i += 2) { const d = (P[i] - x) ** 2 + (P[i + 1] - z) ** 2; if (d < best) best = d; }
-    const on = best < 130 * 130;
+    const on = best < R * R;
     if (mesh.isEnabled(false) !== on) mesh.setEnabled(on);
   }
 }
