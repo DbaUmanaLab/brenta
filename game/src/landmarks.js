@@ -63,6 +63,13 @@ function makeTex() {
       g.fillStyle = `rgb(${c + 40},${c * 0.62},${c * 0.45})`; g.fillRect(x + 1, y + 1, 30, 10);
     }
   }, [2, 3]);
+  const kiln = tex(256, 256, (g, w, h) => { // mattone vecchio e annerito dei forni di via Fornaci
+    g.fillStyle = '#8b8178'; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 12) for (let x = (y / 12) % 2 * 16; x < w; x += 32) {
+      const c = 118 + Math.random() * 44;
+      g.fillStyle = `rgb(${c + 6},${c * 0.79},${c * 0.69})`; g.fillRect(x + 1, y + 1, 30, 10);
+    }
+  }, [2, 3]);
   const slats = tex(64, 128, (g, w, h) => {
     g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
     for (let y = 0; y < h; y += 8) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, y, w, 2); }
@@ -76,7 +83,7 @@ function makeTex() {
       g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, r * 1.3, r, Math.random() * 3, 0, 7); g.fill();
     }
   }, [1, 1]);
-  return { plaster, brick, slats, pebble, pavers: paversTex(), herring: herringTex() };
+  return { plaster, brick, kiln, slats, pebble, pavers: paversTex(), herring: herringTex() };
 }
 
 // muro di cinta del cimitero (foto dell'utente): corsi di mattoni vecchi rosati alternati a fasce di ciottoli
@@ -1279,6 +1286,7 @@ export function makeMats(T) {
     metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.5, side: THREE.DoubleSide }),
     lead: new THREE.MeshStandardMaterial({ color: '#8d9497', roughness: 0.45, metalness: 0.7, vertexColors: true }),
     brick: new THREE.MeshStandardMaterial({ map: LT.brick, vertexColors: true, roughness: 0.95 }),
+    kiln: new THREE.MeshStandardMaterial({ map: LT.kiln, vertexColors: true, roughness: 0.95 }),
     leaf: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }),
     porfido: new THREE.MeshStandardMaterial({ map: T.porfido.clone(), roughness: 0.95 }),
     pebble: new THREE.MeshStandardMaterial({ map: LT.pebble, vertexColors: true, roughness: 1 }),

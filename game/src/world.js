@@ -354,14 +354,16 @@ export function buildWorld(scene, map) {
   // Strade
   const roadMat = new THREE.MeshStandardMaterial({ color: '#4a4a4c', map: T.asphalt, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });
   const pathMat = new THREE.MeshStandardMaterial({ color: '#8b8170', map: T.gravel, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });
-  const rg = [], pg = [], whg = [];
+  const rg = [], pg = [], whg = [], pvg = [];
   for (const r of map.roads) {
     if (r.sunk) continue; // nella trincea di un sottopasso (underpass.js)
     if (r.white) { whg.push(ribbon(r.pts, r.w, 0.088)); continue; } // strada bianca in ghiaia (viachiesa.js)
+    if (r.paved) { pvg.push(ribbon(r.pts, r.w, 0.09)); continue; } // piazza lastricata in masselli (viachiesa.js)
     const soft = ['path', 'track', 'footway', 'steps'].includes(r.t);
     (soft ? pg : rg).push(ribbon(r.pts, r.w, soft ? 0.085 : 0.09));
   }
   if (whg.length) { const wm = new THREE.Mesh(mergeFlat(whg), new THREE.MeshStandardMaterial({ color: '#d6cfbf', map: T.gravel, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 })); wm.receiveShadow = true; bake(wm); }
+  if (pvg.length) { const T2 = T.porfido.clone(); T2.repeat.set(2.2, 2.2); T2.needsUpdate = true; const vm = new THREE.Mesh(mergeFlat(pvg), new THREE.MeshStandardMaterial({ color: '#d4bcb0', map: T2, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 })); vm.receiveShadow = true; bake(vm); }
   const roadMesh = new THREE.Mesh(mergeFlat(rg), roadMat);
   roadMesh.receiveShadow = true; bake(roadMesh);
   if (pg.length) { const pm = new THREE.Mesh(mergeFlat(pg), pathMat); pm.receiveShadow = true; bake(pm); }
