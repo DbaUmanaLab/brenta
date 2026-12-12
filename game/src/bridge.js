@@ -17,6 +17,7 @@ import {
   ShadowGenerator, MeshBuilder, SubMesh, MultiMaterial, ClusteredLightContainer, Frustum, Skeleton, Bone, VertexBuffer,
 } from '@babylonjs/core';
 import { puddleHook, puddleable } from './puddles.js';
+import { roadHook } from './asphalt.js';
 import { E, pbr, Hook, geometryFrom, addCaster, removeCaster, addShadowGenerator } from './engine.js';
 
 // riquadri delle mesh statiche fuse e distanze massime di disegno: oltre FAR_FOG.far (engine.js) la nebbia lontana copre già tutto
@@ -118,6 +119,7 @@ export class Bridge {
     this._matMaps(rec);
     this._matParams(rec, true);
     if (src.userData.carpaint) carPaint(m);
+    if (src.userData.road) roadHook(m, src.userData.road); // asfalto e segnaletica
     if (!basic && puddleable(src)) puddleHook(m); // suolo bagnato e pozzanghere quando piove
     if (src.userData.fogScale) new Hook(m, 'fogscale', { uniforms: { fogK: { value: src.userData.fogScale } }, vertex: { CUSTOM_VERTEX_MAIN_END: '#ifdef FOG\n  vFogDistance *= fogK;\n#endif' } }); // nebbia attenuata (monumenti lontani)
     return m;

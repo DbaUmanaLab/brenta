@@ -8,6 +8,7 @@ import { addTree, leafTint } from './trees.js';
 import { hedgeBox } from './hedges.js';
 import { addGroundHole } from './underpass.js';
 import { makeWater } from './water.js';
+import { asRoad } from './asphalt.js';
 
 const HOUSE = 367675184, PORTICO = 367673137, SHED = 367672868, VILLA = 367669222, VILLA_IN = 367671517, PASSAGE = 367672064;
 TILE.conc = 2.2; TILE.oldbrick = 1.6; // uv in metri anche per il cemento di questo modulo
@@ -125,13 +126,13 @@ export function buildRoggia(scene, world, T) {
   const std = (o, off = 0) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide, ...o, ...(off ? { polygonOffset: true, polygonOffsetFactor: -off, polygonOffsetUnits: -off * 2 } : {}) });
   const mats = { ...(world.landmarkMats || makeMats(T)),
     grid: std({ map: gridTex() }, 4), stone: std({ map: stoneTex() }), conc: std({ map: concTex() }), block: std({ map: blockTex() }), oldbrick: std({ map: brickTex() }),
-    tar: std({ map: tone(T.asphalt) }, 2), gravel: std({ map: tone(T.gravel) }, 3), yard: std({ map: yardTex() }, 2), soil: std({ map: tone(T.ground) }), paint: std({ roughness: 0.8 }, 6) };
+    tar: asRoad(std({}, 2), 'tar'), gravel: std({ map: tone(T.gravel) }, 3), yard: std({ map: yardTex() }, 2), soil: std({ map: tone(T.ground) }), paint: asRoad(std({ roughness: 0.8 }, 6), 'paint') };
   const M4 = (x, y, rot = 0, h = 0) => new THREE.Matrix4().makeRotationY(rot).setPosition(x, h, -y);
 
   // superficie piana su un poligono in dati; uv in metri / m
   const flat = (mat, color, pts, y, m = 2) => {
     const g = new THREE.ShapeGeometry(new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b)))), uv = g.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / m, uv.getY(i) / m);
+    for (let i = 0; i < uv.count; i++) mat === 'paint' ? uv.setXY(i, 0.5, 0.5) : uv.setXY(i, uv.getX(i) / m, uv.getY(i) / m);
     g.rotateX(-Math.PI / 2); g.translate(0, y, 0); I(); kit.add(mat, g, color);
   };
   // prato vero (ci cresce l'erba)

@@ -311,7 +311,7 @@ export class Leaves {
     }
 
     // 3) piazze: velo rado (a pezzi, uno per riquadro) e accumuli lungo i bordi sottovento
-    const squares = map.areas.filter((a) => a.k === 'plaza' || (a.k === 'parking' && Math.hypot(a.poly[0][0], a.poly[0][1]) < 250));
+    const squares = map.areas.filter((a) => a.k === 'plaza' || (a.k === 'parking' && !a.asphalt && Math.hypot(a.poly[0][0], a.poly[0][1]) < 250));
     for (const a of squares) {
       const P = a.poly.map(([x, y]) => [x, -y]);
       let minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity, cx = 0, cz = 0;

@@ -2,6 +2,9 @@
 // case con le loro facciate, recinzioni dei giardini, segnaletica, pali della luce, alberi, capitello.
 // Le attività sono generiche: niente nomi commerciali reali.
 import * as THREE from 'three';
+import { condoSkip } from './condo.js';
+import { asRoad } from './asphalt.js';
+import { parseStreet, streetSign } from './streetsign.js';
 import { Collision } from './collision.js';
 import { DETAILED, SPEC_H, TILE, Kit, W, palazzo, makeCtx, makeMats, mulberry, railing, archBay, boxPolyRot, edgesOf, facadeFrame, obb, hipRoof, statue } from './landmarks.js';
 import { makeCarModel, addStaticCar } from './vehicle.js';
@@ -106,6 +109,15 @@ function canvasTex(key, w, h, draw) {
   return t;
 }
 
+let markMat = null; // vernice bianca della segnaletica, unica per tutte le vie
+function stopTex() { // scritta STOP alta e stretta, consumata dalle ruote
+  return canvasTex('roadStop', 512, 512, (g, w, h) => {
+    const r = mulberry(88); g.save(); g.scale(1, 2.6); g.fillStyle = '#b9b6ab'; g.font = 'bold 178px Arial Narrow, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('STOP', w / 2, h / 5.2 + 6, w - 20); g.restore();
+    g.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 5200; i++) { const s = r() * r() * 5 + 1; g.fillStyle = `rgba(0,0,0,${0.3 + r() * 0.7})`; g.fillRect(r() * w, r() * h, s, s); }
+    for (let i = 0; i < 26; i++) { const x = r() * w, y = r() * h, R = 14 + r() * 46; for (let k = 0; k < 90; k++) { const a = r() * 7, d = r() * r() * R, s = 1 + r() * 4; g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d, s, s); } }
+  });
+}
 function textTex(text, { bg = '#fff', fg = '#222', w = 512, h = 96, font = 'bold 64px Arial', italic = false, border = null } = {}) {
   return canvasTex(`t:${text}:${bg}:${fg}:${w}:${h}:${font}`, w, h, (g) => {
     if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); }
@@ -3867,11 +3879,13 @@ function pmExtras(o) {
   const PM = new THREE.Matrix4().makeRotationY(rot).setPosition(C[0], 0, -C[1]); // x lungo il campo, z di traverso
   const L2 = len / 2 - 3, W2p = wid / 2 - 3;
   kit.base = PM;
+  kit.noRoad = true; // righe del campo: gesso sull'erba, non segnaletica
   for (let x = -L2, k = 0; x < L2 - 0.01; x += (2 * L2) / 14, k++) kit.box('matte', k % 2 ? '#4a7a34' : '#557f3a', x, x + (2 * L2) / 14, 0.09, 0.1, -W2p - 2.5, W2p + 2.5);
   const line = (x0, x1, z0, z1) => kit.box('matte', '#f2f2ec', Math.min(x0, x1) - 0.06, Math.max(x0, x1) + 0.06, 0.1, 0.112, Math.min(z0, z1) - 0.06, Math.max(z0, z1) + 0.06);
   line(-L2, L2, -W2p, -W2p); line(-L2, L2, W2p, W2p); line(-L2, -L2, -W2p, W2p); line(L2, L2, -W2p, W2p); line(0, 0, -W2p, W2p);
   for (const sx of [-1, 1]) { const e = sx * L2; line(e, e - sx * 16.5, -20.15, -20.15); line(e, e - sx * 16.5, 20.15, 20.15); line(e - sx * 16.5, e - sx * 16.5, -20.15, 20.15); line(e, e - sx * 5.5, -9.15, -9.15); line(e, e - sx * 5.5, 9.15, 9.15); line(e - sx * 5.5, e - sx * 5.5, -9.15, 9.15); kit.box('matte', '#f2f2ec', e - sx * 11 - 0.15, e - sx * 11 + 0.15, 0.1, 0.112, -0.15, 0.15); }
   for (let a = 0; a < 48; a++) { const t0 = a / 48 * Math.PI * 2, t1 = (a + 1) / 48 * Math.PI * 2, x0 = Math.cos(t0) * 9.15, z0 = Math.sin(t0) * 9.15, x1 = Math.cos(t1) * 9.15, z1 = Math.sin(t1) * 9.15; const g = new THREE.BoxGeometry(Math.hypot(x1 - x0, z1 - z0) + 0.05, 0.01, 0.12); g.rotateY(-Math.atan2(z1 - z0, x1 - x0)); g.translate((x0 + x1) / 2, 0.106, (z0 + z1) / 2); kit.add('matte', g, '#f2f2ec'); }
+  kit.noRoad = false;
   for (const sx of [-1, 1]) { // porte regolamentari con la rete
     const e = sx * L2;
     for (const z of [-3.66, 3.66]) kit.box('metal', '#f6f6f2', e - 0.06, e + 0.06, 0, 2.44, z - 0.06, z + 0.06);
@@ -4522,7 +4536,7 @@ function fornaciNordExtras(o) { // moncone nord: marciapiede in autobloccanti ro
   flat(2, 24, -1, W2, W2 + 1.6, '#8a5a4a', 0.12);
   for (let s = 5; s <= 20; s += 1.5) { kit.base = local(s, -1, W2 + 0.2); kit.box('metal', '#8a8e92', -0.04, 0.04, 0, 0.9, -0.04, 0.04); kit.base = new THREE.Matrix4(); const p = at(s, -1, W2 + 0.2); col.addPolygon(boxPolyRot(p.x, -p.y, 0.06, 0.06, 0), 1); }
   kit.base = local(5, -1, W2 + 0.2); kit.box('metal', '#8a8e92', 0, 15, 0.75, 0.8, -0.025, 0.025); kit.base = new THREE.Matrix4();
-  o.pole(...facing(1.5, -1, W2 + 1.3, false), ['deadEnd', 'street:VIA FORNACI']);
+  o.pole(...facing(1.5, -1, W2 + 1.3, false), ['deadEnd', 'street:Via Fornaci']);
   done();
 }
 
@@ -4815,17 +4829,13 @@ function umbertoOvestExtras(o) {
   for (const sd of [-1, 1]) o.pole(...facing(27, sd, W2 + 0.9, sd > 0), ['pedestrian']);
   { const p = at(30, 1, W2 + 0.6); discLamp(kit, p.x, p.y, 4.5); col.addPolygon(boxPolyRot(p.x, -p.y, 0.12, 0.12, 0), 4.5); }
   // pista ciclabile rossa, filare di carpini colonnari, palo di cemento, lampioni dritti
-  flat(46, 76, 1, W2, W2 + 2.5, '#a8706a', 0.08);
-  for (let s = 48; s < 76; s += 4.4) { const p = at(s, 1, W2 + 4.2); tryTree(p.x, p.y, (px, pz) => addTree('aspen', px, pz, 8.5, { tint: leafTint('#6a9a3a', 0.7), w: 0.55 })); }
+  flat(46, 61, 1, W2, W2 + 2.5, '#74443c', 0.08);
+  for (let s = 48; s < 61; s += 4.4) { const p = at(s, 1, W2 + 4.2); tryTree(p.x, p.y, (px, pz) => addTree('aspen', px, pz, 8.5, { tint: leafTint('#6a9a3a', 0.7), w: 0.55 })); }
   lamps(o, [[50, 1], [85, 1]], 'straight');
-  // cedro deodara gigante e stele bianca sulla ghiaia, ringhierina nera
-  tree(82, 1, W2 + 9, 'deodar', 15, 1.4, '#3a5a40');
-  flat(84, 92, 1, W2 + 3, W2 + 7, '#e8e6e0', 0.08);
-  { kit.base = local(88, 1, W2 + 5); kit.prism('matte', '#f2f0ea', [[-0.5, 0], [0.5, 0], [0, 2.5]], -0.18, 0.18); I(); const p = at(88, 1, W2 + 5); col.addPolygon(boxPolyRot(p.x, -p.y, 0.5, 0.2, Math.atan2(p.q.ty, p.q.tx)), 2.5); }
-  { kit.base = local(76, 1, W2 + 2.6); railing(kit, 0, 18, 0, 0, 0.6, 0.15, '#1e1e1e'); I(); }
+  // cedri, monumento e passaggio pedonale più a nord: passaggio.js
   // fotinie rosse lungo il municipio e idrante
   for (let s = 48; s < 72; s += 3) { const p = at(s, -1, W2 + 1.2); tryTree(p.x, p.y, (px, pz) => blobTree(kit, px, pz, r, { h: 0.8, r: 0.6, cols: ['#8a2a3a'] })); }
-  { const p = at(60, -1, W2 + 0.6); hydrant(kit, col, p.x, p.y); }
+  { const p = at(50, -1, W2 + 0.6); hydrant(kit, col, p.x, p.y); }
   done();
 }
 
@@ -4908,7 +4918,7 @@ function triesteExtras(o) {
   { kit.base = local(99, 1, W2 + 0.4); for (const x of [0, 2]) for (const z of [0, 1.6]) kit.box('dark', '#2a2a2a', x - 0.05, x + 0.05, 0, 2.5, z - 0.05, z + 0.05); kit.box('leaf', '#9a8eb4', -0.3, 2.3, 2.4, 2.8, -0.3, 1.9); I(); }
   // curva verso via dei Fanti: pannello nero a frecce bianche davanti al capannone, targa della via
   o.pole(...facing(chain.len - 3, -1, W2 + 0.9, false), ['chevron'], 0.6);
-  o.pole(...facing(chain.len - 6, -1, W2 + 1.6, false), ['street:VIA DEI FANTI']);
+  o.pole(...facing(chain.len - 6, -1, W2 + 1.6, false), ['street:Via dei Fanti']);
   for (const s of [55, 74]) { const p = at(s, -1, W2 + 4); tryTree(p.x, p.y, (px, pz) => blobTree(kit, px, pz, r, { h: 2, r: 1.2, cols: ['#7d8f6a'] })); }
   tree(92, -1, W2 + 6, 'broad', 3, 0.8, '#8a2333');
   tree(118, -1, W2 + 10, 'dead', 8, 0.6, '#6a6a5a');
@@ -4969,7 +4979,7 @@ function pasubioExtras(o) {
   const { kit, col, tryTree, W2, chain } = o, { at, facing, local, flat, tree, car, done } = streetHelpers(o), r = mulberry(1916), I = () => { kit.base = new THREE.Matrix4(); };
   lamps(o, [[10, -1], [50, 1], [70, -1], [110, 1], [chain.len - 3, -1]], 'curved');
   o.pole(...facing(3, 1, W2 + 0.8, false), ['keepRight']);
-  o.pole(...facing(2, -1, W2 + 1.2, false), ['street:VIA PASUBIO']);
+  o.pole(...facing(2, -1, W2 + 1.2, false), ['street:Via Pasubio']);
   tree(4, 1, W2 + 5, 'broad', 12, 1.4, '#4f7a34'); tree(15, -1, W2 + 6, 'broad', 6, 1.4, '#2a4a24');
   { const p = at(30, 1, W2 + 4); tryTree(p.x, p.y, (px, pz) => blobTree(kit, px, pz, r, { h: 1.8, r: 1.4, cols: ['#8a2333'] })); }
   tree(36, 1, W2 + 7, 'broad', 7, 1.4, '#2a4a24');
@@ -5056,12 +5066,12 @@ function bayBalconies(kit, d) { // balconi poligonali in cemento, uno sopra l'al
     const t = new THREE.CylinderGeometry(1.31, 1.31, 0.07, 6, 1, false, -Math.PI / 2, Math.PI); t.translate(x, y + 1.18, 0); kit.add('matte', t, '#bdb4b0');
   }
 }
-const PZ_RES = { h: 11.8, floors: 4, groundH: 3.5, ground: 'portico', noShopSigns: true, wall: '#f0e8e4', top: '#bcb6b6', trim: '#ddd4d0', shutter: '#a3202e', shutterType: 'wood', noBand: true, roof: 'flat', mainDir: [0.23, -0.97] };
+const PZ_RES = { h: 11.8, floors: 4, groundH: 3.5, ground: 'portico', noShopSigns: true, wall: '#d6cac2', top: '#bcb2ae', trim: '#e6dfd6', shutter: '#7c1f2e', shutterType: 'wood', noBand: true, roof: 'flat', mainDir: [0.23, -0.97] };
 const PZ_INN = { h: 9.4, floors: 3, groundH: 3.5, ground: 'shops', noShopSigns: true, wall: '#e0d4d2', trim: '#f0ebe8', shutter: '#a3202e', shutterType: 'wood', closed: 0.6, roof: 'flat' };
 const PZ_LOW = { h: 2.7, floors: 1, groundH: 2.7, grates: true, wall: '#dcb487', trim: '#c9a274', shutter: '#6a4a30', spacing: 4.5, roof: 'hip', roofCol: '#8a7064', eave: 0.5, pitch: 0.24 };
 const PZ_SPECS = {
   // residence chiaro dagli scuri rossi attorno alla piazzetta
-  367670546: PZ_RES, 367671383: { ...PZ_RES, decorate: bayBalconies },
+  367670546: { ...PZ_RES, skipEdge: condoSkip }, 367671383: { ...PZ_RES, decorate: bayBalconies },
   367675028: PZ_INN, 367670843: PZ_INN, 367673044: { ...PZ_INN, ground: undefined, wall: '#cfcacb', closed: 1 },
   // vecchia casa dall'intonaco annerito all'imbocco di via Maglio
   367674422: { h: 8.8, floors: 3, groundH: 3.1, wall: '#b9b2a2', trim: '#a39c8c', shutter: '#6a4038', shutterType: 'wood', closed: 0.5, noBand: true, roof: 'hip', roofCol: '#7e6a58', eave: 0.4, pitch: 0.34, decorate: peeling },
@@ -5144,7 +5154,7 @@ function piazzettaCavalleria({ kit, col, scene, pole, planeMesh, tryTree }) { //
     const c = new THREE.SphereGeometry(0.28, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2); c.scale(1, 0.7, 1); c.translate(0, 4.45, 0); kit.add('metal', c, '#8d9298');
     I(); block(x, y, 0.1, 0.1, 0, 4.5);
   }
-  pole(-312.6, -81.4, -0.815, -0.58, ['street:P.TTA ARMA DI CAVALLERIA']);
+  pole(-312.6, -81.4, -0.815, -0.58, ['street:Piazzetta Arma di Cavalleria']);
   // archetti bianchi e rossi lungo via Roma davanti al palazzo salmone
   for (let k = 0; k < 5; k++) {
     const x = -300.2 + 2.2 * k, y = -87.95 + 0.667 * k, a = 0.294; put(x, y, a);
@@ -5189,7 +5199,7 @@ function verdiExtras({ kit, ctx, col, rand, pole, tryTree, inBuilding, planeMesh
     const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#8f8b83', roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -6 }));
     m.receiveShadow = true; scene.add(m);
     // stalli disegnati lungo i lati nord e sud del piazzale
-    const lineMat = new THREE.MeshBasicMaterial({ color: '#eeeeea', polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -8 });
+    const lineMat = asRoad(new THREE.MeshStandardMaterial({ color: '#eeeeea', polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -8 }), 'paint');
     for (const [yb, dir] of [[125.4, 1], [162.2, -1]]) for (let x = 383; x <= 392.5; x += 2.5) {
       const l = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 4.8), lineMat); l.rotation.x = -Math.PI / 2; l.position.set(x, 0.1, -(yb + dir * 2.4)); scene.add(l);
     }
@@ -6279,16 +6289,11 @@ function manzoniExtras(o) { // via Manzoni (rilievo Street View)
   }
   // asfalto chiaro e consumato, rattoppato (Street View): sovrapposto alla carreggiata
   {
-    const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d');
-    g.fillStyle = '#918e88'; g.fillRect(0, 0, 256, 256);
-    for (let k = 0; k < 9000; k++) { const v = 115 + Math.floor(r() * 50); g.fillStyle = `rgb(${v},${v - 2},${v - 6})`; g.fillRect(r() * 256, r() * 256, 1 + r() * 2, 1 + r() * 2); }
-    for (let k = 0; k < 6; k++) { g.fillStyle = `rgba(80,78,74,${0.18 + r() * 0.15})`; g.fillRect(r() * 220, r() * 220, 20 + r() * 60, 12 + r() * 40); } // rattoppi
-    const tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(1 / 5, 1 / 5); tex.colorSpace = THREE.SRGBColorSpace;
     const pts = [];
     for (let s = 3; s <= chain.len; s += 2) { const q = chain.at(Math.min(s, chain.len)); pts.push([q.x + q.rx * W2, q.y + q.ry * W2]); }
     for (let s = chain.len; s >= 3; s -= 2) { const q = chain.at(Math.max(s, 3)); pts.push([q.x - q.rx * W2, q.y - q.ry * W2]); }
     const sg = new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)))); sg.rotateX(-Math.PI / 2); sg.translate(0, 0.1, 0);
-    const m = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -6 }));
+    const m = new THREE.Mesh(sg, asRoad(new THREE.MeshStandardMaterial({ color: '#918e88', roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -6 }), 'tar'));
     m.receiveShadow = true; o.scene.add(m);
   }
   // fondo chiuso: muretto e rete verde da un lato all'altro, con il cancello grigio del lotto (Street View s 160, avanti)
@@ -7662,7 +7667,7 @@ const STREETS = [
     key: 'umbertoOvest', W2: 3.25, // Piazza Umberto I, lato ovest davanti al municipio (municipio e monumento in civici.js); sd -1 = ovest
     route: [[-195.4, -63.0], [-208.4, 11.5], [-214.4, 50.5]],
     sidewalk: null, fence: () => false, junctionFrom: 6,
-    zebraS: [30, 90],
+    zebraS: [30],
     polesFrom: false,
     extras: umbertoOvestExtras,
   },
@@ -7912,29 +7917,32 @@ function buildStreet(scene, world, def, P, kit, ctx) {
   };
 
   // --- segnaletica orizzontale
-  const marks = [];
+  const marks = [], markUv = [];
   const quad = (x, y, tx, ty, len, wid) => { // rettangolo centrato, asse lungo (tx,ty) in dati
     const nx = -ty, ny = tx;
     const p = [[-len / 2, -wid / 2], [len / 2, -wid / 2], [len / 2, wid / 2], [-len / 2, wid / 2]].map(([a, b]) => [x + tx * a + nx * b, -(y + ty * a + ny * b)]);
     marks.push(p[0][0], 0.115, p[0][1], p[1][0], 0.115, p[1][1], p[2][0], 0.115, p[2][1], p[0][0], 0.115, p[0][1], p[2][0], 0.115, p[2][1], p[3][0], 0.115, p[3][1]);
+    markUv.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1);
   };
   for (let s = 6; s < chain.len - 2 && !def.noMarks; s += 1.5) { // noMarks: stradina senza segnaletica
     const q = chain.at(s);
     if (otherDist(q.x, q.y) < 2.5) continue;
     // linee di bordo continue
     for (const sd of [-1, 1]) quad(q.x + q.rx * sd * (W2 - 0.3), q.y + q.ry * sd * (W2 - 0.3), q.tx, q.ty, 1.55, 0.12);
-    // mezzeria tratteggiata (4.5 m pieno / 4.5 m vuoto → qui 1.5/3); noCenter: stradina con le sole linee di bordo
-    if (!def.noCenter && Math.floor(s / 1.5) % 3 === 0) quad(q.x, q.y, q.tx, q.ty, 1.5, 0.12);
+    // mezzeria tratteggiata 3 m pieno / 3 m vuoto; noCenter: stradina con le sole linee di bordo
+    if (!def.noCenter && Math.floor(s / 1.5) % 4 < 2) quad(q.x, q.y, q.tx, q.ty, 1.53, 0.12);
   }
   const zebra = (x, y, tx, ty, w) => { // strisce parallele all'asse della strada attraversata
     const nx = -ty, ny = tx;
     for (let o = -w / 2 + 0.5; o <= w / 2 - 0.4; o += 1.0) quad(x + nx * o, y + ny * o, tx, ty, 3.0, 0.5);
   };
-  const stopAt = (x, y, tx, ty, w) => { // linea d'arresto + scritta STOP (verso di marcia tx,ty)
+  const stopAt = (x, y, tx, ty, w, text = true) => { // linea d'arresto + scritta STOP (verso di marcia tx,ty)
     const nx = -ty, ny = tx;
     quad(x - nx * w * 0.25, y - ny * w * 0.25, nx, ny, w * 0.5, 0.5);
-    const c = { x: x - nx * w * 0.25 - tx * 2.2, y: y - ny * w * 0.25 - ty * 2.2 };
-    const m = planeMesh(2.4, 1.1, textTex('STOP', { bg: null, fg: '#f2f2ee', font: 'bold 150px Arial', w: 512, h: 220 }), true);
+    if (!text) return;
+    const c = { x: x - nx * w * 0.25 - tx * 2.1, y: y - ny * w * 0.25 - ty * 2.1 };
+    const m = planeMesh(Math.min(2.2, w * 0.42), 2.2, stopTex(), true);
+    Object.assign(m.material, { polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -10, roughness: 0.8 }); // sopra l'asfalto anche a vista radente
     m.matrix.makeRotationY(Math.atan2(-tx, ty)).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2)).setPosition(c.x, 0.12, -c.y);
     scene.add(m);
   };
@@ -7957,14 +7965,15 @@ function buildStreet(scene, world, def, P, kit, ctx) {
       junctions.push({ p, tx, ty, r });
       const zx = p[0] + tx * (W2 + 2.2), zy = p[1] + ty * (W2 + 2.2);
       zebra(zx, zy, tx, ty, r.w);
-      stopAt(p[0] + tx * (W2 + 0.6), p[1] + ty * (W2 + 0.6), -tx, -ty, r.w);
+      if (l > W2 + 5.5) stopAt(p[0] + tx * (W2 + 4.7), p[1] + ty * (W2 + 4.7), -tx, -ty, r.w, l > W2 + 8.5); // la linea d'arresto sta prima delle strisce
     }
   }
   {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(marks, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(markUv, 2));
     g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#e9e8e2', roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -10 }));
+    const m = new THREE.Mesh(g, (markMat ||= asRoad(new THREE.MeshStandardMaterial({ color: '#e9e8e2', roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -10 }), 'paint')));
     m.receiveShadow = true; scene.add(m);
   }
 
@@ -8430,13 +8439,24 @@ function buildStreet(scene, world, def, P, kit, ctx) {
   // --- segnali verticali
   const pole = (x, y, fx, fy, types, h = 2.2) => {
     if (inBuilding(x, y) || onRoad(x, y, 0.3)) return; // niente cartelli in mezzo a una strada
+    { // due vie che si incrociano descrivono lo stesso incrocio: un solo palo per segnale uguale rivolto dalla stessa parte
+      const key = types.join('|').toLowerCase(), L = Math.hypot(fx, fy) || 1, list = (ctx.poleDone ||= []);
+      if (list.some((p) => p.key === key && Math.hypot(p.x - x, p.y - y) < 4 && (p.fx * fx + p.fy * fy) / L > 0.7)) return;
+      list.push({ key, x, y, fx: fx / L, fy: fy / L });
+    }
     kit.base = new THREE.Matrix4().makeTranslation(x, 0, -y);
-    kit.box('metal', '#9aa0a5', -0.04, 0.04, 0, h + types.length * 0.7, -0.04, 0.04);
+    { const H = h + types.length * 0.7, g = new THREE.CylinderGeometry(0.038, 0.038, H, 12); g.translate(0, H / 2, 0); kit.add('metal', g, '#9aa0a5'); }
     kit.base = new THREE.Matrix4();
     const rot = Math.atan2(fx, -fy);
     types.forEach((t, i) => {
       const yy = h + (types.length - 1 - i) * 0.7 + 0.32;
       let m;
+      const street = t.startsWith('street:') && parseStreet(t.slice(7));
+      if (street) { // nome della via a bandiera: sporge dal lato libero, di preferenza verso il marciapiede
+        const bad = (sd) => Math.max(...[0.5, 1, 1.35].map((d) => { const px = x + Math.cos(rot) * sd * d, py = y + Math.sin(rot) * sd * d; return inBuilding(px, py) ? 10 : onRoad(px, py) ? 1 : 0; }));
+        streetSign(scene, kit, new THREE.Matrix4().makeRotationY(rot).setPosition(x, yy, -y), bad(1) <= bad(-1) ? 1 : -1, street);
+        return;
+      }
       if (t.startsWith('street:')) {
         m = planeMesh(1.3, 0.3, textTex(t.slice(7), { bg: '#f4f4f0', fg: '#222', font: 'bold 54px Arial', w: 512, h: 118, border: '#222' }));
       } else if (t.startsWith('dir:')) { // indicazione turistica marrone con freccia

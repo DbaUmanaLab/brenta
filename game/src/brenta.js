@@ -6,6 +6,7 @@
 // Dati: public/map/brenta.json + brenta.bin (quote in cm e classi su griglia di 2 m), prodotti da scripts/build_brenta.py.
 // Sotto i ponti i livelli sono due: groundY(x, z, yRef) dà l'impalcato a chi ci sta sopra e il greto a chi sta sotto.
 import * as THREE from 'three';
+import { asRoad } from './asphalt.js';
 import { E } from './engine.js';
 import { addGroundHole, addGroundLayer } from './underpass.js';
 import { addTree } from './trees.js';
@@ -346,18 +347,17 @@ export function buildBrenta(scene, world, T) {
   const M = makeMats(T);
   const tex = { cobble: cobbleTex(), concrete: concreteTex(), corten: cortenTex(), wood: woodTex() };
   const soilMap = T.ground.clone(); soilMap.repeat.set(1, 1); soilMap.needsUpdate = true;
-  const asphaltMap = T.asphalt.clone(); asphaltMap.repeat.set(1, 1); asphaltMap.needsUpdate = true;
   const stoneMap = T.stone.clone(); stoneMap.repeat.set(1, 1); stoneMap.needsUpdate = true;
   Object.assign(TILE, { concrete: 2.5, asphalt: 5, corten: 2, bstone: 2, cobble: 3 });
   const mats = {
     ...M,
     concrete: new THREE.MeshStandardMaterial({ map: tex.concrete, vertexColors: true, roughness: 0.93 }),
-    asphalt: new THREE.MeshStandardMaterial({ map: asphaltMap, vertexColors: true, roughness: 0.92 }),
+    asphalt: asRoad(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }), 'tar'),
     corten: new THREE.MeshStandardMaterial({ map: tex.corten, vertexColors: true, roughness: 0.85, metalness: 0.25 }),
     bstone: new THREE.MeshStandardMaterial({ map: stoneMap, vertexColors: true, roughness: 0.95 }),
     rock: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, flatShading: true }),
     wood: new THREE.MeshStandardMaterial({ map: tex.wood, vertexColors: true, roughness: 0.95 }),
-    paint: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
+    paint: asRoad(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), 'paint'),
     led: new THREE.MeshStandardMaterial({ color: '#fff3dc', emissive: '#ffe8c0', emissiveIntensity: 1.4, vertexColors: true }),
   };
   const ctx = { scene, world, T, col, mats, tex, rand: mulberry(2024) };
@@ -491,7 +491,7 @@ function buildTerrain({ scene, mats, tex, T }) {
 // ---------------------------------------------------------------- strade e sentieri adagiati sul terreno della valle
 function buildSunkRoads({ scene, world, T }) {
   const gravelMat = new THREE.MeshStandardMaterial({ color: '#a79d8a', map: T.gravel, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });
-  const asphMat = new THREE.MeshStandardMaterial({ color: '#4d4d4f', map: T.asphalt, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });
+  const asphMat = asRoad(new THREE.MeshStandardMaterial({ color: '#4d4d4f', roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 }), 'tar');
   const lists = { g: [], a: [] };
   for (const r of world.map.roads) {
     if (!r.brenta) continue;

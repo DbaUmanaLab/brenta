@@ -18,8 +18,9 @@ const yg = (h, extra = {}) => ({ h, floors: 2, wall: YELLOW, top: GREEN, trim: '
 const cream = (h, extra = {}) => ({ h, floors: 2, wall: CREAM, trim: '#f8f4e8', shutter: null, frame: '#d4d6d4', roof: 'hip', roofCol: ROOF, eave: 0.7, pitch: 0.26, chimneys: 0, winW: 2.3, winH: 1.55, spacing: 3.1, ...extra });
 
 const SCHOOL_SPECS = {
-  // scuola Battisti (primaria): giallo caldo, tapparelle, tetto a padiglione
-  367670570: { h: 8.3, floors: 2, wall: '#efeadf', trim: '#f6f2ea', shutter: '#ebe6da', shutterType: 'roller', roof: 'hip', roofCol: ROOF, eave: 0.8, pitch: 0.28, chimneys: 0, winW: 1.5, winH: 1.55, spacing: 3.0, plinth: '#b8ab8e', mainDir: [-0.15, -0.99],
+  // scuola Battisti (primaria): ala ovest celeste col murales sulla testata sud (passaggio.js), resto crema, tapparelle, tetto a padiglione
+  367670570: { h: 8.3, floors: 2, wall: '#efe6c4', trim: '#eef1f2',
+    wallOf: (e) => (e.mid[0] < -186 && e.mid[1] > -56.8 ? '#b9cfe2' : e.mid[0] < -200 ? '#f1ead6' : undefined), skipWin: (e) => e.mid[1] > -42 && e.mid[0] < -188, shutter: '#ebe6da', shutterType: 'roller', roof: 'hip', roofCol: ROOF, eave: 0.8, pitch: 0.28, chimneys: 0, winW: 1.5, winH: 1.55, spacing: 3.0, plinth: '#b8ab8e', mainDir: [-0.15, -0.99],
     roofParts: [
       [[-200.2, 39.6], [-188.5, 41.6], [-190.8, 58.6], [-202.9, 56.5]],
       [[-202.2, 56.6], [-178.5, 59.7], [-175.5, 69.5], [-203.4, 65.8]],
@@ -40,10 +41,10 @@ const SCHOOL_SPECS = {
   // palestra e corpi gialli e verdi lungo il cortile rosso (foto 4, a sinistra)
   367675965: yg(8.5, { winW: 1.6, spacing: 2.8, mainDir: [0.99, 0.15] }),
   367674685: yg(9.0, { mainDir: [0.99, 0.15] }),
-  367674248: yg(7.0, { floors: 2, groundH: 3.4, mainDir: [0.15, -0.99] }),
+  367674248: { h: 3.9, floors: 1, wall: '#eebf68', trim: '#f3efe4', shutter: '#e8e6e0', shutterType: 'roller', closed: 0.6, winW: 1.1, winH: 1.3, spacing: 3.4, plinth: '#c9ccca', roof: 'gable', roofCol: '#c3c8ca', gableCol: '#dfe3e4', eave: 0.35, pitch: 0.34, chimneys: 0, door: '#4a4e52', mainDir: [0.15, -0.99], roofParts: [[[-245.6, 52.6], [-230.9, 55.1], [-233.9, 72.6], [-248.5, 70]]], decorate: lowOffice },
   // atrio bianco con il timpano, in fondo al cortile (foto 4, al centro)
-  367673725: { h: 10.2, floors: 2, groundH: 4.4, wall: '#f6f6f2', trim: '#ffffff', shutter: null, frame: '#6a6e72', roof: 'gable', roofCol: '#a9adae', eave: 0.4, pitch: 0.6, chimneys: 0, winW: 0.7, winH: 2.6, spacing: 1.5, downpipes: false, mainDir: [0.15, -0.99], decorate: schoolEntrance },
-  367670630: { h: 9.2, floors: 2, wall: '#f6f6f2', trim: '#ffffff', shutter: null, frame: '#6a6e72', roof: 'flat', winW: 0.7, winH: 2.4, spacing: 1.5, downpipes: false },
+  367673725: { h: 10.2, floors: 2, groundH: 4.4, wall: '#c3dae8', trim: '#ffffff', shutter: null, frame: '#6a6e72', roof: 'gable', roofCol: '#a9adae', eave: 0.4, pitch: 0.6, chimneys: 0, winW: 0.7, winH: 2.6, spacing: 1.5, downpipes: false, mainDir: [0.15, -0.99], decorate: schoolEntrance },
+  367670630: { h: 9.2, floors: 2, wall: '#c3dae8', trim: '#ffffff', shutter: null, frame: '#6a6e72', roof: 'flat', winW: 0.7, winH: 2.4, spacing: 1.5, downpipes: false },
 };
 const ANNEX_SPEC = { h: 7, floors: 2, groundH: 3.6, wall: '#f1efe9', trim: '#f7f5f0', shutter: null, frame: '#4b5a4f', roof: 'hip', roofCol: ROOF, eave: 0.5, pitch: 0.3, chimneys: 0, winW: 1.0, winH: 1.6, spacing: 2.6 };
 
@@ -86,6 +87,20 @@ function plate(text) {
     kit.box('matte', '#2d4a6e', x - 1.2, x + 1.2, 2.3, 2.85, 0, 0.05);
     ctx.labels.push([F, x, 2.575, 0.06, 2.3, 0.5, text, { bg: '#2d4a6e', fg: '#f4f2ea', font: 'bold 72px Arial', w: 1024, h: 160 }]);
   };
+}
+
+// uffici bassi giallo arancio davanti alla palestra: timpano in lamiera grecata, pensilina, gradini e rampa coi corrimano
+function lowOffice(kit, d) {
+  const { L, F, ctx } = d, c = L / 2, rise = c * 0.34, AL = '#aeb4b7';
+  for (let x = 0.12; x < L; x += 0.24) kit.box('metal', '#c9ced0', x - 0.03, x + 0.03, 3.9, 3.9 + rise * (1 - Math.abs(x - c) / c), 0.005, 0.04);
+  kit.box('matte', '#eceeee', -0.3, L + 0.3, 3.78, 3.95, 0, 0.12);
+  kit.box('matte', '#e6e4de', c - 1.6, c + 1.6, 2.75, 2.87, 0, 1.2);
+  for (let k = 0; k < 4; k++) kit.box('matte', '#dcd8ce', c - 1.3, c + 1.3, 0, 0.6 - k * 0.15, 0, 1.2 + k * 0.32);
+  kit.box('matte', '#cfcbc0', c + 1.3, L - 0.4, 0, 0.42, 0, 1.3);
+  for (const x of [c - 1.3, c + 1.3]) { for (const z of [0.15, 1.15]) kit.box('metal', AL, x - 0.02, x + 0.02, 0, 1.55, z - 0.02, z + 0.02); kit.box('metal', AL, x - 0.025, x + 0.025, 1.5, 1.55, 0.1, 1.2); }
+  for (const y of [0.9, 1.35]) kit.box('metal', AL, c + 1.3, L - 0.4, y, y + 0.04, 1.26, 1.3);
+  for (let x = c + 1.3; x < L - 0.3; x += 1.4) kit.box('metal', AL, x - 0.02, x + 0.02, 0.3, 1.38, 1.26, 1.3);
+  ctx.labels.push([F, c - 2.5, 2.35, 0.06, 1.3, 0.42, 'UFFICI', { bg: '#5d6468', fg: '#f2f2ec', font: 'bold 72px Arial', w: 512, h: 160 }]);
 }
 
 // atrio della scuola media: pensilina sull'ingresso, pennoni, targa
@@ -320,25 +335,6 @@ function schoolYard(kit, col, scene) {
       col.addPolygon(boxPolyRot(m[0], -m[1], Math.hypot(q[0] - p[0], q[1] - p[1]) / 2, 0.15, Math.atan2(G1[1] - G0[1], G1[0] - G0[0])), 1.9);
     }
   }
-  // pensilina metallica lungo il cortile, verso l'ingresso (foto 4, a destra)
-  {
-    const A = [-216.6, 64.8], B = [-213.4, 97.5];
-    const len = Math.hypot(B[0] - A[0], B[1] - A[1]), rot = Math.atan2(B[1] - A[1], B[0] - A[0]);
-    kit.base = new THREE.Matrix4().makeRotationY(rot).setPosition(A[0], 0, -A[1]);
-    const ST = '#3e444b';
-    kit.box('metal', ST, -0.2, len + 0.2, 3.05, 3.2, -1.6, 1.6);
-    for (let x = 0; x <= len + 0.01; x += len / 6) {
-      kit.box('metal', ST, x - 0.07, x + 0.07, 0, 3.05, -1.45, -1.31);
-      kit.box('metal', ST, x - 0.05, x + 0.05, 2.75, 3.05, -1.4, 1.5);
-      const p = new THREE.Vector3(x, 0, -1.38).applyMatrix4(kit.base);
-      col.addPolygon(boxPolyRot(p.x, p.z, 0.12, 0.12, 0), 3);
-    }
-    kit.box('matte', '#c9c6bd', -0.2, len + 0.2, 0, 0.9, 1.6, 1.85); // muretto in cemento
-    kit.base = new THREE.Matrix4();
-  }
-  // pino domestico dietro la pensilina
-  addTree('broad', -208.5, -79, 13, { w: 1.3, tint: leafTint('#3d5a2e', 0.66) });
-  col.addPolygon(boxPolyRot(-208.5, -79, 0.35, 0.35, 0), 5);
   void scene;
 }
 

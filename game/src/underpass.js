@@ -3,6 +3,7 @@
 // fino a passare sotto il ponte dei binari, muri di contenimento e parapetti chiudono i lati.
 // world.groundY(x, z) dà la quota del suolo, che giocatore, auto e nemici seguono.
 import * as THREE from 'three';
+import { asRoad } from './asphalt.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { E } from './engine.js';
 
@@ -254,9 +255,9 @@ export function buildUnderpasses(scene, world, T) {
   const col = world.collision;
   const concrete = new THREE.MeshStandardMaterial({ color: '#a8a49b', map: T.stone, roughness: 0.95 });
   const dark = new THREE.MeshStandardMaterial({ color: '#2e3034', roughness: 0.6, metalness: 0.4 });
-  const asphalt = new THREE.MeshStandardMaterial({ color: '#55565a', map: T.asphalt, roughness: 0.9 });
-  const pathMat = new THREE.MeshStandardMaterial({ color: '#8c8a84', map: T.asphalt, roughness: 0.95 });
-  const white = new THREE.MeshStandardMaterial({ color: '#e9e8e2', roughness: 0.7 });
+  const asphalt = asRoad(new THREE.MeshStandardMaterial({ color: '#55565a', roughness: 0.9 }), 'tar');
+  const pathMat = asRoad(new THREE.MeshStandardMaterial({ color: '#8c8a84', roughness: 0.95 }), 'tar');
+  const white = asRoad(new THREE.MeshStandardMaterial({ color: '#e9e8e2', roughness: 0.7 }), 'paint');
   const lampMat = new THREE.MeshStandardMaterial({ color: '#fff4d8', emissive: '#fff0c8', emissiveIntensity: 1.2 });
   const galv = new THREE.MeshStandardMaterial({ color: '#b4babd', roughness: 0.45, metalness: 0.6 });
   const redMat = new THREE.MeshStandardMaterial({ color: '#c8231e', roughness: 0.6 });

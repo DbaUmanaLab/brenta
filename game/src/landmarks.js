@@ -1,6 +1,7 @@
 // Ricostruzione dettagliata della piazza di Fontaniva (Duomo, campanile, rotonda della fontana
 // e palazzi attorno) sulle impronte reali di OpenStreetMap, a partire da foto di riferimento.
 import * as THREE from 'three';
+import { roadKind, roadMats } from './asphalt.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Collision } from './collision.js';
 import { makeCarModel, addStaticCar } from './vehicle.js';
@@ -201,6 +202,8 @@ export class Kit {
       }
     }
     g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    // lastre a filo strada: segnaletica e asfalto hanno i loro materiali (asphalt.js)
+    if (mat === 'matte' && !this.noRoad) { const b = this.base.elements; if (Math.abs(b[13]) < 0.01 && b[5] > 0.999) mat = roadKind(color, Math.min(y0, y1), Math.max(y0, y1), sx * sz) || mat; }
     this.add(mat, g, color);
   }
 
@@ -236,8 +239,8 @@ export class Kit {
 
   build(scene, mats) {
     for (const [key, list] of this.parts) {
-      const m = new THREE.Mesh(mergeGeometries(list), mats[key]);
-      m.castShadow = true; m.receiveShadow = true;
+      const m = new THREE.Mesh(mergeGeometries(list), mats[key] || roadMats()[key]);
+      m.castShadow = key !== 'rdTar' && key !== 'rdPaint'; m.receiveShadow = true;
       E.bridge.bake(m, scene); // statico: convertito una volta e congelato
     }
   }
@@ -664,6 +667,7 @@ export function palazzo(kit, ctx, bd, s) {
   }
   const roleOf = (e) => roles.get(e);
   for (const e of edges) {
+    if (s.skipEdge?.(e)) continue; // facciata costruita a parte (alpini.js)
     const F = facadeFrame(e.A, e.B, e.N);
     kit.base = F.M;
     const L = F.len;
@@ -671,7 +675,7 @@ export function palazzo(kit, ctx, bd, s) {
     const portico = s.ground === 'portico' && !e.blind && (e.road < 9 || isMain) && L > 4;
     const wallY0 = portico || (s.arcadeMain && isMain) ? groundH : 0; // arcadeMain: portico disegnato dalla facciata descritta
     // muro
-    kit.box('plaster', s.wall, 0, L, wallY0, s.h, -0.3, 0);
+    kit.box('plaster', s.wallOf?.(e) ?? s.wall, 0, L, wallY0, s.h, -0.3, 0);
     if (s.top) kit.box('plaster', s.top, 0, L, groundH + floorH * (s.floors - 2) + 0.3, s.h, -0.29, 0.01);
     if (s.rustic && !portico) {
       // zoccolo bugnato
@@ -693,7 +697,7 @@ export function palazzo(kit, ctx, bd, s) {
       }
     }
     if (s.blank) { if (s.decorate && e === mainEdge) { kit.base = F.M; s.decorate(kit, { L, F, groundH, floorH, n: 1, m0: L / 2, spacing, rand, ctx, e }); } continue; }
-    if (e.blind || L < 2.2) continue;
+    if (e.blind || L < 2.2 || s.skipWin?.(e)) continue;
 
     if (s.ribbon) { ribbonFacade(kit, s, L, groundH, floorH, rand, e.road < 12); continue; }
 
@@ -821,7 +825,7 @@ export function palazzo(kit, ctx, bd, s) {
     if (s.ridgeCross) obs = obs.map((o) => ({ ...o, L: o.W, W: o.L, M: o.M.clone().multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2)) }));
     const big = obs.reduce((m, o) => (o.L * o.W > m.L * m.W ? o : m));
     for (const ob of obs) {
-      hipRoof(kit, 'roof', s.roofCol, ob, yRoof, { pitch: s.pitch ?? 0.45, eave: s.eave ?? 0.7, gable: s.roof === 'gable', gableMat: 'plaster', gableColor: s.wall });
+      hipRoof(kit, 'roof', s.roofCol, ob, yRoof, { pitch: s.pitch ?? 0.45, eave: s.eave ?? 0.7, gable: s.roof === 'gable', gableMat: 'plaster', gableColor: s.gableCol || s.wall });
       if (s.rafters || s.soffit) eaveUnder(kit, s, ob, yRoof);
       // comignoli (quelli fissati dalla scheda solo sulla parte più grande)
       const nc = ob === big ? s.chimneys ?? (ob.L > 7 ? 1 + Math.floor(rand() * 2) : 0) : 0;
@@ -1377,7 +1381,7 @@ export function buildLandmarks(scene, world, T) {
 
   // alberelli, panchine e dissuasori sulle piazze pavimentate
   const rand = mulberry(2024);
-  const plazas = map.areas.filter((a) => (a.k === 'plaza' || a.k === 'parking') && Math.hypot(a.poly[0][0], a.poly[0][1]) < 250);
+  const plazas = map.areas.filter((a) => (a.k === 'plaza' || (a.k === 'parking' && !a.asphalt)) && Math.hypot(a.poly[0][0], a.poly[0][1]) < 250);
   const bollards = [];
   for (const a of plazas) {
     const poly = a.poly.map(W);

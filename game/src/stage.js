@@ -139,16 +139,15 @@ export class Stage {
       nodes.push(rec.node);
     });
     if (missing || !nodes.length) return false;
-    for (const m of nodes) { m.layerMask = STAGE_LAYER; removeCaster(m); m.receiveShadows = false; }
+    // niente nebbia sugli attori: si toglie alle loro mesh, perché cambiare scene.fogEnabled a ogni ripresa invalida
+    // tutti i materiali del paese (oltre un secondo di CPU ogni volta)
+    for (const m of nodes) { m.applyFog = false; m.layerMask = STAGE_LAYER; removeCaster(m); m.receiveShadows = false; }
     a.nodes = nodes; a.rtt.renderList = nodes;
     return true;
   }
 
   async _shoot(cur) {
-    const scene = E.scene;
-    const fog = scene.fogEnabled; scene.fogEnabled = false;
     for (const a of cur.actors) a.rtt.render(false);
-    scene.fogEnabled = fog;
     const px = await Promise.all(cur.actors.map((a) => a.rtt.readPixels(0, 0, null, true, false)));
     if (!cur.alive || px.some((p) => !p)) return;
     cur.actors.forEach((a, i) => this._sprite(a, px[i], cur.S.exp));

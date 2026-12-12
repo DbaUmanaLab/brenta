@@ -1,5 +1,6 @@
 // Costruzione del mondo 3D di Fontaniva a partire dalla mappa OSM convertita.
 import * as THREE from 'three';
+import { asRoad } from './asphalt.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import lampObj from './models/streetlamp.obj?raw'; // lampione fornito dall'utente (Cinema 4D, unità in cm, Y in alto, braccio verso +X)
@@ -20,6 +21,7 @@ import { makeWater } from './water.js';
 import { makeCarModel, bakeStaticCars } from './vehicle.js';
 import { addTree } from './trees.js';
 import { prepareRoggia, buildRoggia } from './roggia.js';
+import { prepareAlpini, buildAlpini } from './alpini.js';
 import { E } from './engine.js';
 
 // contenuti statici: convertiti in Babylon una volta sola e congelati (vedi Bridge.bake);
@@ -178,6 +180,7 @@ function ribbon(pts, width, y, caps = true) {
   const parts = [g];
   if (caps) {
     for (const p of [pts[0], pts[pts.length - 1]]) {
+      if (typeof caps === 'function' && !caps(p)) continue;
       const c = new THREE.CircleGeometry(half, 10);
       c.rotateX(-Math.PI / 2); c.translate(p[0], y - 0.002, toZ(p[1]));
       const cu = c.attributes.uv, cp = c.attributes.position;
@@ -186,6 +189,33 @@ function ribbon(pts, width, y, caps = true) {
     }
     return mergeGeometries(parts.map((x) => (x.index ? x.toNonIndexed() : x)).map(stripTo(['position', 'uv'])));
   }
+  return g;
+}
+
+// carreggiata asfaltata: come ribbon(), ma con i dati per asphalt.js: uv = (-1..1 di traverso, metri lungo la via),
+// colore = (dissolvenza delle tracce verso gli incroci, semilarghezza / 10, 0)
+function laneRibbon(road, y, junction) {
+  const P = road.pts.map((p) => [p[0], p[1]]), w = road.w, fadeIn = junction(P[0]), fadeOut = junction(P[P.length - 1]);
+  let len = 0; for (let i = 1; i < P.length; i++) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+  const cut = Math.min(10, len * 0.4);
+  const split = (d) => { // vertice in più a d metri dall'inizio
+    let a = 0;
+    for (let i = 1; i < P.length; i++) {
+      const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+      if (a + l > d) { const t = (d - a) / l; if (l * t > 0.2 && l * (1 - t) > 0.2) P.splice(i, 0, [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * t, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * t]); return; }
+      a += l;
+    }
+  };
+  if (fadeIn) split(cut);
+  if (fadeOut) split(len - cut);
+  const g = ribbon(P, w, y), uv = g.attributes.uv, n = (P.length - 1) * 6, col = new Float32Array(uv.count * 3), off = Math.floor(Math.abs(P[0][0] * 7.3 + P[0][1] * 3.1)) % 2000;
+  for (let i = 0; i < uv.count; i++) {
+    const strip = i < n, al = strip ? uv.getY(i) * 8 : 0;
+    const f = !strip || (fadeIn && al < 0.05) || (fadeOut && al > len - 0.05) ? 0 : 1;
+    col[i * 3] = f; col[i * 3 + 1] = w / 20;
+    if (strip) uv.setXY(i, (uv.getX(i) * 16) / w - 1, al + off); else uv.setXY(i, 0, 0);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   return g;
 }
 
@@ -277,6 +307,7 @@ export function buildWorld(scene, map) {
   prepareUnderpasses(map); // trincee dei sottopassi ferroviari: buco nel terreno, strade incassate
   prepareBrenta(map); // valle del fiume: buco nel terreno, aree ritagliate, acqua del letto, strade adagiate, ponti
   prepareRoggia(map); // roggia di via Maglio: alveo scavato, parcheggio di via degli Alpini
+  prepareAlpini(map); // via degli Alpini, vicolo Kolbe, parcheggi e giardino delle scuole
   world.roadDepth = makeRoadDepth(map); // dopo le prepare*, che cambiano le larghezze
 
   const b = map.bounds;
@@ -304,14 +335,15 @@ export function buildWorld(scene, map) {
   const areaGeoms = {};
   for (const a of map.areas) {
     // i parcheggi del centro sono pavimentati in porfido come le piazze
-    const k = a.k === 'parking' && Math.hypot(a.poly[0][0], a.poly[0][1]) < 250 ? 'plaza' : a.k;
+    const k = a.k === 'parking' && !a.asphalt && Math.hypot(a.poly[0][0], a.poly[0][1]) < 250 ? 'plaza' : a.k;
     const def = AREA[k];
     if (!def) continue;
     (areaGeoms[k] ||= []).push(flatGeom(a.poly, a.holes, def[2], k === 'plaza' ? 1 / 6 : 1 / 8));
   }
   for (const [k, list] of Object.entries(areaGeoms)) {
     const [c, tex, y] = AREA[k];
-    const m = new THREE.Mesh(mergeGeometries(list), new THREE.MeshStandardMaterial({ color: c, map: tex, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -y * 100 }));
+    const am = new THREE.MeshStandardMaterial({ color: c, map: tex, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -y * 100 });
+    const m = new THREE.Mesh(mergeGeometries(list), tex === T.asphalt ? asRoad(am, 'tar') : am);
     m.receiveShadow = true;
     bake(m);
     if (['grass', 'park', 'forest', 'scrub', 'cemetery', 'farmland', 'wheat'].includes(k)) world.grassSources.push({ mesh: m, kind: k });
@@ -355,9 +387,21 @@ export function buildWorld(scene, map) {
   }
 
   // Strade
-  const roadMat = new THREE.MeshStandardMaterial({ color: '#4a4a4c', map: T.asphalt, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });
+  const roadMat = asRoad(new THREE.MeshStandardMaterial({ color: '#4a4a4c', vertexColors: true, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 }), 'lane');
+  const isSoft = (r) => ['path', 'track', 'footway', 'steps'].includes(r.t), nodeKey = (p) => Math.round(p[0] * 5) + ',' + Math.round(p[1] * 5), deg = new Map();
+  for (const r of map.roads) if (!isSoft(r)) r.pts.forEach((p, i) => { const k = nodeKey(p); deg.set(k, (deg.get(k) || 0) + (i && i < r.pts.length - 1 ? 2 : 1)); });
+  const junction = (p) => deg.get(nodeKey(p)) !== 2; // due tronconi della stessa via si continuano senza stacco
   const pathMat = new THREE.MeshStandardMaterial({ color: '#8b8170', map: T.gravel, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });
   const rg = [], pg = [], whg = [], pvg = [];
+  // agli incroci le carreggiate si sovrappongono: a ognuna una quota di un millimetro e mezzo diversa dalle vicine (le larghe
+  // sopra), altrimenti tracce e rattoppi sfarfallano
+  const level = new Map(), taken = new Map();
+  for (const r of map.roads.filter((r) => !isSoft(r) && !r.sunk && !r.white && !r.paved).sort((a, b) => b.w - a.w)) {
+    const used = new Set(r.pts.flatMap((p) => taken.get(nodeKey(p)) || []));
+    let l = 0; while (used.has(l) && l < 6) l++;
+    level.set(r, l);
+    for (const p of r.pts) { const k = nodeKey(p); (taken.get(k) || taken.set(k, []).get(k)).push(l); }
+  }
   for (const r of map.roads) {
     if (r.sunk) continue; // nella trincea di un sottopasso (underpass.js)
     if (r.white) { whg.push(ribbon(r.pts, r.w, 0.088)); continue; } // strada bianca in ghiaia (viachiesa.js)
@@ -368,14 +412,14 @@ export function buildWorld(scene, map) {
         const l = Math.hypot(pts[j][0] - pts[i][0], pts[j][1] - pts[i][1]), t = Math.min(0.9, d / l);
         pts[i] = [pts[i][0] + (pts[j][0] - pts[i][0]) * t, pts[i][1] + (pts[j][1] - pts[i][1]) * t];
       }
-      pvg.push(ribbon(pts, r.w, 0.09)); continue;
+      pvg.push(ribbon(pts, r.w, 0.0925, (p) => Math.hypot(p[0] - ex, p[1] - ey) > d + 1.5)) /* niente testata tonda sulla via principale */; continue;
     } // piazza lastricata in masselli (viachiesa.js)
-    const soft = ['path', 'track', 'footway', 'steps'].includes(r.t);
-    (soft ? pg : rg).push(ribbon(r.pts, r.w, soft ? 0.085 : 0.09));
+    if (isSoft(r)) pg.push(ribbon(r.pts, r.w, 0.085)); else rg.push(laneRibbon(r, 0.0915 - level.get(r) * 0.0015, junction));
   }
   if (whg.length) { const wm = new THREE.Mesh(mergeFlat(whg), new THREE.MeshStandardMaterial({ color: '#d6cfbf', map: T.gravel, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 })); wm.receiveShadow = true; bake(wm); }
   if (pvg.length) { const T2 = T.porfido.clone(); T2.repeat.set(2.2, 2.2); T2.needsUpdate = true; const vm = new THREE.Mesh(mergeFlat(pvg), new THREE.MeshStandardMaterial({ color: '#d4bcb0', map: T2, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 })); vm.receiveShadow = true; bake(vm); }
-  const roadMesh = new THREE.Mesh(mergeFlat(rg), roadMat);
+  const roadGeo = mergeGeometries(rg.map((x) => stripTo(['position', 'uv', 'color'])(x))); roadGeo.computeVertexNormals();
+  const roadMesh = new THREE.Mesh(roadGeo, roadMat);
   roadMesh.receiveShadow = true; bake(roadMesh);
   if (pg.length) { const pm = new THREE.Mesh(mergeFlat(pg), pathMat); pm.receiveShadow = true; bake(pm); }
   // Ferrovia
@@ -449,6 +493,7 @@ export function buildWorld(scene, map) {
   buildStreets(still, world, T);
   buildCivic(still, world, T);
   buildRoggia(still, world, T);
+  buildAlpini(still, world, T);
   buildHedges(); // ciuffi di foglie istanziati sulle siepi registrate da vie e luoghi
   bakeStaticCars(scene);
 
@@ -608,7 +653,7 @@ function buildLamps(scene, map, world) {
   const spots = [];
   const types = new Set(['residential', 'secondary', 'tertiary', 'unclassified', 'pedestrian', 'living_street']);
   for (const r of map.roads) {
-    if (!types.has(r.t)) continue;
+    if (!types.has(r.t) || r.noLamps) continue;
     let acc = 0, side = 1;
     for (let i = 1; i < r.pts.length; i++) {
       const a = r.pts[i - 1], c = r.pts[i];

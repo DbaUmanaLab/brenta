@@ -29,6 +29,8 @@ export function leafTint(hex, light = 0.72) {
 }
 
 const NEAR = 38, MID = 100;
+// arbusti e alberelli occupano pochi pixel già da vicino: passano prima alla forma semplice e alla sagoma
+const midOf = (t) => Math.min(MID, 26 + t.H * 9), nearOf = (t) => Math.min(NEAR, 13 + t.H * 5);
 const CAP_HI = 9, CAP_LO = 140;
 
 const SPECIES = {
@@ -41,6 +43,12 @@ const SPECIES = {
   cedar: [{ preset: 'Pine Large', seed: 19, mod: (o) => { const b = o.branch; b.children[0] = 34; b.angle[1] = 88; b.length[1] *= 1.45; b.start[1] = 0.2; b.gnarliness[1] = 0.14; b.force.strength = 0.03; o.leaves.count = 24; o.leaves.size *= 1.15; } }],
   // cedro deodara: rami lunghi e pendenti fino a terra
   deodar: [{ preset: 'Pine Large', seed: 31, mod: (o) => { const b = o.branch; b.children[0] = 70; b.angle[1] = 112; b.length[1] *= 1.3; b.start[1] = 0.08; b.force.strength = -0.03; o.leaves.count = 22; } }],
+  // cedro dell'Atlante adulto: tronco grosso, palchi fitti che si allargano e ricadono in punta
+  atlas: [{ preset: 'Pine Large', seed: 47, mod: (o) => { const b = o.branch; b.children[0] = 62; b.angle[1] = 94; b.length[1] *= 1.5; b.start[1] = 0.27; b.gnarliness[1] = 0.12; b.force.strength = -0.012; b.radius[0] *= 1.35; o.leaves.count = 34; o.leaves.size *= 1.25; } }],
+  // pino domestico: fusto nudo e chioma a ombrello
+  stone: [{ preset: 'Pine Large', seed: 12, mod: (o) => { const b = o.branch; b.children[0] = 46; b.angle[1] = 62; b.length[1] *= 1.25; b.start[1] = 0.68; b.force.strength = 0.02; o.leaves.count = 36; o.leaves.size *= 1.4; } }],
+  // magnolia: chioma ovale fittissima fin quasi a terra
+  magnolia: [{ preset: 'Oak Medium', seed: 29, mod: (o) => { const b = o.branch; b.start[1] = 0.08; b.children[0] = Math.round(b.children[0] * 1.7); o.leaves.count = Math.round(o.leaves.count * 1.5); o.leaves.size *= 1.1; } }],
   // arbusti (lauro, fotinia, tasso)
   bush: [{ preset: 'Bush 1', seed: 7 }, { preset: 'Bush 2', seed: 13 }],
   // albero secco, senza foglie
@@ -212,13 +220,11 @@ function impostor(V, id) {
   const flatL = leafMaterial(V.hi.lMat, 'impL' + id, false); flatL.unlit = true;
   const mb = new Mesh('impB' + id, E.scene); V.hiBGeo.applyToMesh(mb); mb.material = flatB;
   const ml = new Mesh('impL' + id, E.scene); V.hiLGeo.applyToMesh(ml); ml.material = flatL;
-  for (const m of [mb, ml]) { m.layerMask = E.MASK_LAYER; m.isPickable = false; m.freezeWorldMatrix(); }
+  for (const m of [mb, ml]) { m.applyFog = false; /* non scene.fogEnabled: invaliderebbe tutti i materiali */ m.layerMask = E.MASK_LAYER; m.isPickable = false; m.freezeWorldMatrix(); }
   rtt.renderList = [mb, ml];
   const bake = () => {
     if (!rtt.isReadyForRendering()) return false;
-    const fog = E.scene.fogEnabled; E.scene.fogEnabled = false;
     rtt.render(false);
-    E.scene.fogEnabled = fog;
     mb.dispose(); ml.dispose();
     return true;
   };
@@ -298,7 +304,7 @@ export class TreeSystem {
       V.far.setEnabled(false); // fino alla cottura della sagoma
       // le sagome sono statiche: si nascondono (scala zero) solo quelle sostituite dagli alberi 3D
       items.forEach((t, i) => {
-        t.V = V; t.fi = i; t.m = this._matrix(t, V);
+        t.V = V; t.fi = i; t.m = this._matrix(t, V); t.mid2 = midOf(t) ** 2; t.near2 = nearOf(t) ** 2;
         V.far.M.set(t.m, i * 16);
         V.far.C[i * 4] = t.tint.r; V.far.C[i * 4 + 1] = t.tint.g; V.far.C[i * 4 + 2] = t.tint.b;
       });
@@ -337,7 +343,7 @@ export class TreeSystem {
     for (let i = c0; i <= c1; i++) for (let j = r0; j <= r1; j++) {
       for (const t of this.grid.get(i + ',' + j) || []) {
         const d = (t.x - cx) ** 2 + (t.z - cz) ** 2;
-        if (d < MID * MID) cand.push([d, t]);
+        if (d < t.mid2) cand.push([d, t]);
       }
     }
     cand.sort((a, b) => a[0] - b[0]);
@@ -345,7 +351,7 @@ export class TreeSystem {
     for (const V of this.variants) V.nHi = V.nLo = 0;
     for (const [d, t] of cand) {
       const V = t.V;
-      if (d < NEAR * NEAR && V.nHi < V.hiB.cap) { V.nHi++; next.set(t, 1); }
+      if (d < t.near2 && V.nHi < V.hiB.cap) { V.nHi++; next.set(t, 1); }
       else if (V.nLo < V.loB.cap) { V.nLo++; next.set(t, 2); }
     }
     // sagome: nascondi quelle diventate 3D, rimostra quelle tornate lontane
