@@ -6594,14 +6594,10 @@ const STREETS = [
   {
     key: 'chiesa', start: [-50, -19], W2: 3,
     match: (r) => r.name === 'Via Chiesa' || (r.name === 'Piazza del Sagrato' && r.t === 'unclassified'),
-    sidewalk: (q) => q.x < 43, fence: (q, s, sd) => q.x >= (sd < 0 ? 270 : 285), // in mezzo: pizzeria.js e chiesaest.js
+    sidewalk: (q) => q.x < 43, fence: (q, s, sd) => (sd < 0 ? (q.x >= 270 && q.x < 284.4) || q.x >= 402.5 : q.x >= 416), // in mezzo: pizzeria.js, chiesaest.js, verdi.js
     zebras: [[-38, -22.5], [20.5, -12], [46, -9.5], [204, 8.5], [322, 31.5]],
     zones: [ // rilievo Street View (s lungo la via verso est; sd -1 = nord, +1 = sud)
       { sd: -1, s0: 323, s1: 330, style: 'hedge' }, // prima: chiesaest2.js
-      { sd: -1, s0: 334, s1: 352, style: 'gabion', gate: false },
-      { sd: -1, s0: 356, s1: 372, style: 'greyWall' },
-      { sd: -1, s0: 376, s1: 382, style: 'photinia', gate: false },
-      { sd: -1, s0: 392, s1: 416, style: 'rustRail' }, // oltre resta il muretto delle foto (367671774)
       { sd: -1, s0: 455, s1: 470, style: 'brickPebble' },
       { sd: -1, s0: 472, s1: 486, style: 'mesh' },
       { sd: -1, s0: 515, s1: 532, style: 'balustrade' },
@@ -6609,8 +6605,6 @@ const STREETS = [
       { sd: -1, s0: 556, s1: 632, style: 'wildHedge', gate: false },
       { sd: -1, s0: 636, s1: 652, style: 'hedge' },
       { sd: -1, s0: 655, s1: 672, style: 'greyWall' },
-      { sd: 1, s0: 396, s1: 412, style: 'brickPebble' },
-      { sd: 1, s0: 412, s1: 432, style: 'mesh' },
       { sd: 1, s0: 470, s1: 492, style: 'brickRail' },
       { sd: 1, s0: 496, s1: 512, style: 'concrete' },
       { sd: 1, s0: 512, s1: 534, style: 'pebble' },
@@ -6623,24 +6617,16 @@ const STREETS = [
       { sd: 1, s0: 690, s1: 708, style: 'wire', gate: false },
     ],
     extras: chiesaExtras,
-    cars: [[92, -4, 1], [305, 28, -1], [372, 41, 1]], // (268, 20): posto dell'auto di Marco, davanti a casa
-    polesFrom: 356, polesSide: -1,
+    cars: [[92, -4, 1]], // (268, 20): posto dell'auto di Marco, davanti a casa
+    polesFrom: 470, polesSide: -1, // prima: pali di verdisuolo.js
   },
   {
-    key: 'verdi', start: [384, 43], W2: 2.75,
+    key: 'verdi', start: [383.1, 41.8], W2: 2.75,
     match: (r) => r.name === 'Via G. Verdi',
-    sidewalk: null, fence: (q, s) => s > 9, junctionFrom: 8, endStop: true,
-    zones: [
-      { sd: -1, from: [365, 113], to: [358, 163], style: 'pebbleLow', gate: false },   // terreno vuoto (foto 3)
-      { sd: -1, from: [351, 259], to: [345.5, 291], style: 'balustrade', gate: false }, // parco (foto 8)
-      { sd: 1, from: [358, 234], to: [348, 291], style: 'tallHedge', gate: false },     // siepe alta (foto 7-8)
-      { sd: 1, from: [374, 124.5], to: [367.5, 162.6], style: 'none' },                 // piazzale del cinema
-      { sd: 1, s0: 12, s1: 44, style: 'tileWall', gate: false },                        // muro giallo coi coppi (Street View)
-      { sd: 1, s0: 55, s1: 68, style: 'hedge' },
-    ],
-    cars: [[367, 205, 1]], gardenTrees: 0.08,
-    polesFrom: 12, polesSide: 1,
-    extras: (o) => { verdiExtras(o); verdiSV(o); },
+    sidewalk: null, fence: () => false, junctionFrom: 8, endStop: true,
+    zones: [], // recinzioni, giardini, pali, alberi e il piazzale del cinema: verdisuolo.js
+    cars: [], gardenTrees: 0,
+    polesFrom: false, polesSide: 1,
   },
   {
     key: 'manzoni', W2: 2.5, narrow: true, noMarks: true, fenceOff: 0.45,

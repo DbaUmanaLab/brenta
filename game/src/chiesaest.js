@@ -42,7 +42,7 @@ export function prepareEst(map) {
 export function buildEst(o, mkChain) {
   const { mats, world, kit, cyl, ball, I, M4, seg, lineCol, dot } = o, off = { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }, std = (map, x = {}) => new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.93, side: THREE.DoubleSide, ...x });
   Object.assign(mats, { e_stain: std(stainTex()), e_old: std(oldFrontTex()), e_pink: std(pinkStoneTex()), e_rough: std(roughTex()), e_raw: std(rawTex()), e_ruin: std(ruinTex()), e_flag: std(flagTex(), off), e_slab: std(slabTex(), off), e_brick: std(brickTex()), e_misc: std(estTex(), { alphaTest: 0.35, transparent: true }) });
-  const B = new Map(world.map.buildings.map((b) => [b.id, b])), q = facciate(o, B), C = mkChain(AXIS_E), r = mulberry(9191); q.r = r; q.C = C; q.B = B;
+  const B = new Map(world.map.buildings.map((b) => [b.id, b])), q = facciate(o, B), C = mkChain(AXIS_E), r = mulberry(9191); q.r = r; q.C = C; q.B = B; o.qEst = q;
   q.sx = (x) => { let a = 0, b = C.len; for (let k = 0; k < 28; k++) { const m = (a + b) / 2; if (C.at(m).x < x) a = m; else b = m; } return a; };
   q.at = (x, d) => C.p(q.sx(x), d); // d > 0 a sud dell'asse
   q.strip = (x0, x1, d) => { const A = []; for (let x = x0; x < x1 - 0.5; x += 3) A.push(q.at(x, d)); A.push(q.at(x1, d)); return A; };

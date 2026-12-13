@@ -24,6 +24,7 @@ import { prepareRoggia, buildRoggia } from './roggia.js';
 import { prepareAlpini, buildAlpini } from './alpini.js';
 import { prepareChiesa } from './pizzeria.js';
 import { prepareEst } from './chiesaest.js';
+import { prepareVerdi } from './verdi.js';
 import { preparePatronato, narrowSagrato, patronatoDoor } from './patronato.js';
 import { E } from './engine.js';
 
@@ -309,6 +310,7 @@ export function buildWorld(scene, map) {
   preparePatronato(map); // piazza del Sagrato 5: facciata unica, strada stretta accanto al Duomo
   prepareChiesa(map); // via Chiesa: asse a metà fra le case, pizzeria arretrata
   prepareEst(map); // via Chiesa dalla pizzeria alla casa di Marco: asse, piante corrette, porta di casa
+  prepareVerdi(map); // via Chiesa fino a via Verdi e via Verdi: assi rilevati, cinema
   prepareStreets(map); // allarga via Chiesa e riserva le sue case alla ricostruzione dettagliata
   narrowSagrato(map);
   prepareUnderpasses(map); // trincee dei sottopassi ferroviari: buco nel terreno, strade incassate

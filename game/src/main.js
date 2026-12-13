@@ -191,6 +191,7 @@ function updateLamps(dt) {
     L.intensity = I;
   }
   world.bulbMat.color.setRGB(0.15 + level * 0.85, 0.12 + level * 0.73, 0.08 + level * 0.55);
+  world.landmarkMats?.led.color.setRGB(0.2 + level * 0.8, 0.2 + level * 0.78, 0.2 + level * 0.72); // LED bianchi del sagrato
 }
 
 function updateAmbience(dt, danger) {

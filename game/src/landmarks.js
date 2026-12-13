@@ -8,6 +8,7 @@ import { makeCarModel, addStaticCar } from './vehicle.js';
 import { addTree, leafTint } from './trees.js';
 import { Mesh as BMesh } from '@babylonjs/core';
 import { E, pbr, Hook, geometryFrom, hex3 } from './engine.js';
+import { duomoTex, duomoFront, campanileFace, DC } from './duomofacciata.js';
 
 // ID OSM degli edifici ricostruiti (la geometria generica viene saltata)
 const DUOMO = 367670513, CAMPANILE = 367671944;
@@ -84,7 +85,14 @@ function makeTex() {
       g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, r * 1.3, r, Math.random() * 3, 0, 7); g.fill();
     }
   }, [1, 1]);
-  return { plaster, brick, kiln, slats, pebble, pavers: paversTex(), herring: herringTex() };
+  const oldbrick = tex(256, 256, (g, w, h) => { // basamento del campanile: mattoni chiari, rosati e grigi, malta biancastra, patina (foto); 256 px = 1,6 m
+    g.fillStyle = '#d3cbbf'; g.fillRect(0, 0, w, h);
+    const C = [[196, 172, 156], [205, 184, 166], [186, 162, 146], [214, 196, 180], [178, 158, 146], [200, 166, 140], [170, 164, 158], [210, 178, 154]];
+    for (let r = 0; r < 20; r++) { const y = r * 12.8, off = (r % 2) * 21; for (let x = -off; x < w; x += 42.7) { const [R, G, B] = C[Math.floor(Math.random() * C.length)], k = 0.92 + Math.random() * 0.14; g.fillStyle = `rgb(${R * k | 0},${G * k | 0},${B * k | 0})`; g.fillRect(x + 1.5, y + 1.5, 39.5 - Math.random() * 3, 9.8); } }
+    for (let i = 0; i < 14; i++) { g.fillStyle = `rgba(235,230,220,${0.12 + Math.random() * 0.18})`; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 12 + Math.random() * 40, 6 + Math.random() * 22, 0, 0, 7); g.fill(); } // calce e salnitro
+    for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '60,50,40' : '255,250,240'},${Math.random() * 0.12})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+  });
+  return { plaster, brick, kiln, slats, pebble, oldbrick, pavers: paversTex(), herring: herringTex() };
 }
 
 // muro di cinta del cimitero (foto dell'utente): corsi di mattoni vecchi rosati alternati a fasce di ciottoli
@@ -935,7 +943,7 @@ function duomo(kit, ctx, bd) {
     const d = (e.N[0] * toPiazza[0] + e.N[1] * toPiazza[1]) / tl;
     if (d > best) { best = d; fe = e; }
   }
-  const STONE = '#efebe2', TRIM = '#e2ddd0', SHADE = '#d9d3c5';
+  const { STONE, TRIM, SHADE } = DC; // colori dalle foto (duomofacciata.js)
   const H = 13.5;
   // fianchi: muri con lesene e finestroni ad arco
   const OCHRE = '#dcb07a', OTRIM = '#eee6d6', OSHADE = '#c9bba2';
@@ -947,7 +955,7 @@ function duomo(kit, ctx, bd) {
     kit.box('plaster', north ? OCHRE : STONE, 0, F.len, 0, H, -0.4, 0);
     kit.box('matte', north ? OTRIM : TRIM, -0.05, F.len + 0.05, H - 0.8, H, 0, 0.35);
     kit.box('matte', north ? OSHADE : SHADE, 0, F.len, 0, 0.8, 0, 0.12);
-    if (north && e.N[1] < -0.7) { duomoNorth(kit, F, H, e.len > 15 ? 'nave' : 'annex', { OCHRE, OTRIM, OSHADE }); continue; }
+    if (north && e.N[1] < -0.7) { if (e.len > 6) duomoNorth(kit, F, H, e.len > 15 ? 'nave' : 'annex', { OCHRE, OTRIM, OSHADE }); continue; } // il lato corto fra facciata e campanile resta liscio
     if (e === fe || e.len < 5 || ctx.isBlind(e, bd)) continue;
     const n = Math.floor(e.len / 5.5);
     for (let i = 0; i <= n; i++) kit.box('matte', TRIM, (i * e.len) / Math.max(1, n) - 0.4, (i * e.len) / Math.max(1, n) + 0.4, 0.8, H - 0.8, 0, 0.2);
@@ -963,80 +971,14 @@ function duomo(kit, ctx, bd) {
   const Ff = facadeFrame(fe.A, fe.B, fe.N);
   const depth = 34, Wf = Ff.len;
   const navM = Ff.M.clone().multiply(new THREE.Matrix4().makeTranslation(Wf / 2, 0, -depth / 2 - 0.4)).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2));
-  hipRoof(kit, 'roof', '#7e6a5c', { M: navM, L: depth, W: Wf - 1 }, H, { eave: 0.4, pitch: 0.42, gable: true, gableMat: 'plaster', gableColor: STONE });
+  hipRoof(kit, 'roof', '#7e6a5c', { M: navM, L: depth, W: Wf - 1 }, H, { eave: 0.4, pitch: 0.2 }); // a padiglione e basso: dalla piazza non spunta dietro l'attico (foto)
   kit.base = new THREE.Matrix4();
   flatCap(kit, 'dark', '#5d5650', poly, H - 0.05);
-  duomoDome(kit, 27.5, 8.5, H);
 
-  // ---- facciata neoclassica a due ordini
+  // ---- facciata neoclassica a due ordini (duomofacciata.js)
   kit.base = Ff.M;
-  const L = Wf, c = L / 2, cw = 4.5; // semilarghezza del corpo centrale
-  // ordine inferiore
-  kit.box('plaster', STONE, -0.3, L + 0.3, 0, H, 0, 0.45);
-  kit.box('plaster', STONE, c - cw, c + cw, 0, H, 0.45, 0.75);
-  kit.box('matte', SHADE, -0.5, L + 0.5, 0, 1.0, 0, 0.75);
-  kit.box('matte', SHADE, c - cw - 0.2, c + cw + 0.2, 0, 1.0, 0.75, 1.0);
-  const pil = (x, z0, y1 = 12.0) => {
-    kit.box('matte', TRIM, x - 0.45, x + 0.45, 1.0, y1, z0, z0 + 0.32);
-    kit.box('matte', TRIM, x - 0.6, x + 0.6, y1, y1 + 0.55, z0, z0 + 0.45); // capitello
-    kit.box('matte', SHADE, x - 0.6, x + 0.6, 1.0, 1.5, z0, z0 + 0.45); // base
-  };
-  for (const x of [0.2, c - cw - 1.2, L - c + cw + 1.2, L - 0.2]) pil(x, 0.45);
-  for (const x of [c - cw + 0.5, c + cw - 0.5]) pil(x, 0.75);
-  // trabeazione e cornicione
-  kit.box('matte', TRIM, -0.5, L + 0.5, 12.5, 13.2, 0, 1.05);
-  kit.box('matte', TRIM, -0.7, L + 0.7, 13.2, 13.7, 0, 1.35);
-  kit.box('matte', TRIM, c - cw - 0.3, c + cw + 0.3, 12.5, 13.7, 1.0, 1.6);
-  // portale centrale con timpano e croce
-  kit.box('matte', SHADE, c - 1.75, c + 1.75, 1.0, 6.2, 0.75, 1.05);
-  kit.box('matte', '#4a3324', c - 1.25, c + 1.25, 1.0, 5.6, 1.05, 1.1);
-  kit.box('matte', '#f4f1ea', c - 1.25, c + 1.25, 5.0, 5.6, 1.1, 1.12); // pannello chiaro sopra la porta
-  kit.prism('matte', TRIM, [[c - 2.1, 6.2], [c + 2.1, 6.2], [c, 7.5]], 0.75, 1.3);
-  kit.box('matte', TRIM, c - 0.06, c + 0.06, 7.4, 8.6, 1.0, 1.15);
-  kit.box('matte', TRIM, c - 0.35, c + 0.35, 8.1, 8.22, 1.0, 1.15);
-  // portali laterali con frontone curvo, oculi ottagonali sopra
-  for (const x of [(c - cw - 1.2) / 2 + 0.1, L - (c - cw - 1.2) / 2 - 0.1]) {
-    kit.box('matte', SHADE, x - 1.15, x + 1.15, 1.0, 5.0, 0.45, 0.7);
-    kit.box('matte', '#4e3626', x - 0.8, x + 0.8, 1.0, 4.6, 0.7, 0.74);
-    kit.halfDisk('matte', TRIM, x, 5.0, 1.3, 0.45, 0.95);
-    kit.box('matte', '#f4f1ea', x - 0.7, x + 0.7, 4.1, 4.5, 0.74, 0.76);
-    kit.arc('matte', TRIM, x, 8.8, 0.8, 0.2, 0.6, Math.PI * 2, 4, 8);
-    kit.disk('glass', '#1d2226', x, 8.8, 0.75, 0.45, 0.55, 8);
-    for (const k of [-0.4, 0, 0.4]) kit.box('dark', '#3a3a3a', x + k - 0.03, x + k + 0.03, 8.1, 9.5, 0.55, 0.6);
-  }
-  // ordine superiore: attico centrale con lesene, lapide e frontone curvo con lunetta
-  kit.box('plaster', STONE, c - cw, c + cw, H, 19.4, 0.2, 0.85);
-  for (const x of [c - cw + 0.4, c - 1.9, c + 1.9, c + cw - 0.4]) {
-    kit.box('matte', TRIM, x - 0.38, x + 0.38, H, 18.7, 0.85, 1.1);
-    kit.box('matte', TRIM, x - 0.5, x + 0.5, 18.7, 19.1, 0.85, 1.2);
-  }
-  kit.box('matte', TRIM, c - cw - 0.4, c + cw + 0.4, 19.1, 19.7, 0.1, 1.35);
-  kit.box('matte', '#e4d6ac', c - 1.1, c + 1.1, 15.2, 16.9, 0.85, 1.0);
-  kit.box('matte', '#cdbd8f', c - 1.2, c + 1.2, 15.1, 15.2, 0.85, 1.02);
-  for (const ly of [15.6, 16.0, 16.4]) kit.box('dark', '#7a6a4a', c - 0.7, c + 0.7, ly, ly + 0.07, 1.0, 1.02);
-  kit.halfDisk('plaster', STONE, c, 19.7, cw - 0.1, 0.2, 0.8, 24);
-  kit.arc('matte', TRIM, c, 19.7, cw, 0.32, 0.9, Math.PI, 6, 24);
-  kit.halfDisk('matte', '#f6f3ec', c, 19.9, 2.3, 0.8, 0.95, 20);
-  for (let i = 1; i < 10; i++) { // raggi della lunetta a ventaglio
-    const a = (i / 10) * Math.PI;
-    const g = new THREE.BoxGeometry(2.2, 0.06, 0.06);
-    g.translate(1.1, 0, 0); g.rotateZ(a); g.translate(c, 19.9, 0.98);
-    kit.add('matte', g, SHADE);
-  }
-  kit.arc('matte', TRIM, c, 19.9, 2.35, 0.12, 0.98, Math.PI, 4, 20);
-  // ali laterali: attico basso e volute verso il corpo centrale
-  for (const [x0, x1, sgn] of [[-0.4, c - cw, 1], [c + cw, L + 0.4, -1]]) {
-    kit.box('plaster', STONE, x0, x1, H, 15.0, 0, 0.9);
-    kit.box('matte', TRIM, x0 - 0.1, x1 + 0.1, 15.0, 15.3, 0, 1.0);
-    const xi = sgn > 0 ? x1 : x0;
-    kit.prism('plaster', STONE, sgn > 0 ? [[xi - 2.6, 15.3], [xi, 15.3], [xi, 18.4]] : [[xi + 2.6, 15.3], [xi, 15.3], [xi, 18.4]], 0.25, 0.75);
-  }
-  // statue: angoli, sopra il cornicione superiore e in cima al frontone
-  statue(kit, 0.2, 15.3, 0.5, 1.0);
-  statue(kit, L - 0.2, 15.3, 0.5, 1.0);
-  statue(kit, c - cw + 0.1, 19.7, 0.6, 0.95);
-  statue(kit, c + cw - 0.1, 19.7, 0.6, 0.95);
-  statue(kit, c, 19.7 + cw + 0.2, 0.5, 1.05);
+  const L = Wf, c = L / 2;
+  duomoFront(kit, L);
   kit.base = new THREE.Matrix4();
 
   // porta del Duomo per la trama: davanti al portale centrale
@@ -1109,64 +1051,54 @@ function duomoNorth(kit, F, H, part, { OCHRE, OTRIM, OSHADE }) {
   }
 }
 
-function duomoDome(kit, x, y, H) {
-  kit.base = new THREE.Matrix4().makeTranslation(x, 0, -y);
-  const drum = new THREE.CylinderGeometry(3.6, 3.6, 7.5, 24); drum.translate(0, H + 3.75, 0); kit.add('plaster', drum, '#dcb07a');
-  const cor = new THREE.CylinderGeometry(3.95, 3.95, 0.4, 24); cor.translate(0, H + 7.6, 0); kit.add('matte', cor, '#eee6d6');
-  for (let i = 0; i < 8; i++) { // finestrelle del tamburo
-    const a = (i / 8) * Math.PI * 2;
-    const w = new THREE.BoxGeometry(0.7, 1.4, 0.2); w.translate(0, H + 5.6, 3.55); w.rotateY(a); kit.add('glass', w, '#20272d');
-  }
-  const dome = new THREE.SphereGeometry(3.85, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2); dome.scale(1, 1.15, 1); dome.translate(0, H + 7.8, 0); kit.add('lead', dome, '#7f776c');
-  for (let i = 0; i < 8; i++) { // costoloni
-    const r = new THREE.TorusGeometry(3.87, 0.07, 4, 12, Math.PI / 2); r.scale(1, 1.15, 1); r.rotateY((i / 8) * Math.PI * 2); r.translate(0, H + 7.8, 0); kit.add('matte', r, '#ddd5c4');
-  }
-  const lan = new THREE.CylinderGeometry(0.75, 0.85, 1.8, 12); lan.translate(0, H + 12.6, 0); kit.add('plaster', lan, '#e9e1cf');
-  const cap = new THREE.ConeGeometry(0.95, 1.0, 12); cap.translate(0, H + 14.0, 0); kit.add('lead', cap, '#7f776c');
-  kit.base = new THREE.Matrix4();
-  statue(kit, x, H + 14.4, -y, 0.8);
-}
-
 // ---------------------------------------------------------------- campanile
 function campanile(kit, bd, scene) {
   const poly = bd.poly.map(W);
   const ob = obb(poly);
   kit.base = ob.M;
   const S = Math.min(ob.L, ob.W) / 2; // ~3.05
-  const WHITE = '#efebe2', TRIM = '#e2ddd0';
+  const WHITE = '#efe9dc', TRIM = '#e6dfd0';
   const ring = (y0, y1, half, mat = 'matte', col = TRIM) => kit.box(mat, col, -half, half, y0, y1, -half, half);
-  // basamento in mattoni a scarpa
-  ring(0, 0.5, S + 0.45, 'matte', '#b9b2a4');
-  const bg = new THREE.CylinderGeometry((S + 0.1) * Math.SQRT2, (S + 0.35) * Math.SQRT2, 9.5, 4, 1);
-  bg.rotateY(Math.PI / 4); bg.translate(0, 5.25, 0);
-  kit.add('brick', bg, '#ffffff');
-  ring(10.0, 10.6, S + 0.3);
-  // fusto bianco con lesene angolari, specchiature e feritoie
-  ring(10.6, 35, S, 'plaster', WHITE);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) kit.box('matte', TRIM, sx * S - 0.55, sx * S + 0.55, 10.6, 35, sz * S - 0.55, sz * S + 0.55);
-  for (const y of [18.4, 26.4]) ring(y, y + 0.45, S + 0.18);
+  // basamento a tronco di piramide in mattoni chiari (foto): alto quanto è largo il fusto, molto a scarpa
+  const HB = 6.0, B0 = S * 1.38, B1 = S * 1.18, hw = (y) => B0 + (B1 - B0) * y / HB;
+  const bg = new THREE.CylinderGeometry(B1 * Math.SQRT2, B0 * Math.SQRT2, HB, 4, 1);
+  bg.rotateY(Math.PI / 4); bg.translate(0, HB / 2, 0);
+  { const uv = bg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 8 * (B0 + B1) / 2 / 1.6, uv.getY(i) * HB / 1.6); } // tessera da 1,6 m
+  kit.add('oldbrick', bg, '#ffffff');
+  ring(HB, HB + 0.35, B1 + 0.05, 'matte', '#d9d3c6'); // cimasa di pietra
+  bd.baseFoot = [[-B0, -B0], [B0, -B0], [B0, B0], [-B0, B0]].map(([x, z]) => { const v = new THREE.Vector3(x, 0, z).applyMatrix4(ob.M); return [v.x, v.z]; });
+  // fusto bianco con lesene angolari
+  ring(HB + 0.35, 35, S, 'plaster', WHITE);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) kit.box('matte', TRIM, sx * S - 0.55, sx * S + 0.55, HB + 0.35, 35, sz * S - 0.55, sz * S + 0.55);
+  ring(HB + 0.35, HB + 0.8, S + 0.12, 'matte', TRIM);
+  for (const y of [23.6, 29.9]) ring(y, y + 0.45, S + 0.18);
   const faces = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
   const baseM = ob.M.clone();
   for (const a of faces) {
     kit.base = baseM.clone().multiply(new THREE.Matrix4().makeRotationY(a));
-    // specchiature (riquadri incassati) e feritoie
-    for (const [y0, y1] of [[11.4, 17.8], [19.2, 25.8], [27.2, 29.6]]) {
+    // due lunghe specchiature centinate sotto la cornice dell'orologio, con le feritoie
+    for (const x of [-1.3, 1.3]) {
+      const y0 = 7.6, y1 = 15.7, r = 0.72;
+      kit.box('matte', '#ddd5c6', x - r, x + r, y0, y1, S, S + 0.01); kit.halfDisk('matte', '#ddd5c6', x, y1, r, S, S + 0.01, 16);
+      for (const s of [-1, 1]) kit.box('matte', TRIM, x + s * (r + 0.06) - 0.06, x + s * (r + 0.06) + 0.06, y0, y1, S, S + 0.1);
+      kit.arc('matte', TRIM, x, y1, r + 0.06, 0.06, S + 0.05, Math.PI, 4, 16); kit.box('matte', TRIM, x - r - 0.12, x + r + 0.12, y0 - 0.12, y0, S, S + 0.12);
+      for (const yc of [10.2, 13.6]) kit.box('glass', '#22272b', x - 0.1, x + 0.1, yc - 0.45, yc + 0.45, S + 0.01, S + 0.03);
+    }
+    // specchiature sopra l'orologio
+    for (const [y0, y1] of [[24.6, 29.4], [30.8, 34.4]]) {
       for (const x of [-1.3, 1.3]) {
         kit.box('matte', '#e4dfd3', x - 0.75, x + 0.75, y0, y1, S, S + 0.03);
         kit.box('glass', '#22272b', x - 0.12, x + 0.12, (y0 + y1) / 2 - 0.5, (y0 + y1) / 2 + 0.5, S + 0.03, S + 0.05);
       }
     }
-    // orologio
-    kit.box('matte', TRIM, -1.75, 1.75, 30.0, 34.4, S, S + 0.12);
-    kit.disk('matte', '#e7d8a6', 0, 32.2, 1.45, S + 0.12, S + 0.22, 28);
-    kit.arc('matte', '#b49a5c', 0, 32.2, 1.45, 0.07, S + 0.22, Math.PI * 2, 4, 28);
-    for (let h = 0; h < 12; h++) {
-      const g = new THREE.BoxGeometry(0.05, 0.22, 0.03); g.translate(0, 1.2, 0); g.rotateZ((h / 12) * Math.PI * 2); g.translate(0, 32.2, S + 0.24);
-      kit.add('dark', g, '#3b3020');
+    // porticina ad arco ribassato nel basamento, sul lato della piazza (foto)
+    if (new THREE.Vector3(0, 0, 1).transformDirection(kit.base).x < -0.7) {
+      const th = Math.atan((B0 - B1) / HB), b = kit.base; kit.base = b.clone().multiply(new THREE.Matrix4().makeTranslation(1.25, 0, B0)).multiply(new THREE.Matrix4().makeRotationX(-th));
+      kit.box('dark', '#1e1a16', -0.55, 0.55, 0, 2.9, -0.05, 0.02); kit.halfDisk('dark', '#1e1a16', 0, 2.9, 0.55, -0.05, 0.02, 12);
+      kit.box('matte', '#4e3a2a', -0.5, 0.5, 0, 2.85, 0.0, 0.03); kit.box('matte', '#cfc8ba', -0.65, 0.65, -0.02, 0.06, -0.05, 0.12);
+      kit.base = b;
     }
-    const hand = (len, ang, wdt) => { const g = new THREE.BoxGeometry(wdt, len, 0.03); g.translate(0, len / 2, 0); g.rotateZ(ang); g.translate(0, 32.2, S + 0.27); kit.add('dark', g, '#2a2218'); };
-    hand(0.8, -Math.PI / 2, 0.09); // ore: le tre
-    hand(1.15, 0, 0.06);           // minuti
+    campanileFace(kit, S); // cornice e grande orologio dipinto (foto)
     // cella campanaria: due fornici ad arco per lato
     for (const x of [-1.2, 1.2]) {
       kit.box('glass', '#121416', x - 0.8, x + 0.8, 36.4, 40.2, S + 0.01, S + 0.04);
@@ -1255,6 +1187,53 @@ function smallTree(kit, x, z) {
   addTree('broad', x, z, 4.6, { tint: leafTint('#5f8a3a'), w: 0.8 });
 }
 
+// sagrato davanti al Duomo (foto satellitare): cornice bianca e due grandi rombi sfalsati nel porfido,
+// tagliati dalla facciata; lampioni a due lame con testa arrotondata (foto notturna); due alberi a nord
+function sagrato(kit, world, col) {
+  const S = [0.6, -12.8], N = [-0.970, -0.243]; // spigolo sud della facciata, normale verso il sagrato
+  const out = (p) => (p[0] - S[0]) * N[0] + (p[1] - S[1]) * N[1];
+  const stripe = (P, Q, w = 0.22) => {
+    let a = out(P), b = out(Q);
+    if (a < 0.4 && b < 0.4) return;
+    if (a < 0.4) { const t = (0.4 - a) / (b - a); P = [P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t]; }
+    if (b < 0.4) { const t = (0.4 - b) / (a - b); Q = [Q[0] + (P[0] - Q[0]) * t, Q[1] + (P[1] - Q[1]) * t]; }
+    const L = Math.hypot(Q[0] - P[0], Q[1] - P[1]);
+    kit.base = new THREE.Matrix4().makeRotationY(Math.atan2(Q[1] - P[1], Q[0] - P[0])).setPosition((P[0] + Q[0]) / 2, 0, -(P[1] + Q[1]) / 2);
+    kit.box('matte', '#e9e6de', -L / 2 - w / 2, L / 2 + w / 2, 0.085, 0.097, -w / 2, w / 2);
+  };
+  const poly = (pts, closed = true) => pts.forEach((p, i) => (closed || i < pts.length - 1) && stripe(p, pts[(i + 1) % pts.length]));
+  poly([[-5.61, 9.36], [-29.9, -2.69], [-27.59, -13.51], [0.42, -12.8]], false); // cornice (il quarto lato è la facciata)
+  const e1 = [8.51, 9.05], e2 = [11.88, -4.26];
+  for (const L of [[-28.12, -7.84], [-17.66, -5.35]]) {
+    const T = [L[0] + e1[0], L[1] + e1[1]];
+    poly([L, T, [T[0] + e2[0], T[1] + e2[1]], [L[0] + e2[0], L[1] + e2[1]]]);
+  }
+  // lampioni: zoccolo quadro, due lame d'alluminio con una fessura, testa tonda con il LED tra le lame
+  world.extraLamps ||= [];
+  const AL = '#a7abad', H = 4.75, rot = Math.atan2(N[1], N[0]) + Math.PI / 2; // lame affiancate guardando la facciata
+  for (const [x, y] of [[-16.6, -10.3], [-5.6, -10.85], [-30.0, -0.9], [-20.3, 3.5], [-9.5, 7.4]]) {
+    kit.base = new THREE.Matrix4().makeRotationY(rot).setPosition(x, 0, -y);
+    kit.box('metal', '#8f9396', -0.12, 0.12, 0, 0.95, -0.12, 0.12);
+    kit.box('metal', '#8f9396', -0.135, 0.135, 0, 0.06, -0.135, 0.135);
+    for (const sx of [-1, 1]) {
+      kit.box('metal', AL, sx * 0.035, sx * 0.105, 0.95, H, -0.075, 0.075);
+      kit.box('metal', AL, sx * 0.04, sx * 0.1, H - 0.02, H + 0.02, -0.08, 0.08);
+    }
+    kit.halfDisk('metal', AL, 0, H, 0.105, -0.075, 0.075, 12);
+    kit.box('led', '#ffffff', -0.036, 0.036, H - 1.1, H - 0.04, -0.07, 0.07); // la luce corre tra le lame
+    for (const sx of [-1, 1]) kit.box('led', '#ffffff', sx * 0.037, sx * 0.1, H - 0.03, H - 0.015, -0.07, 0.07); // e sotto la testa
+    kit.base = new THREE.Matrix4();
+    col.addPolygon([[x - 0.15, -y - 0.15], [x + 0.15, -y - 0.15], [x + 0.15, -y + 0.15], [x - 0.15, -y + 0.15]], 5);
+    world.extraLamps.push({ x, y, ang: 0, bulb: new THREE.Vector3(x, H - 0.3, -y) });
+  }
+  (world.map.lampless ||= []).push([-46, -21, 1, 9.5]); // i lampioni generici non servono: ci sono questi
+  // due alberi sul lato nord, accanto agli stalli lungo via Marconi
+  for (const [x, y] of [[-19.4, 6.9], [-14.3, 8.5]]) {
+    addTree('broad', x, -y, 6.8, { tint: leafTint('#5b7f3a', 0.62), w: 0.95 });
+    col.addPolygon([[x - 0.22, -y - 0.22], [x + 0.22, -y - 0.22], [x + 0.22, -y + 0.22], [x - 0.22, -y + 0.22]], 3);
+  }
+}
+
 function bench(kit, x, z, rot) {
   kit.base = new THREE.Matrix4().makeRotationY(rot).setPosition(x, 0, z);
   kit.box('matte', '#7a5a3c', -0.9, 0.9, 0.42, 0.5, -0.22, 0.22);
@@ -1280,11 +1259,14 @@ export function makeMats(T) {
     lead: new THREE.MeshStandardMaterial({ color: '#8d9497', roughness: 0.45, metalness: 0.7, vertexColors: true }),
     brick: new THREE.MeshStandardMaterial({ map: LT.brick, vertexColors: true, roughness: 0.95 }),
     kiln: new THREE.MeshStandardMaterial({ map: LT.kiln, vertexColors: true, roughness: 0.95 }),
+    oldbrick: new THREE.MeshStandardMaterial({ map: LT.oldbrick, vertexColors: true, roughness: 0.96 }),
     leaf: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }),
     porfido: new THREE.MeshStandardMaterial({ map: T.porfido.clone(), roughness: 0.95 }),
     pebble: new THREE.MeshStandardMaterial({ map: LT.pebble, vertexColors: true, roughness: 1 }),
     pavers: new THREE.MeshStandardMaterial({ map: LT.pavers, vertexColors: true, roughness: 0.93 }),
     herring: new THREE.MeshStandardMaterial({ map: LT.herring, vertexColors: true, roughness: 1 }),
+    led: new THREE.MeshBasicMaterial({ vertexColors: true }), // LED dei lampioni del sagrato: si accende con le lampadine (main.js)
+    dmt: new THREE.MeshStandardMaterial({ map: duomoTex(), vertexColors: true, roughness: 0.85 }), // scritte e orologio del Duomo
   };
   mats.porfido.map.repeat.set(2.5, 2.5);
   mats.porfido.map.needsUpdate = true;
@@ -1358,10 +1340,12 @@ export function buildLandmarks(scene, world, T) {
   const cp = B.get(CAMPANILE);
   if (cp) {
     world.bells = campanile(farKit, cp, scene); // si vede da lontano: materiali propri, nebbia attenuata (fogScale)
+    if (cp.baseFoot) col.addPolygon(cp.baseFoot, 6); // il basamento a scarpa sporge dall'impronta
     cp.h = 54; if (cp.collider) cp.collider.height = 54;
   }
 
   fountain(scene, world, kit, T, mats);
+  sagrato(kit, world, col);
 
   // cedro del Libano accanto al palazzo bianco (foto 3)
   const CED = [-36, -15];

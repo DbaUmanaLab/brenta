@@ -15,6 +15,7 @@ import { buildPatronato } from './patronato.js';
 import { buildScuola, prepareScuola } from './scuola.js';
 import { buildPizzeria } from './pizzeria.js';
 import { buildEst } from './chiesaest.js';
+import { buildVerdi } from './verdi.js';
 
 // ---------------------------------------------------------------- mappa
 const NA = [-316.2, -13.4], NB = [-283.4, -0.9]; // l'asse OSM passa troppo vicino al condominio: la carreggiata vera è un metro più a nord
@@ -283,6 +284,7 @@ export function buildAlpini(scene, world, T) {
   buildPatronato(o); // centro: patronato e fianco del Duomo, con gli stessi attrezzi
   buildPizzeria(o, mkChain); // via Chiesa: pizzeria chiusa, case di fronte, condominio col parcheggio
   buildEst(o, mkChain); // via Chiesa fino alla casa di Marco
+  buildVerdi(o, mkChain); // via Chiesa fino a via Verdi, e via Verdi
   I(); kit.build(scene, mats);
 }
 

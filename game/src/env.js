@@ -7,7 +7,7 @@ import { invACES } from './sky.js';
 
 export const PRESETS = {
   // Giorno 1, tardo pomeriggio d'autunno
-  tramonto: { fog: '#8d7f78', density: 0.0042, sky: '#e0a77a', ground: '#3a3026', hemi: 1.98, sun: '#ffb27a', sunI: 2.88, sunDir: [-0.8, 0.25, 0.3], lamps: 0.6, exposure: 1.0, moon: 0, elev: 5, turb: 9, ray: 2.2, cloud: 0.45, haze: 0.2, skyGain: 0.9, rain: 0, ash: 0, rays: 0.9 },
+  tramonto: { fog: '#8d7f78', density: 0.0042, sky: '#cfa6a2', ground: '#3a3026', hemi: 1.98, sun: '#ffaa8c', sunI: 2.88, sunDir: [-0.8, 0.25, 0.3], lamps: 0.6, exposure: 1.0, moon: 0, elev: 5, turb: 9, ray: 2.2, cloud: 0.45, haze: 0.2, skyGain: 0.9, rain: 0, ash: 0, rays: 0.9 },
   sera: { fog: '#16171d', density: 0.008, sky: '#262a3c', ground: '#0a0908', hemi: 0.42, sun: '#56638a', sunI: 0.2, sunDir: [-0.6, 0.5, 0.2], lamps: 1, exposure: 0.85, moon: 0.4, elev: -5, turb: 6, ray: 2.5, cloud: 0.7, haze: 0.6, skyGain: 0.7, rain: 0.25, ash: 0, rays: 0 },
   // Giorno 2, mattina coperta
   mattina: { fog: '#aab1b5', density: 0.0035, sky: '#c9d0d4', ground: '#4a4a40', hemi: 2.75, sun: '#e9ecef', sunI: 2.16, sunDir: [0.3, 0.8, 0.4], lamps: 0, exposure: 1.0, moon: 0, elev: 30, turb: 10, ray: 0.6, cloud: 0.85, haze: 0.55, skyGain: 0.7, rain: 0, ash: 0, rays: 0.2 },
