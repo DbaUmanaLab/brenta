@@ -9,7 +9,7 @@ import { DETAILED, buildLandmarks } from './landmarks.js';
 import { buildCivic } from './civici.js';
 
 const PLACE_BUILDINGS = {
-  casa: 367671379,        // casa gialla di via Chiesa
+  casa: 367672363,        // casa gialla di via Chiesa
   tabaccheria: 367671103, // tabaccheria-cartoleria col portico, via Monte Grappa angolo Piazza Umberto I
   bar: 367671711,         // Bar Centrale: corpo basso vetrato davanti alla facciata del Teatro Palladio
 };
@@ -23,6 +23,7 @@ import { addTree } from './trees.js';
 import { prepareRoggia, buildRoggia } from './roggia.js';
 import { prepareAlpini, buildAlpini } from './alpini.js';
 import { prepareChiesa } from './pizzeria.js';
+import { prepareEst } from './chiesaest.js';
 import { preparePatronato, narrowSagrato, patronatoDoor } from './patronato.js';
 import { E } from './engine.js';
 
@@ -307,6 +308,7 @@ export function buildWorld(scene, map) {
   const world = { map, collision: col, textures: T, lamps: [], places: {}, roadGraph: null, riverPolys: [], doors: {}, flickerLamps: [], groundY: () => 0 };
   preparePatronato(map); // piazza del Sagrato 5: facciata unica, strada stretta accanto al Duomo
   prepareChiesa(map); // via Chiesa: asse a metà fra le case, pizzeria arretrata
+  prepareEst(map); // via Chiesa dalla pizzeria alla casa di Marco: asse, piante corrette, porta di casa
   prepareStreets(map); // allarga via Chiesa e riserva le sue case alla ricostruzione dettagliata
   narrowSagrato(map);
   prepareUnderpasses(map); // trincee dei sottopassi ferroviari: buco nel terreno, strade incassate
@@ -544,7 +546,7 @@ function doorFor(bd, roads, col) {
     let nx = ey / len, ny = -ex / len;
     const mx0 = (a[0] + c[0]) / 2, my0 = (a[1] + c[1]) / 2;
     if ((mx0 + nx - bd.cx) ** 2 + (my0 + ny - bd.cy) ** 2 < (mx0 - bd.cx) ** 2 + (my0 - bd.cy) ** 2) { nx = -nx; ny = -ny; }
-    for (const t of [0.5, 0.3, 0.7]) {
+    for (const t of bd.doorAt ? [bd.doorAt] : [0.5, 0.3, 0.7]) { // doorAt: porta disegnata in facciata
       const mx = a[0] + ex * t, my = a[1] + ey * t;
       const px = mx + nx * 1.4, py = my + ny * 1.4;
       const free = !col.polyAt(px, -py) && !col.polyAt(mx + nx * 3, -(my + ny * 3));
@@ -676,7 +678,7 @@ function buildLamps(scene, map, world) {
       acc += len;
     }
   }
-  const Z = map.lampless, lamps = spots.filter((s) => !(Z && s.x > Z[0] && s.x < Z[2] && s.y > Z[1] && s.y < Z[3]) && !world.collision.polyAt(s.x, toZ(s.y)) && world.roadDepth(s.x, s.y) < 0.1); // non dentro una casa né in una strada che incrocia
+  const Z = map.lampless || [], lamps = spots.filter((s) => !Z.some((z) => s.x > z[0] && s.x < z[2] && s.y > z[1] && s.y < z[3]) && !world.collision.polyAt(s.x, toZ(s.y)) && world.roadDepth(s.x, s.y) < 0.1); // non dentro una casa né in una strada che incrocia
   const { body: pole, glass: bulbG, bulb: B } = lampModel();
   const poles = new THREE.InstancedMesh(pole, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.4 }), lamps.length);
   const bulbM = new THREE.MeshBasicMaterial({ color: '#ffd9a0' });

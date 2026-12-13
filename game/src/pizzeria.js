@@ -18,7 +18,7 @@ const AXIS = [[41, -8.1], [50, -6.2], [61, -4.5], [75, -2.9], [88, -1.6], [104, 
 /** dopo preparePatronato e prima di prepareStreets */
 export function prepareChiesa(map) {
   map.buildings = map.buildings.filter((b) => b.id !== GONE);
-  map.lampless = [56, -11, 113, 9]; // qui i lampioni sono quelli del rilievo
+  map.lampless = [[56, -11, 113, 9]]; // qui i lampioni sono quelli del rilievo
   const b = map.buildings.find((q) => q.id === PIZ); if (b) b.poly = [PZ.NE, PZ.NW, PZ.SW, PZ.SE].map((p) => [...p]);
   for (const r of map.roads) {
     const i = r.pts.findIndex((p) => Math.hypot(p[0] - 40.7, p[1] + 9.9) < 0.4); if (i < 0) continue;
@@ -26,14 +26,12 @@ export function prepareChiesa(map) {
   }
 }
 
-const fr = (A, B) => { const d = [B[0] - A[0], B[1] - A[1]], l = Math.hypot(...d); return facadeFrame(W(A), W(B), [d[1] / l, d[0] / l]); }; // A a sinistra, B a destra per chi guarda da fuori
+export const fr = (A, B) => { const d = [B[0] - A[0], B[1] - A[1]], l = Math.hypot(...d); return facadeFrame(W(A), W(B), [d[1] / l, d[0] / l]); }; // A a sinistra, B a destra per chi guarda da fuori
 const GREEN = '#1f4a44', RUST = '#5f3a2c', BROWN = '#2e2622', GUT = '#4a3a32';
 
-export function buildPizzeria(o, mkChain) {
-  const { mats, world, kit } = o, std = (map, x = {}) => new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.93, side: THREE.DoubleSide, ...x });
-  Object.assign(mats, { z_peach: std(peachTex()), z_soot: std(sootTex()), z_block: std(blockTex()), z_awn: std(awningTex()), z_wood: std(woodTex()), z_rail: std(scrollTex(), { alphaTest: 0.35, transparent: true, roughness: 0.55, metalness: 0.3 }), z_misc: std(miscTex(), { alphaTest: 0.35, transparent: true }),
-    z_glass: new THREE.MeshStandardMaterial({ color: '#8d9a98', roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.3, side: THREE.DoubleSide }) });
-  const q = serramenti(o), B = new Map(world.map.buildings.map((b) => [b.id, b]));
+/** attrezzi per le facciate di via Chiesa (anche per chiesaest.js): atlante, tapparelle, cornici, erbacce */
+export function facciate(o, B) {
+  const { kit } = o, q = serramenti(o);
   q.tile = (k, x, y, z, w, h, ry = 0) => { const [a, b, c, d] = MISC[k], g = new THREE.PlaneGeometry(w, h), t = g.attributes.uv; for (let i = 0; i < 4; i++) t.setXY(i, (a + 1 + t.getX(i) * (c - 2)) / 2048, 1 - (b + 1 + (1 - t.getY(i)) * (d - 2)) / 1024); if (ry) g.rotateY(ry); g.translate(x, y, z); kit.add('z_misc', g, '#ffffff'); };
   // tapparella chiusa nella mazzetta (gap: luce lasciata aperta in basso), davanzale
   q.roll = (x, y, w, h, c, { gap = 0, z = -0.14, sill = '#cfc7b6', frame = null } = {}) => {
@@ -43,6 +41,14 @@ export function buildPizzeria(o, mkChain) {
   q.trim = (x, y, w, h, c, t = 0.1) => { for (const s of [-1, 1]) kit.box('matte', c, x + s * (w / 2 + t / 2) - t / 2, x + s * (w / 2 + t / 2) + t / 2, y, y + h + t, -0.03, 0.025); kit.box('matte', c, x - w / 2, x + w / 2, y + h, y + h + t, -0.03, 0.025); };
   q.setH = (id, h) => { const b = B.get(id); if (b) { b.h = h; if (b.collider) b.collider.height = h; } };
   q.weeds = (pts, n, r) => { for (let k = 0; k < n; k++) { const i = Math.floor(r() * (pts.length - 1)), t = r(), x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, y = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t; kit.base = o.M4(x, y, r() * 6); const H = 0.12 + r() * r() * 0.5; for (let j = 0; j < 5; j++) { const g = new THREE.ConeGeometry(0.018, H * (0.6 + r() * 0.5), 3); g.translate(0, H * 0.35, 0); g.rotateZ((r() - 0.5) * 1.1); g.rotateY(j * 1.3); kit.add('leaf', g, ['#6d7a3c', '#8a8446', '#54682f', '#9a8c50'][Math.floor(r() * 4)]); } } o.I(); };
+  return q;
+}
+
+export function buildPizzeria(o, mkChain) {
+  const { mats, world, kit } = o, std = (map, x = {}) => new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.93, side: THREE.DoubleSide, ...x });
+  Object.assign(mats, { z_peach: std(peachTex()), z_soot: std(sootTex()), z_block: std(blockTex()), z_awn: std(awningTex()), z_wood: std(woodTex()), z_rail: std(scrollTex(), { alphaTest: 0.35, transparent: true, roughness: 0.55, metalness: 0.3 }), z_misc: std(miscTex(), { alphaTest: 0.35, transparent: true }),
+    z_glass: new THREE.MeshStandardMaterial({ color: '#8d9a98', roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.3, side: THREE.DoubleSide }) });
+  const B = new Map(world.map.buildings.map((b) => [b.id, b])), q = facciate(o, B);
   const has = (id, f) => { if (B.has(id)) { f(o, q, B.get(id)); o.I(); } };
   has(PIZ, pizzeria); has(GREY, grigio); has(CONDO, condominio); has(HOUSE1, casaArancio); has(HOUSE2, casaCrema); has(RUIN, capannone);
   suolo(o, q, mkChain(AXIS)); o.I();
