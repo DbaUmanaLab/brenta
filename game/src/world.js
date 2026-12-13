@@ -26,6 +26,7 @@ import { prepareChiesa } from './pizzeria.js';
 import { prepareEst } from './chiesaest.js';
 import { prepareVerdi } from './verdi.js';
 import { prepareBar } from './barpiazza.js';
+import { preparePasticceria } from './pasticceria.js';
 import { preparePatronato, narrowSagrato, patronatoDoor } from './patronato.js';
 import { E } from './engine.js';
 
@@ -320,6 +321,7 @@ export function buildWorld(scene, map) {
   prepareAlpini(map); // via degli Alpini, vicolo Kolbe, parcheggi e giardino delle scuole
   prepareBar(map); // corpo basso del Palladio col portico (collider arretrato), fontana scavata nella piazza
   prepareMunicipio(map); // municipio 7 m più vicino a via Roma, come sul satellite
+  preparePasticceria(map); // villa della pasticceria 2,4 m più a sud e ruotata, come nelle foto di via Roma
   world.roadDepth = makeRoadDepth(map); // dopo le prepare*, che cambiano le larghezze
 
   const b = map.bounds;

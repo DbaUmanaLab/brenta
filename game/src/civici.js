@@ -7,6 +7,7 @@ import { hedgeBox } from './hedges.js';
 import { makeCarModel, addStaticCar } from './vehicle.js';
 import { scuolaSkip } from './scuola.js';
 import { BAR_STRIP, buildBar, barSignPlane } from './barpiazza.js';
+import { buildPasticceria } from './pasticceria.js';
 
 const MUNICIPIO = 367669804;
 const MUN_ANNEX = [367671857, 367670718]; // corpi bassi sul retro
@@ -66,6 +67,17 @@ export function prepareMunicipio(map) {
   for (const b of map.buildings) if (ids.has(b.id)) b.poly = b.poly.map(([x, y]) => [x, y - MUN_SHIFT]);
   const pk = map.areas.find((a) => a.k === 'parking' && a.poly.some(([x, y]) => Math.hypot(x + 237.2, y + 19.0) < 0.3));
   if (pk) pk.poly = pk.poly.map(([x, y]) => (y < -13 ? [x, y - MUN_SHIFT] : [x, y]));
+  // il palazzo giallo a ovest ha il fronte allineato alla facciata del municipio (satellite): in OSM sta ~8 m più a nord
+  const WEST_BD = 367671901, WEST_SHIFT = 8;
+  const wb = map.buildings.find((b) => b.id === WEST_BD);
+  if (wb) wb.poly = wb.poly.map(([x, y]) => [x, y - WEST_SHIFT]);
+  // la piazzetta che lo contorna segue la rientranza; a nord il lastricato occupa il posto lasciato libero
+  const pz = map.areas.find((a) => a.k === 'plaza' && a.poly.some(([x, y]) => Math.hypot(x + 240.9, y + 6.9) < 0.3));
+  if (pz) pz.poly = pz.poly.map(([x, y]) => {
+    if (Math.hypot(x + 240.9, y + 6.9) < 0.3) return [-238.6, -15.6];
+    if (Math.hypot(x + 255.9, y + 9.4) < 0.3 || Math.hypot(x + 250.1, y + 37.3) < 0.3 || Math.hypot(x + 255.9, y + 38.7) < 0.3) return [x, y - WEST_SHIFT];
+    return [x, y];
+  });
 }
 
 // ---------------------------------------------------------------- scritte
@@ -1603,6 +1615,7 @@ export function buildCivic(scene, world, T) {
   mats.pool = new THREE.MeshStandardMaterial({ color: '#8fb0b2', vertexColors: true, transparent: true, opacity: 0.55, roughness: 0.04, metalness: 0.25, depthWrite: false }); // acqua bassa della fontana
   buildBar({ kit, ctx, scene, world, col, texPlane, canvasTex, barTex: ctx.barTex }); // corpo basso col bar e la gastronomia, piazza davanti (barpiazza.js)
   barSignPlane(scene, world, canvasTex);
+  buildPasticceria({ kit, ctx, scene, world, col, texPlane, canvasTex }); // villa bianca della pasticceria col cantiere (pasticceria.js)
   for (const p of ctx.planes) texPlane(scene, ...p);
   const tbd = B.get(TABACCHI);
   if (tbd) {

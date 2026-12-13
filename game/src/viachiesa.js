@@ -965,29 +965,6 @@ function bankFront(kit, d) { // edificio salmone con portico, banca (insegna gen
   const { L, groundH, ctx, F } = d;
   ctx.sign(F, L / 2, groundH + 0.28, 0.12, Math.min(3.2, L * 0.4), 0.42, 'BANCA', { bg: null, fg: '#24406e', font: 'bold 72px Arial', h: 70 });
 }
-function pastryFront(kit, d) { // villa bianca: pasticceria con tenda, tavolini, balcone a balaustra (W_076, W_099)
-  const { L, groundH, ctx, F } = d;
-  const a = L * 0.18, b = L * 0.82;
-  for (let x = a; x < b - 0.01; x += 0.9) { // tenda a strisce
-    const g = new THREE.BoxGeometry(0.9, 0.05, 1.8); g.rotateX(0.3); g.translate(x + 0.45, groundH - 0.75, 0.9);
-    kit.add('matte', g, Math.round((x - a) / 0.9) % 2 ? '#f2ede2' : '#c9a24a');
-  }
-  ctx.sign(F, L / 2, groundH - 0.15, 0.1, 3.2, 0.5, 'Pasticceria', { bg: null, fg: '#7a4a24', font: 'italic bold 90px Georgia', h: 80 });
-  // balcone centrale a balaustra sul primo piano
-  const c0 = L * 0.35, c1 = L * 0.65;
-  kit.box('matte', '#f2efe8', c0, c1, groundH - 0.05, groundH + 0.12, 0, 1.1);
-  for (let x = c0 + 0.12; x < c1; x += 0.22) { const g = new THREE.CylinderGeometry(0.05, 0.07, 0.75, 6); g.translate(x, groundH + 0.5, 1.0); kit.add('matte', g, '#f6f4ee'); }
-  kit.box('matte', '#f2efe8', c0, c1, groundH + 0.87, groundH + 0.98, 0.9, 1.1);
-  // dehors: tavolini con ombrelloni
-  const r = mulberry(31);
-  for (let i = 0; i < 4; i++) {
-    const x = a + 0.8 + i * ((b - a - 1.6) / 3), z = 3.2 + r() * 0.6;
-    const t = new THREE.CylinderGeometry(0.4, 0.4, 0.04, 10); t.translate(x, 0.74, z); kit.add('matte', t, '#e8e6e0');
-    kit.box('dark', '#3a3a3a', x - 0.03, x + 0.03, 0, 2.3, z - 0.03, z + 0.03);
-    const u = new THREE.ConeGeometry(1.3, 0.45, 8); u.translate(x, 2.35, z); kit.add('matte', u, '#efe8d6');
-    for (const dx of [-0.6, 0.6]) kit.box('dark', '#4a4a4a', x + dx - 0.2, x + dx + 0.2, 0.42, 0.46, z - 0.2, z + 0.2);
-  }
-}
 function pharmacyFront(kit, d) { // edificio in mattoni: farmacia, croce verde a bandiera, logge vetrate (E_172, W_124)
   const { L, groundH, floorH, ctx, F } = d;
   kit.box('matte', '#2f6a3a', 0.3, L * 0.65, groundH - 0.55, groundH - 0.1, 0, 0.12);
@@ -1041,9 +1018,6 @@ const RM_SPECS = {
   367672472: { h: 3.4, floors: 1, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#c8503e', trim: '#ead8c8', roof: 'flat' },
   367676202: { h: 10, floors: 3, wall: '#c8503e', trim: '#ead8c8', shutter: '#e8e2d6', shutterType: 'roller', roof: 'hip', roofCol: '#8f5a46', eave: 0.7, pitch: 0.3 },
   // lato nord (destra)
-  367674964: { h: 9.6, floors: 3, groundH: 3.8, wall: '#f4f1ea', trim: '#fbfaf5', shutter: '#e9e4da', closed: 0.1, roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.3, chimneys: 2, decorate: pastryFront, mainDir: [0.25, -0.97] },
-  367672273: { h: 3.6, floors: 1, wall: '#f4f1ea', trim: '#fbfaf5', shutter: '#e9e4da', roof: 'hip', roofCol: '#9a5c44', eave: 0.4, pitch: 0.3 },
-  367670942: { h: 3, floors: 1, wall: '#f4f1ea', trim: '#fbfaf5', shutter: '#e9e4da', roof: 'hip', roofCol: '#9a5c44', eave: 0.4, pitch: 0.3 },
   367675440: { h: 10.5, floors: 3, wall: '#a8a296', trim: '#b9b4a8', shutter: '#5a4a3a', closed: 0.7, roof: 'gable', roofCol: '#7e5e4c', eave: 0.4, pitch: 0.42, chimneys: 1, decorate: boardedFront },
   367670174: { h: 10, floors: 3, wall: '#c9c2b4', trim: '#d8d2c6', shutter: '#6a4a30', closed: 0.6, roof: 'gable', roofCol: '#7e5e4c', eave: 0.5, pitch: 0.4, decorate: boardedFront },
   367675456: { h: 9.5, floors: 3, wall: '#ecebe6', trim: '#f4f3ee', shutter: '#6a4a30', closed: 0.5, roof: 'gable', roofCol: '#8a5e4c', eave: 0.5, pitch: 0.4 },
@@ -1086,6 +1060,7 @@ function romaExtras({ kit, ctx, col, rand, pole, tryTree, inBuilding, planeMesh,
       const a = chain.at(s), b = chain.at(Math.min(chain.len, s + step));
       for (const sd of [-1, 1]) {
         if (sd === -1 && s > 58 && s < 120) continue; // giardino di piazza Mons. Nichele
+        if (sd === 1 && s > 91 && s < 126) continue; // villa della pasticceria: asfalto del parcheggio in pasticceria.js
         if (sd === -1 ? a.x < -272 && a.x > -303 : a.x < -300) continue; // piazzale della posta e piazzetta Arma di Cavalleria: pavimentazione propria
         const r0 = W2 + 1.4, r1 = W2 + 1.4 + (sd === 1 && s > 58 && s < 92 ? 0 : 10);
         if (r1 <= r0) continue;
@@ -1104,6 +1079,7 @@ function romaExtras({ kit, ctx, col, rand, pole, tryTree, inBuilding, planeMesh,
   for (let s = 14; s < chain.len - 6; s += 30) {
     const sd = k++ % 2 ? 1 : -1;
     const { q, x, y } = at(s, sd, W2 + 1.1);
+    if (sd === 1 && s > 90 && s < 126) continue; // parcheggio della villa della pasticceria
     if (inBuilding(x, y) || otherDist(x, y) < 1.5 || roadDepth(x, y) > 0.1) continue;
     twinLamp(kit, x, y, q.tx, q.ty);
     col.addPolygon(boxPolyRot(x, -y, 0.2, 0.2, 0), 9);
@@ -1123,8 +1099,8 @@ function romaExtras({ kit, ctx, col, rand, pole, tryTree, inBuilding, planeMesh,
     col.addPolygon(boxPolyRot(x, -y, 1.8, 0.4, Math.atan2(q.ty, q.tx)), 2.5);
   }
 
-  // --- magnolia e siepe all'angolo nord di piazza Umberto I (W_124)
-  tryTree(-192, -50, (px, pz) => blobTree(kit, px, pz, r, { h: 6, r: 3.2, cols: ['#2f4a24', '#35522a'] }));
+  // --- magnolia nel giardino della villa, dietro il muro su piazza Umberto I (W_124)
+  tryTree(-188.8, -12.0, (px, pz) => blobTree(kit, px, pz, r, { h: 6, r: 3.2, cols: ['#2f4a24', '#35522a'] }));
 
   // (il lotto col muretto rosa, la bacheca e i cartelli dei negozi sono in civici.js, col complesso)
 
@@ -4692,7 +4668,7 @@ function umbertoEstExtras(o) {
   for (const s of [47, 55, 68, 82]) { kit.base = local(s, 1, W2 + 1.2); const v = new THREE.CylinderGeometry(0.3, 0.22, 0.5, 10); v.translate(0, 0.25, 0); kit.add('matte', v, '#a8603e'); const b = new THREE.SphereGeometry(0.35, 8, 6); b.translate(0, 0.75, 0); kit.add('leaf', b, '#4a7a34'); I(); }
   { kit.base = local(52, 1, W2 + 2.6); kit.box('metal', '#8a8e92', -0.03, 0.03, 0, 2.3, -0.03, 0.03); const u = new THREE.ConeGeometry(1.4, 0.5, 8, 1, true); u.translate(0, 2.45, 0); kit.add('matte', u, '#f2f0e8'); I(); }
   { kit.base = local(20, 1, 12); kit.box('matte', '#4a3a2c', -0.9, 0.9, 0.42, 0.48, -0.25, 0.25); kit.box('matte', '#4a3a2c', -0.9, 0.9, 0.5, 0.9, 0.22, 0.27); for (const x of [-0.75, 0.75]) kit.box('dark', '#2a2a2a', x - 0.04, x + 0.04, 0, 0.45, -0.25, 0.25); I(); const p = at(20, 1, 12); col.addPolygon(boxPolyRot(p.x, -p.y, 0.95, 0.3, Math.atan2(p.q.ty, p.q.tx)), 0.9); }
-  tree(26, -1, W2 + 6, 'broad', 12, 1.6, '#2a4a24'); // magnolia grande del giardino della villa
+  tree(40, -1, W2 + 6, 'broad', 12, 1.6, '#2a4a24'); // magnolia grande del giardino della villa (a sud c'è il cantiere con la gru)
   lamps(o, [[30, 1], [70, 1]], 'straight');
   done();
 }
@@ -4704,16 +4680,18 @@ function umbertoOvestExtras(o) {
   // s 0 è l'asse di via Roma: il muro comincia a s 17 col pilastro bianco, prima c'è lo slargo lastricato davanti al caffè
   flat(8, 48, 1, W2, W2 + 2.5, '#b89a8a', 0.12);
   { const P = (s, off) => { const p = at(s, 1, off); return [p.x, p.y]; };
-    paveFlat(kit, [P(17, W2 + 2.4), P(9, W2 + 2.4), P(9, W2), P(7.2, W2 + 0.5), P(6.0, W2 + 1.6), P(5.2, W2 + 3.2), P(5.4, W2 + 5), P(6.2, W2 + 13), P(17, W2 + 13)], '#b89a8a', 0.115); }
+    paveFlat(kit, [P(17, W2 + 2.4), P(9, W2 + 2.4), P(9, W2), P(7.2, W2 + 0.5), P(6.0, W2 + 1.6), P(5.2, W2 + 3.2), P(5.4, W2 + 5), P(6.2, W2 + 5), P(17, W2 + 5)], '#b89a8a', 0.115); }
   { kit.base = local(17, 1, W2 + 2.6); // pilastro con la cimasa modanata
     kit.box('matte', '#e6e2d6', -0.36, 0.36, 0, 0.3, -0.14, 0.56); kit.box('matte', '#dedacd', -0.3, 0.3, 0.3, 2.45, -0.08, 0.5);
     kit.box('matte', '#e6e2d6', -0.38, 0.38, 2.45, 2.55, -0.16, 0.58); kit.box('matte', '#dedacd', -0.33, 0.33, 2.55, 2.68, -0.11, 0.53); kit.box('matte', '#e6e2d6', -0.42, 0.42, 2.68, 2.78, -0.2, 0.62); I();
     const p = at(17, 1, W2 + 2.8); col.addPolygon(boxPolyRot(p.x, -p.y, 0.36, 0.36, Math.atan2(p.q.ty, p.q.tx)), 2.8); }
   for (const [a, b] of [[17.3, 33.2], [36.8, 48]]) {
     kit.base = local(a, 1, W2 + 2.6); const L = b - a;
-    kit.box('plaster', '#b8b0a0', 0, L, 0, 2.2, 0, 0.35);
-    for (let x = 0.6; x < L; x += 1.4 + r() * 1.6) kit.box('matte', '#7a7468', x, x + 0.08 + r() * 0.1, 0.3, 2.0 + r() * 0.15, -0.006, 0);
-    kit.box('brick', '#b4583c', -0.03, L + 0.03, 2.2, 2.42, -0.05, 0.4);
+    kit.box('plaster', '#c6bfb0', 0, L, 0, 2.2, 0, 0.35);
+    kit.box('matte', '#a9a294', 0, L, 0, 0.25, -0.01, 0.36); // zoccolo umido
+    for (let x = 0.4; x < L; x += 0.5 + r() * 1.1) kit.box('matte', r() < 0.5 ? '#8a8476' : '#9c9688', x, x + 0.05 + r() * 0.16, 0.25 + r() * 0.4, 1.7 + r() * 0.45, -0.006, 0);
+    kit.box('oldbrick', '#b8673f', -0.03, L + 0.03, 2.2, 2.3, -0.06, 0.41);
+    { const g = new THREE.CylinderGeometry(0.235, 0.235, L + 0.06, 10, 1, false, 0, Math.PI); g.rotateZ(Math.PI / 2); g.scale(1, 0.6, 1); g.translate(L / 2, 2.3, 0.175); kit.add('oldbrick', g, '#bf6d44'); }
     I(); const pa = at((a + b) / 2, 1, W2 + 2.78); col.addPolygon(boxPolyRot(pa.x, -pa.y, L / 2, 0.2, Math.atan2(pa.q.ty, pa.q.tx)), 2.4);
   }
   { kit.base = local(33.2, 1, W2 + 2.6); // cancello della villa: pilastri in pietra chiara, ante antracite a doghe e lance
@@ -6694,7 +6672,7 @@ const STREETS = [
     claim: [...FORNACE, POSTA, 367674455, 367675939], // la fornace di via Fornaci (viaFornaci è chiamata da romaExtras), l'ufficio postale
     prepare: postaPrepare,
     match: (r) => r.t === 'secondary' && (!r.name || r.name === 'Via Roma'),
-    sidewalk: (q, s) => s > 7,
+    sidewalk: (q, s) => s > 7 && (s > 91 && s < 125.5 ? -1 : true), // davanti alla villa della pasticceria gli stalli a spina di pesce arrivano al bordo (pasticceria.js)
     fence: () => false,
     zones: [], // il muretto rosa del lotto davanti al complesso è in civici.js
     zebraS: [22, 56, 100, 168],
