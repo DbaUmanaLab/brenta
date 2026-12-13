@@ -13,17 +13,7 @@ import { duomoTex, duomoFront, campanileFace, DC } from './duomofacciata.js';
 // ID OSM degli edifici ricostruiti (la geometria generica viene saltata)
 const DUOMO = 367670513, CAMPANILE = 367671944;
 const SPECS = {
-  // Palazzo bianco con scuri verdi e stendardi, sulla rotonda della fontana (foto 3)
-  // facciata principale sulla piazza (sud); il fianco su via Giovanni XXIII è intonaco grigio scrostato con poche aperture (foto gx 021)
-  367675201: { h: 10.8, floors: 3, ground: 'windows', noBand: true, wall: '#efe8d6', trim: '#dcd6ca', shutter: '#2e4a36', roof: 'hip', roofCol: '#9a5b40', balcony: true, banners: true, door: '#2e4a36', winW: 1.05, winH: 1.75, spacing: 2.9, mainDir: [0, -1],
-    faces: { right: [
-      ['paint', { col: '#a5a49b' }], ['paint', { col: '#8f8e86', y1: 1.2 }],
-      ['w', 2.6, 0, { w: 1.3, h: 1.7, y: 0.7, sh: 'closed', col: '#2b4a36' }], ['d', 5.6, { w: 0.9, h: 2.3, col: '#2b4a36' }], ['w', 8.6, 0, { w: 0.5, h: 0.8, y: 1.5, sh: 'none' }],
-      ['w', 2.2, 1, { w: 0.95, h: 1.4, sh: 'closed', col: '#2b4a36' }], ['w', 7.4, 1, { w: 0.8, h: 1.2, sh: 'closed', col: '#2b4a36' }], ['w', 10.6, 1, { w: 0.7, h: 1.0, sh: 'closed', col: '#2b4a36' }],
-      ['w', 2.6, 2, { w: 0.9, h: 1.2, sh: 'closed', col: '#2b4a36' }], ['w', 7.6, 2, { w: 0.8, h: 1.1, sh: 'closed', col: '#2b4a36' }], ['w', 11.2, 2, { w: 0.7, h: 1.0, sh: 'closed', col: '#2b4a36' }],
-      ['pipe', 13.9],
-    ] } },
-  367670682: { h: 10.4, floors: 3, ground: 'windows', wall: '#ece7dc', trim: '#dcd6ca', shutter: '#2e4a36', roof: 'hip', roofCol: '#9a5b40', winW: 1.0, winH: 1.6, spacing: 2.7 },
+  // 367675201 e 367670682 (Centro Padre Nicolini, sulla rotonda della fontana): dante.js
   // Edificio d'angolo con gli alimentari: crema, scuri rosso scuro, tetto a capanna (foto 2, 5)
   // 367675796 (casa d'angolo con l'alimentari) e 367670314 (casa coi garage su via Dante): dante.js
   // (367676015 e 367673184, il palazzo rosa col portico della banca, sono nel complesso in civici.js)

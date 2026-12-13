@@ -110,6 +110,7 @@ function canvasTex(key, w, h, draw) {
 }
 
 let markMat = null; // vernice bianca della segnaletica, unica per tutte le vie
+const paintMats = {}; // vernici colorate (strisce gialle, bianco sbiadito)
 function stopTex() { // scritta STOP alta e stretta, consumata dalle ruote
   return canvasTex('roadStop', 512, 512, (g, w, h) => {
     const r = mulberry(88); g.save(); g.scale(1, 2.6); g.fillStyle = '#b9b6ab'; g.font = 'bold 178px Arial Narrow, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('STOP', w / 2, h / 5.2 + 6, w - 20); g.restore();
@@ -6655,7 +6656,8 @@ const STREETS = [
       { sd: 1, s0: 101, s1: 168, style: 'brickPebbleTall', gate: false }, // muro in mattoni e sassi (foto 4)
       // (il muro con la cancellata del parco della villa bianca, s 384-478, è in civici.js)
     ],
-    zebraS: [84, 282, 444],
+    zebraS: [84, 282],
+    zebraPaint: { '#e0b23a': [444, [-30.7, 6.0]], '#c9c8c0': [447.6] }, // gialle davanti al cancello del parco e verso la piazza; accanto, la vecchia bianca sbiadita
     junctionFrom: 10,
     polesFrom: false,
     gardenTrees: 0.05,
@@ -7726,12 +7728,13 @@ function buildStreet(scene, world, def, P, kit, ctx) {
   };
 
   // --- segnaletica orizzontale
-  const marks = [], markUv = [];
+  const marks = [], markUv = [], paints = { '#e9e8e2': [marks, markUv] };
+  let paint = paints['#e9e8e2'];
   const quad = (x, y, tx, ty, len, wid) => { // rettangolo centrato, asse lungo (tx,ty) in dati
     const nx = -ty, ny = tx;
     const p = [[-len / 2, -wid / 2], [len / 2, -wid / 2], [len / 2, wid / 2], [-len / 2, wid / 2]].map(([a, b]) => [x + tx * a + nx * b, -(y + ty * a + ny * b)]);
-    marks.push(p[0][0], 0.115, p[0][1], p[1][0], 0.115, p[1][1], p[2][0], 0.115, p[2][1], p[0][0], 0.115, p[0][1], p[2][0], 0.115, p[2][1], p[3][0], 0.115, p[3][1]);
-    markUv.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1);
+    paint[0].push(p[0][0], 0.115, p[0][1], p[1][0], 0.115, p[1][1], p[2][0], 0.115, p[2][1], p[0][0], 0.115, p[0][1], p[2][0], 0.115, p[2][1], p[3][0], 0.115, p[3][1]);
+    paint[1].push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1);
   };
   for (let s = 6; s < chain.len - 2 && !def.noMarks; s += 1.5) { // noMarks: stradina senza segnaletica
     const q = chain.at(s);
@@ -7758,6 +7761,12 @@ function buildStreet(scene, world, def, P, kit, ctx) {
   // passaggi pedonali su via Chiesa (foto 1, 2, 7) e sulle laterali
   const onChain = ([x, y]) => chain.at(chain.project(x, y).s);
   const zebras = [...(def.zebras || []).map(onChain), ...(def.zebraS || []).map((s) => chain.at(s))].map((q) => { zebra(q.x, q.y, q.tx, q.ty, W2 * 2); return q; });
+  // strisce dipinte di altro colore: gialle (rifatte di recente) o bianche sbiadite; [x, y] in dati o s lungo la via
+  for (const [c, list] of Object.entries(def.zebraPaint || {})) {
+    paint = paints[c] ||= [[], []];
+    for (const p of list) { const q = Array.isArray(p) ? onChain(p) : chain.at(p); zebra(q.x, q.y, q.tx, q.ty, W2 * 2); }
+    paint = paints['#e9e8e2'];
+  }
   if (def.endStop) { // stop in fondo alla via
     const q = chain.at(chain.len - W2 - 4.5);
     stopAt(q.x, q.y, q.tx, q.ty, W2 * 2);
@@ -7777,12 +7786,15 @@ function buildStreet(scene, world, def, P, kit, ctx) {
       if (l > W2 + 5.5) stopAt(p[0] + tx * (W2 + 4.7), p[1] + ty * (W2 + 4.7), -tx, -ty, r.w, l > W2 + 8.5); // la linea d'arresto sta prima delle strisce
     }
   }
-  {
+  for (const [c, [pos, uvs]] of Object.entries(paints)) {
+    if (!pos.length) continue;
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(marks, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(markUv, 2));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
     g.computeVertexNormals();
-    const m = new THREE.Mesh(g, (markMat ||= asRoad(new THREE.MeshStandardMaterial({ color: '#e9e8e2', roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -10 }), 'paint')));
+    const mat = c === '#e9e8e2' ? (markMat ||= asRoad(new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -10 }), 'paint'))
+      : (paintMats[c] ||= asRoad(new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -10 }), 'paint'));
+    const m = new THREE.Mesh(g, mat);
     m.receiveShadow = true; scene.add(m);
   }
 
