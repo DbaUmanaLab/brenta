@@ -57,6 +57,17 @@ SPEC_H.set(ASILO, 7.8); SPEC_H.set(ASILO_TOWER, 10.4); for (const id of ASILO_BA
 for (const id of MUN_ANNEX) SPEC_H.set(id, ANNEX_SPEC.h);
 for (const [id, s] of Object.entries(SCHOOL_SPECS)) SPEC_H.set(Number(id), s.h);
 
+// OSM mette il municipio (e i corpi sul retro) circa 7 m troppo a nord rispetto a via Roma e alle case di fronte:
+// sul satellite il giardino col monumento arriva al marciapiede. Si sposta il municipio verso la strada e si allunga
+// il parcheggio dietro, che lo segue.
+const MUN_SHIFT = 7, GARDEN = 21.5; // GARDEN: profondità del giardino davanti alla facciata, fino al marciapiede
+export function prepareMunicipio(map) {
+  const ids = new Set([MUNICIPIO, ...MUN_ANNEX]);
+  for (const b of map.buildings) if (ids.has(b.id)) b.poly = b.poly.map(([x, y]) => [x, y - MUN_SHIFT]);
+  const pk = map.areas.find((a) => a.k === 'parking' && a.poly.some(([x, y]) => Math.hypot(x + 237.2, y + 19.0) < 0.3));
+  if (pk) pk.poly = pk.poly.map(([x, y]) => (y < -13 ? [x, y - MUN_SHIFT] : [x, y]));
+}
+
 // ---------------------------------------------------------------- scritte
 const texCache = new Map();
 function textTex(text, { bg = null, fg = '#222', w = 1024, h = 128, font = 'bold 84px Georgia', spacing = 0 } = {}) {
@@ -236,18 +247,19 @@ function memorial(kit, F, col, scene) {
   const block = (x, z, hx, hz, h) => { const p = at(x, z); col.addPolygon(boxPolyRot(p.x, p.z, hx, hz, Math.atan2(F.N[0], F.N[1])), h); };
   kit.base = F.M;
   // ghiaia chiara e camminamenti in mattoni (foto 1)
-  kit.box('pebble', '#e9e6df', -5, L + 2, 0, 0.07, 0, 15);
-  kit.box('brick', '#a08476', c - 1.2, c + 1.2, 0, 0.09, 1.4, 15);               // dal portone verso la via
-  kit.box('brick', '#a08476', -5, L + 2, 0, 0.09, 12.6, 14.2);                   // lungo la via
-  kit.box('brick', '#a08476', c + 1.2, L - 1, 0, 0.09, 5.8, 7.2);                 // verso il monumento
+  kit.box('pebble', '#e9e6df', -5, L + 2, 0, 0.07, 0, GARDEN + 0.6);
+  kit.box('brick', '#a08476', c - 1.2, c + 1.2, 0, 0.09, 1.4, GARDEN + 0.6);     // dal portone verso la via
+  kit.box('brick', '#a08476', -5, L + 2, 0, 0.09, GARDEN - 1.6, GARDEN);         // lungo la via
+  kit.box('brick', '#a08476', c + 1.2, L - 1, 0, 0.09, 6.4, 7.8);                 // verso il monumento
+  kit.box('brick', '#a08476', -3.5, c - 1.2, 0, 0.09, 6.4, 7.8);                  // verso l'albero
   // aiuola del monumento con paletti rossi e catenelle
-  const m0 = c + 2.6, m1 = L - 0.8, z0 = 8.0, z1 = 12.2;
+  const m0 = c + 2.6, m1 = L - 0.8, z0 = 10.4, z1 = 14.6;
   kit.box('matte', '#5f7d3c', m0, m1, 0, 0.1, z0, z1);
   for (let x = m0; x <= m1 + 0.01; x += (m1 - m0) / 6) for (const z of [z0, z1]) kit.box('matte', '#8a3a2a', x - 0.06, x + 0.06, 0, 0.85, z - 0.06, z + 0.06);
   for (const z of [z0, z1]) kit.box('dark', '#3a3a38', m0, m1, 0.66, 0.69, z - 0.012, z + 0.012);
   for (const x of [m0, m1]) kit.box('dark', '#3a3a38', x - 0.012, x + 0.012, 0.66, 0.69, z0, z1);
   // monumento: gradini, piedistallo, colonna, aquila ad ali spiegate
-  const mx = (m0 + m1) / 2, mz = 10.1, ST = '#e4e1d8';
+  const mx = (m0 + m1) / 2, mz = 12.5, ST = '#e4e1d8';
   kit.box('matte', '#cfcbc0', mx - 1.5, mx + 1.5, 0, 0.3, mz - 1.5, mz + 1.5);
   kit.box('matte', '#d8d4ca', mx - 1.15, mx + 1.15, 0.3, 0.6, mz - 1.15, mz + 1.15);
   kit.box('matte', ST, mx - 0.75, mx + 0.75, 0.6, 2.4, mz - 0.75, mz + 0.75);
@@ -287,13 +299,13 @@ function memorial(kit, F, col, scene) {
   }
   // albero sempreverde a sinistra, su un prato tondo (foto 1)
   {
-    const g = new THREE.CylinderGeometry(4.2, 4.2, 0.1, 28); g.translate(-2.5, 0.05, 7.5); kit.add('matte', g, '#5f7d3c');
-    const p = at(-2.5, 7.5);
+    const g = new THREE.CylinderGeometry(4.2, 4.2, 0.1, 28); g.scale(1, 1, 1.35); g.translate(c - 6.2, 0.05, 13.2); kit.add('matte', g, '#5f7d3c'); // prato ovale (satellite)
+    const p = at(c - 6.2, 13.2);
     addTree('broad', p.x, p.z, 11.5, { w: 1.25, tint: leafTint('#2c4a2a', 0.6) });
   }
   // lampione
   {
-    const x = L + 0.6, z = 13.0;
+    const x = L + 0.6, z = GARDEN - 2.4;
     const g = new THREE.CylinderGeometry(0.06, 0.09, 4.6, 8); g.translate(x, 2.3, z); kit.add('metal', g, '#3a3d40');
     kit.box('metal', '#3a3d40', x - 0.22, x + 0.22, 4.6, 4.7, z - 0.22, z + 0.22);
     kit.box('glass', '#eef0e6', x - 0.16, x + 0.16, 4.2, 4.6, z - 0.16, z + 0.16);

@@ -6,7 +6,7 @@ import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import lampObj from './models/streetlamp.obj?raw'; // lampione fornito dall'utente (Cinema 4D, unità in cm, Y in alto, braccio verso +X)
 import { Collision } from './collision.js';
 import { DETAILED, buildLandmarks } from './landmarks.js';
-import { buildCivic } from './civici.js';
+import { buildCivic, prepareMunicipio } from './civici.js';
 
 const PLACE_BUILDINGS = {
   casa: 367672363,        // casa gialla di via Chiesa
@@ -319,6 +319,7 @@ export function buildWorld(scene, map) {
   prepareRoggia(map); // roggia di via Maglio: alveo scavato, parcheggio di via degli Alpini
   prepareAlpini(map); // via degli Alpini, vicolo Kolbe, parcheggi e giardino delle scuole
   prepareBar(map); // corpo basso del Palladio col portico (collider arretrato), fontana scavata nella piazza
+  prepareMunicipio(map); // municipio 7 m più vicino a via Roma, come sul satellite
   world.roadDepth = makeRoadDepth(map); // dopo le prepare*, che cambiano le larghezze
 
   const b = map.bounds;
