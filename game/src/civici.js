@@ -6,6 +6,7 @@ import { addTree, leafTint } from './trees.js';
 import { hedgeBox } from './hedges.js';
 import { makeCarModel, addStaticCar } from './vehicle.js';
 import { scuolaSkip } from './scuola.js';
+import { BAR_STRIP, buildBar, barSignPlane } from './barpiazza.js';
 
 const MUNICIPIO = 367669804;
 const MUN_ANNEX = [367671857, 367670718]; // corpi bassi sul retro
@@ -47,7 +48,7 @@ const SCHOOL_SPECS = {
 };
 const ANNEX_SPEC = { h: 7, floors: 2, groundH: 3.6, wall: '#f1efe9', trim: '#f7f5f0', shutter: null, frame: '#4b5a4f', roof: 'hip', roofCol: ROOF, eave: 0.5, pitch: 0.3, chimneys: 0, winW: 1.0, winH: 1.6, spacing: 2.6 };
 
-for (const id of [MUNICIPIO, TABACCHI, PALLADIO, ...MUN_ANNEX, ...Object.keys(SCHOOL_SPECS).map(Number)]) DETAILED.add(id);
+for (const id of [MUNICIPIO, TABACCHI, PALLADIO, BAR_BODY, BAR_STRIP, ...MUN_ANNEX, ...Object.keys(SCHOOL_SPECS).map(Number)]) DETAILED.add(id);
 SPEC_H.set(MUNICIPIO, 9.6);
 SPEC_H.set(TABACCHI, 7.4);
 SPEC_H.set(PALLADIO, 18.7);
@@ -409,7 +410,28 @@ function civicTextures() {
       g.fillStyle = 'rgba(0,0,0,.45)'; for (let l = 0; l < 6; l++) g.fillRect(x + 8, y + 14 + l * 11, bw * (0.4 + rnd() * 0.45), 3);
     }
   });
-  return { concrete, tiles, shop, vetrina, tsign, sign, board };
+  const shutter = canvasTex(128, 256, (g, w, h) => { // saracinesca marrone abbassata da anni
+    g.fillStyle = '#5c4738'; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 7) { g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, y, w, 1.5); g.fillStyle = 'rgba(255,240,220,.07)'; g.fillRect(0, y + 2, w, 1.5); }
+    const d = g.createLinearGradient(0, h * 0.6, 0, h); d.addColorStop(0, 'rgba(160,150,135,0)'); d.addColorStop(1, 'rgba(160,150,135,.45)'); g.fillStyle = d; g.fillRect(0, 0, w, h); // polvere in basso
+    for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(120,90,60,${rnd() * 0.25})`; g.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 6, 1 + rnd() * 3); }
+    g.fillStyle = '#3a2d24'; g.fillRect(w / 2 - 10, h - 22, 20, 12); g.fillStyle = '#9a9a96'; g.fillRect(w / 2 - 3, h - 19, 6, 6); // serratura
+  });
+  const oldSign = canvasTex(512, 32, (g, w, h) => { // insegna vecchia, quasi illeggibile
+    g.fillStyle = '#4a3a2f'; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(214,200,170,.35)'; g.font = 'bold 22px Georgia'; g.textAlign = 'center'; g.fillText('C A L Z A T U R E', w / 2, 23);
+  });
+  const rent = canvasTex(256, 160, (g, w, h) => { // cartello "affittasi" sbiadito
+    g.fillStyle = '#f2efe6'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c03a2a'; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, h - 12);
+    g.fillStyle = '#c03a2a'; g.font = 'bold 44px Arial'; g.textAlign = 'center'; g.fillText('AFFITTASI', w / 2, 70);
+    g.fillStyle = 'rgba(40,40,40,.6)'; g.fillRect(50, 98, 156, 10); g.fillRect(70, 118, 116, 8);
+  });
+  const poster = canvasTex(128, 192, (g, w, h) => { // locandina nella cornice sul pilastro
+    const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#e9d9a8'); bg.addColorStop(1, '#b8863e'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#3a2a20'; g.beginPath(); g.ellipse(64, 80, 30, 38, 0, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(16, 140, 96, 10); g.fillRect(28, 158, 72, 7);
+  });
+  return { concrete, tiles, shop, vetrina, tsign, sign, board, shutter, oldSign, rent, poster };
 }
 
 function texPlane(scene, F, x, y, z, w, h, map, o = {}) {
@@ -440,8 +462,8 @@ function tabaccheria(kit, ctx, bd, scene, world, tx) {
   const front = pick((e) => e.N[1]), east = pick((e) => e.N[0]), west = pick((e) => -e.N[0]), north = pick((e) => -e.N[1]);
   const F = facadeFrame(front.A, front.B, front.N), L = F.len;
   const D = Math.min(east.len, west.len);
-  const P = 2.5, H1 = 3.7, H = 7.4;
-  const CR = '#ece0b6', CRL = '#f1e8c8', CON = '#c9c5bb', BRK = '#d9ab98', STONE = '#ddd6c6', GR = '#3d6a4c';
+  const P = 2.5, H1 = 3.7, H = 7.9, HB = H - 1.25; // HB: inizio della fascia colorata sotto la gronda
+  const CR = '#cfd7ca', CRL = '#d6dbcf', CON = '#c9c5bb', BRK = '#b46a52', STONE = '#dcd8cd', GR = '#3f6b5a', OR = '#e5ab76', BE = '#e2ceb5';
   const col = world.collision;
 
   // --- piano superiore e muri
@@ -456,10 +478,12 @@ function tabaccheria(kit, ctx, bd, scene, world, tx) {
       const [g0, g1] = fromFront ? [P + 0.3, l] : [0, l - P - 0.3];
       kit.box('plaster', CRL, g0, g1, 0, H1, -0.3, 0);
       kit.box('plaster', CR, 0, l, H1, H, -0.3, 0);
+      kit.box('plaster', OR, 0, l, HB, H, -0.3, 0.005);
       if (!blind) { windowAt(kit, { winW: 1.0, winH: 1.4, trim: '#e8e2cf', shutter: GR, frame: '#eeeae0', closed: 0.3 }, l / 2, H1 + 1.0, rnd, { upper: true }); }
     } else {
       kit.box('plaster', e === north ? CR : CRL, 0, l, 0, H1, -0.3, 0);
       kit.box('plaster', CR, 0, l, H1, H, -0.3, 0);
+      kit.box('plaster', e === east ? BE : OR, 0, l, HB, H, -0.3, 0.005);
     }
     kit.box('concrete', CON, -0.05, l + 0.05, H - 0.28, H, 0, 0.35); // gronda in cemento
     kit.box('matte', STONE, 0, l, 0, 0.35, 0, 0.05);
@@ -490,24 +514,63 @@ function tabaccheria(kit, ctx, bd, scene, world, tx) {
     }
   }
 
-  // --- fronte sud: piano superiore sopra il portico
+  // --- fronte sud (foto Street View): due corpi. A sinistra grigio-verde con la fascia arancio, due finestre con le
+  // tapparelle verdi e il balcone sopra il portico (ringhiera salmone, pannello giallo); a destra il corpo un po' più
+  // avanti con la fascia beige, la finestra a battenti in legno e l'insegna smaltata CARTOLERIA.
   kit.base = F.M;
-  kit.box('plaster', CR, 0, L, H1, H, -0.3, 0);
-  kit.box('concrete', CON, -0.05, L + 0.05, H - 0.28, H, 0, 0.35);
-  for (const x of [L * 0.22, L * 0.5, L * 0.78]) windowAt(kit, { winW: 1.05, winH: 1.45, trim: '#e8e2cf', shutter: GR, frame: '#eeeae0', closed: 0.25 }, x, H1 + 1.0, rnd, { upper: true });
-  kit.box('concrete', CON, 0, L, H1 + 0.62, H1 + 0.74, 0, 0.75); // balconcino centrale
-  railing(kit, L * 0.5 - 1.0, L * 0.5 + 1.0, H1 + 0.74, 0.7, 0.95, 0.12, '#2a2c2e');
-  for (const sx of [L * 0.5 - 1.0, L * 0.5 + 1.0]) for (let k = 0.08; k < 0.7; k += 0.13) kit.box('dark', '#2a2c2e', sx - 0.012, sx + 0.012, H1 + 0.74, H1 + 1.69, k - 0.012, k + 0.012);
-  kit.box('concrete', CON, L * 0.5 - 1.05, L * 0.5 + 1.05, H1 + 0.62, H1 + 0.74, 0, 0.75);
+  const XV = 6.7, PR = 0.25; // spigolo fra i due corpi, sporgenza del corpo destro
+  kit.box('plaster', CR, 0, XV, H1, HB, -0.3, 0);
+  kit.box('plaster', OR, 0, XV, HB, H, -0.3, 0);
+  kit.box('plaster', '#d4d8ce', XV, L, H1, HB + 0.15, -0.3, PR);
+  kit.box('plaster', BE, XV, L, HB + 0.15, H, -0.3, PR);
+  kit.box('concrete', '#dfa672', -0.05, XV, H - 0.22, H, 0, 0.9); // gronde larghe: sotto arancio e beige
+  kit.box('concrete', '#d9c4aa', XV, L + 0.05, H - 0.22, H + 0.04, PR, 1.0);
+  const rollWin = (x0, x1, y0, y1, down) => { // finestra con tapparella verde abbassata per una frazione
+    kit.box('matte', '#e7e4da', x0 - 0.1, x1 + 0.1, y0 - 0.07, y0, 0, 0.12);
+    kit.box('dark', '#1b1d1e', x0, x1, y0, y1, 0, 0.01);
+    const yb = y1 - (y1 - y0) * down;
+    kit.box('matte', GR, x0, x1, yb, y1, 0.01, 0.04);
+    for (let y = yb + 0.07; y < y1 - 0.02; y += 0.075) kit.box('matte', '#35594b', x0, x1, y, y + 0.012, 0.04, 0.045);
+    if (down < 1) { kit.box('matte', '#e9e6dd', x0, x1, y0, y0 + 0.06, 0.01, 0.05); kit.box('matte', '#e9e6dd', (x0 + x1) / 2 - 0.03, (x0 + x1) / 2 + 0.03, y0, yb, 0.01, 0.05); }
+    for (const x of [x0 - 0.07, x1]) kit.box('matte', '#e4e1d7', x, x + 0.07, y0, y1 + 0.05, 0, 0.06);
+    kit.box('matte', '#e4e1d7', x0 - 0.07, x1 + 0.07, y1, y1 + 0.08, 0, 0.06);
+  };
+  rollWin(2.35, 3.6, 4.4, 5.75, 0.74);
+  rollWin(5.55, 6.55, 4.4, 5.85, 1.0);
+  { const g = new THREE.SphereGeometry(0.09, 10, 8); g.translate(4.95, 6.0, 0.06); kit.add('matte', g, '#d6d6d0'); } // lampada a parete
+  // balcone sopra la trave del portico
+  kit.box('concrete', CON, 2.05, XV, H1 - 0.05, H1 + 0.08, 0, 0.85);
+  const RC = '#c27a63';
+  kit.box('metal', RC, 2.05, XV, H1 + 1.0, H1 + 1.05, 0.78, 0.84);
+  kit.box('metal', RC, 2.05, XV, H1 + 0.12, H1 + 0.16, 0.79, 0.83);
+  kit.box('metal', RC, 2.05, XV, H1 + 0.62, H1 + 0.65, 0.79, 0.83);
+  for (let x = 2.08; x <= XV; x += 0.12) kit.box('metal', RC, x - 0.008, x + 0.008, H1 + 0.16, H1 + 1.0, 0.8, 0.82);
+  for (let x = 3.75; x < XV - 0.2; x += 0.42) kit.arc('metal', RC, x, H1 + 0.65, 0.17, 0.012, 0.81, Math.PI, 4, 10); // ricci
+  for (const x of [2.05, XV - 0.03]) kit.box('metal', RC, x, x + 0.03, H1 + 0.08, H1 + 1.05, 0, 0.84);
+  kit.box('matte', '#e3c84e', 2.1, 3.6, H1 + 0.16, H1 + 0.62, 0.83, 0.85); // pannello giallo
+  // finestra a battenti del corpo destro, un'anta aperta, la veneziana dentro
+  { const x0 = 8.1, x1 = 9.8, y0 = 4.5, y1 = 6.05, z = PR, FRW = '#c9b28c';
+    kit.box('matte', '#e9e5db', x0 - 0.12, x1 + 0.12, y0 - 0.08, y0, z, z + 0.14);
+    kit.box('dark', '#141516', x0, x1, y0, y1, z, z + 0.01);
+    for (let y = y0 + 0.5; y < y1 - 0.05; y += 0.06) kit.box('matte', '#8a8780', (x0 + x1) / 2 - 0.4, x1 - 0.06, y, y + 0.02, z + 0.01, z + 0.015);
+    for (const [a, b2] of [[x0, x0 + 0.07], [x1 - 0.07, x1], [(x0 + x1) / 2 - 0.035, (x0 + x1) / 2 + 0.035]]) kit.box('matte', FRW, a, b2, y0, y1, z, z + 0.06);
+    kit.box('matte', FRW, x0, x1, y1 - 0.07, y1, z, z + 0.06); kit.box('matte', FRW, x0, x1, y0, y0 + 0.07, z, z + 0.06);
+    kit.box('glass', '#a9b8bd', (x0 + x1) / 2 + 0.035, x1 - 0.07, y0 + 0.07, y1 - 0.07, z + 0.02, z + 0.03);
+    kit.base = F.M.clone().multiply(new THREE.Matrix4().makeTranslation(x0, 0, z + 0.06)).multiply(new THREE.Matrix4().makeRotationY(-1.15)); // anta sinistra aperta verso fuori
+    kit.box('matte', FRW, 0, 0.82, y0 + 0.02, y0 + 0.09, 0, 0.05); kit.box('matte', FRW, 0, 0.82, y1 - 0.09, y1 - 0.02, 0, 0.05);
+    kit.box('matte', FRW, 0.75, 0.82, y0 + 0.02, y1 - 0.02, 0, 0.05); kit.box('glass', '#a9b8bd', 0.06, 0.76, y0 + 0.09, y1 - 0.09, 0.02, 0.03);
+    kit.base = F.M; }
+  kit.box('matte', '#d8d8d2', 7.6, 9.4, H1 + 0.02, H1 + 0.52, PR, PR + 0.04);
+  tx.planes.push([F, 8.5, H1 + 0.27, PR + 0.045, 1.76, 0.46, tx.sign]);
 
-  // --- portico: muro del negozio arretrato, soffitto, pavimento, trave e archi
+  // --- portico: muro dei negozi arretrato, soffitto, pavimento, trave e archi
   kit.box('plaster', CRL, 0, L, 0, H1, -P - 0.3, -P);
   kit.box('concrete', '#d6d2c8', 0, L, H1 - 0.3, H1, -P, 0);
   kit.box('matte', STONE, -7.6, L, 0, 0.14, -P, 0.18);         // gradino in pietra lungo il portico
   kit.box('tiles', '#ffffff', -7.5, L, 0.14, 0.16, -P, 0.12);  // lastre
   kit.box('tiles', '#ffffff', -8.5, L + 5.5, 0, 0.06, 0.12, 6);     // piazza pavimentata davanti al portico (niente erba)
   kit.box('tiles', '#ffffff', L, L + 5.5, 0, 0.06, -D - 0.5, 0.12); // e lungo via Monte Grappa
-  const px = [0.3, L / 3, 2 * L / 3, L - 0.3, -3.55, -7.3];
+  const px = [0.3, 1.75, 6.35, L - 0.3, -3.55, -7.3];
   const beam = (x0, x1, yb, yt) => kit.box('concrete', CON, x0, x1, yb, yt, -0.42, 0.12);
   beam(-0.05, L + 0.05, H1 - 0.62, H1);
   beam(-7.6, 0, 2.95, 3.3); // arcate libere verso ovest
@@ -515,43 +578,61 @@ function tabaccheria(kit, ctx, bd, scene, world, tx) {
   railing(kit, -7.5, -0.1, 3.42, -0.15, 0.9, 0.14, '#2a2c2e');
   for (const x of px) {
     const top = x < 0 ? 2.95 : H1 - 0.62;
-    kit.box('matte', STONE, x - 0.36, x + 0.36, 0.14, 0.45, -0.5, 0.18);   // base in pietra
-    kit.box('brick', BRK, x - 0.3, x + 0.3, 0.45, top, -0.44, 0.12);      // pilastro in mattoni
+    // base in pietre squadrate chiare, poi il mattone rosso
+    kit.box('matte', STONE, x - 0.36, x + 0.36, 0.14, 0.62, -0.5, 0.18);
+    for (const [yy, xx] of [[0.3, -0.12], [0.46, 0.1]]) kit.box('matte', '#c9c4b8', x + xx - 0.2, x + xx + 0.2, yy, yy + 0.015, -0.5, 0.185);
+    kit.box('brick', BRK, x - 0.3, x + 0.3, 0.62, top, -0.44, 0.12);
     kit.box('concrete', CON, x - 0.34, x + 0.34, top - 0.18, top, -0.48, 0.16); // capitello
     const p = new THREE.Vector3(x, 0, -0.16).applyMatrix4(F.M);
     col.addPolygon(boxPolyRot(p.x, p.z, 0.32, 0.32, Math.atan2(F.N[0], F.N[1])), 3);
   }
-  const bays = [[px[0], px[1]], [px[1], px[2]], [px[2], px[3]]];
-  for (const [a, b] of bays) segArch(kit, 'concrete', CON, a + 0.3, b - 0.3, 2.55, 0.42, H1 - 0.6, -0.4, 0.1);
-  for (const [a, b] of [[px[5], px[4]], [px[4], 0]]) segArch(kit, 'concrete', CON, a + 0.3, b - (b === 0 ? 0.3 : 0.3), 2.3, 0.4, 2.96, -0.4, 0.1);
+  for (const [a, b] of [[px[1], px[2]], [px[2], px[3]]]) segArch(kit, 'concrete', CON, a + 0.3, b - 0.3, 2.6, 0.45, H1 - 0.6, -0.4, 0.1);
+  for (const [a, b] of [[px[5], px[4]], [px[4], 0]]) segArch(kit, 'concrete', CON, a + 0.3, b - 0.3, 2.3, 0.4, 2.96, -0.4, 0.1);
+  // tratto chiuso sull'angolo ovest, con la bacheca
+  kit.box('plaster', CRL, px[0] + 0.3, px[1] - 0.3, 0.14, H1 - 0.62, -0.3, 0);
+  kit.box('matte', '#5a3e26', 0.75, 1.3, 1.2, 2.05, 0, 0.05);
+  tx.planes.push([F, 1.025, 1.625, 0.055, 0.47, 0.77, tx.board]);
+  { const p = new THREE.Vector3((px[0] + px[1]) / 2, 0, -0.15).applyMatrix4(F.M); col.addPolygon(boxPolyRot(p.x, p.z, 0.75, 0.2, Math.atan2(F.N[0], F.N[1])), 3); }
 
-  // vetrine, porta e tenda sul fondo del portico
+  // --- negozi sul fondo del portico
   kit.base = F.M;
-  const shopZ = -P;
-  const vitrine = (x0, x1, door) => {
-    const FR = '#3a3f44';
-    kit.box('matte', STONE, x0, x1, 0.14, 0.55, shopZ, shopZ + 0.08);
-    kit.box('matte', FR, x0, x1, 2.85, 2.97, shopZ, shopZ + 0.1);
-    for (const x of [x0, x1]) kit.box('matte', FR, x - 0.05, x + 0.05, 0.14, 2.97, shopZ, shopZ + 0.1);
-    if (door) {
-      const c = (x0 + x1) / 2;
-      kit.box('matte', FR, c - 0.65, c + 0.65, 2.3, 2.4, shopZ, shopZ + 0.1);
-      for (const x of [c - 0.65, c, c + 0.65]) kit.box('matte', FR, x - 0.04, x + 0.04, 0.14, 2.4, shopZ, shopZ + 0.1);
-      kit.box('metal', '#c8ccd0', c - 0.35, c - 0.05, 1.05, 1.12, shopZ + 0.1, shopZ + 0.14);
-    }
-    tx.planes.push([F, (x0 + x1) / 2, door ? 1.5 : 1.72, shopZ + 0.02, x1 - x0 - 0.1, door ? 2.7 : 2.3, door ? tx.shop : tx.vetrina, { glow: 0.12 }]);
-    tx.glass.push([F, (x0 + x1) / 2, 1.55, shopZ + 0.06, x1 - x0 - 0.1, 2.8]);
-  };
-  vitrine(0.75, L / 3 - 0.45, false);
-  vitrine(L / 3 + 0.45, 2 * L / 3 - 0.45, true);
-  vitrine(2 * L / 3 + 0.45, L - 0.75, false);
-  { // tenda beige sopra l'ingresso
-    const g = new THREE.BoxGeometry(2 * L / 3 - L / 3 - 0.6, 0.05, 1.1); g.rotateX(0.3); g.translate(L / 2, 2.82, shopZ + 0.55); kit.add('matte', g, '#e4dcc4');
-    kit.box('matte', '#d4c9a8', L / 3 + 0.3, 2 * L / 3 - 0.3, 2.6, 2.68, shopZ + 0.98, shopZ + 1.12);
+  const ZS = -P, FR = '#3a3f44';
+  // negozio chiuso: due saracinesche marroni, l'insegna vecchia scolorita e il cartello "affittasi"
+  for (const [a, b] of [[2.1, 3.3], [3.45, 4.65]]) {
+    tx.planes.push([F, (a + b) / 2, 1.43, ZS + 0.04, b - a, 2.58, tx.shutter]);
+    kit.box('metal', '#5e4b3d', a - 0.03, b + 0.03, 2.72, 2.92, ZS, ZS + 0.18); // cassonetto
+    kit.box('metal', '#4b3c31', a, b, 0.14, 0.2, ZS + 0.03, ZS + 0.07);
   }
-  // fioriera in pietra davanti alla vetrina est (foto)
-  kit.box('pebble', '#f0ebe0', 2 * L / 3 + 0.4, L - 0.4, 0.14, 0.6, 0.18, 0.75);
-  for (let x = 2 * L / 3 + 0.7; x < L - 0.6; x += 0.45) { const s = 0.18 + rnd() * 0.12, gg = new THREE.IcosahedronGeometry(s, 0); gg.translate(x, 0.65 + s * 0.4, 0.46); kit.add('leaf', gg, ['#4f7a35', '#5c8a3c', '#3f6a2c'][Math.floor(rnd() * 3)]); }
+  kit.box('plaster', '#e6e4dc', 3.3, 3.45, 0.14, 2.92, ZS, ZS + 0.05);
+  kit.box('matte', '#4a3a2f', 2.05, 4.7, 2.92, 3.1, ZS, ZS + 0.06);
+  tx.planes.push([F, 3.38, 3.01, ZS + 0.065, 2.5, 0.15, tx.oldSign]);
+  tx.planes.push([F, 2.55, 1.85, ZS + 0.05, 0.56, 0.36, tx.rent]);
+  // tabacchi: cassetta rossa, porta con l'interno, tenda bianca con la scritta
+  kit.box('matte', '#c22a22', 4.82, 5.24, 1.0, 1.55, ZS, ZS + 0.27);
+  kit.box('matte', '#9b1f1a', 4.86, 5.2, 1.38, 1.42, ZS + 0.27, ZS + 0.29);
+  kit.box('matte', FR, 5.38, 6.02, 0.14, 2.45, ZS, ZS + 0.08);
+  tx.planes.push([F, 5.7, 1.3, ZS + 0.085, 0.54, 2.2, tx.shop, { glow: 0.12 }]);
+  tx.glass.push([F, 5.7, 1.3, ZS + 0.1, 0.54, 2.2]);
+  kit.box('metal', '#c8ccd0', 5.45, 5.5, 0.9, 1.5, ZS + 0.1, ZS + 0.13);
+  // cartoleria: porta bianca a vetri satinati e vetrina con libri e locandine
+  kit.box('matte', '#ecebe5', 6.75, 7.75, 0.14, 2.5, ZS, ZS + 0.08);
+  kit.box('matte', '#d3d8d6', 6.85, 7.65, 0.3, 2.4, ZS + 0.08, ZS + 0.1); // vetro satinato
+  kit.box('matte', '#ecebe5', 6.85, 7.65, 1.15, 1.22, ZS + 0.1, ZS + 0.12);
+  kit.box('metal', '#b9bcbf', 7.5, 7.54, 0.95, 1.35, ZS + 0.12, ZS + 0.16);
+  kit.box('matte', STONE, 7.85, 10.75, 0.14, 0.5, ZS, ZS + 0.12);
+  for (const x of [7.85, 10.75]) kit.box('matte', FR, x - 0.05, x + 0.05, 0.5, 2.6, ZS, ZS + 0.1);
+  kit.box('matte', FR, 7.85, 10.75, 2.55, 2.65, ZS, ZS + 0.1);
+  tx.planes.push([F, 9.3, 1.55, ZS + 0.02, 2.8, 2.05, tx.vetrina, { glow: 0.1 }]);
+  tx.glass.push([F, 9.3, 1.55, ZS + 0.06, 2.8, 2.05]);
+  // tende a cappottina bianche con la scritta sulla mantovana
+  for (const [a, b, t] of [[4.75, 6.1, 'TABACCHI'], [6.65, 10.85, 'CARTOLERIA']]) {
+    const g = new THREE.BoxGeometry(b - a, 0.04, 0.75); g.rotateX(0.38); g.translate((a + b) / 2, 2.98, ZS + 0.36); kit.add('matte', g, '#f1f0ec');
+    kit.box('matte', '#efeeea', a, b, 2.62, 2.85, ZS + 0.7, ZS + 0.73);
+    ctx.labels.push([F, (a + b) / 2, 2.735, ZS + 0.735, Math.min(b - a - 0.2, t.length * 0.2), 0.19, t, { bg: '#efeeea', fg: '#5a5d60', font: 'bold 84px Arial', w: 1024, h: 120 }]);
+  }
+  // locandina incorniciata sul pilastro est
+  kit.box('matte', '#6b4a2e', px[3] - 0.24, px[3] + 0.24, 1.55, 2.25, 0.12, 0.15);
+  tx.planes.push([F, px[3], 1.9, 0.155, 0.42, 0.64, tx.poster]);
   // rastrelliere per le biciclette
   for (const [x0, n] of [[2 * L / 3 + 0.8, 4], [-5.4, 3]]) for (let i = 0; i < n; i++) {
     kit.base = F.M.clone().multiply(new THREE.Matrix4().makeTranslation(x0 + i * 0.75, 0, 1.3).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2)));
@@ -559,16 +640,13 @@ function tabaccheria(kit, ctx, bd, scene, world, tx) {
     kit.box('metal', '#a2a7ac', -0.45, 0.45, 0.1, 0.14, -0.02, 0.02);
   }
   kit.base = F.M;
-  // cassetta delle lettere rossa contro il pilastro
-  kit.box('matte', '#c22a22', px[1] + 0.32, px[1] + 0.72, 1.0, 1.55, -0.2, 0.1);
-  // insegna CARTOLERIA sopra la campata est e cartello "T" a bandiera
-  kit.box('matte', '#d8d8d2', 2 * L / 3 + 0.4, L - 0.4, H1 + 0.08, H1 + 0.82, 0, 0.08);
-  tx.planes.push([F, (2 * L / 3 + L) / 2, H1 + 0.45, 0.085, L / 3 - 0.9, 0.66, tx.sign]);
+  // cartello "T" a bandiera sul pilastro fra tabacchi e cartoleria, col cartellino bianco sotto
   {
     const sx = px[2];
     kit.box('metal', '#3a3d40', sx - 0.03, sx + 0.03, 3.82, 3.88, 0.1, 0.95);
     kit.box('metal', '#2e5aa8', sx - 0.04, sx + 0.04, 2.45, 3.82, 0.2, 0.92);
     for (const sgn of [-1, 1]) tx.planes.push([F, sx + sgn * 0.045, 3.12, 0.56, 0.7, 1.05, tx.tsign, { rotY: sgn * Math.PI / 2 }]);
+    kit.box('matte', '#f2f2ee', sx - 0.04, sx + 0.04, 2.05, 2.4, 0.3, 0.7);
   }
   kit.base = new THREE.Matrix4();
 
@@ -598,7 +676,7 @@ function tabaccheria(kit, ctx, bd, scene, world, tx) {
   }
   // porta per la storia: sotto il portico, davanti all'ingresso
   const Pw = (x, z) => new THREE.Vector3(x, 0, z).applyMatrix4(F.M);
-  const door = { pos: Pw(L / 2, -P + 1.1), wall: Pw(L / 2, -P), normal: new THREE.Vector3(F.N[0], 0, F.N[1]) };
+  const door = { pos: Pw(5.7, -P + 1.1), wall: Pw(5.7, -P), normal: new THREE.Vector3(F.N[0], 0, F.N[1]) };
   if (world.places.tabaccheria) world.places.tabaccheria.door = door;
 }
 
@@ -737,42 +815,6 @@ function palladio(kit, ctx, bd, scene, world, tx) {
   flatCap(kit, 'dark', '#4a4f52', poly, H - 0.05);
 }
 
-
-// Bar Centrale nel corpo basso vetrato davanti alla facciata del teatro: insegna, tavolini, porta per la storia
-function barCentrale(kit, bd, scene, world, col, ctx) {
-  if (!bd) return;
-  const poly = bd.poly.map(W);
-  const front = edgesOf(poly).reduce((a, e) => (e.N[1] > a.N[1] ? e : a));
-  const F = facadeFrame(front.A, front.B, front.N), L = F.len;
-  ctx.labels.push([F, L / 2, 3.95, 0.17, 6.5, 0.55, 'BAR CENTRALE', { bg: '#efeeea', fg: '#3a2a20', font: 'bold 92px Georgia', w: 1536, h: 130 }]);
-  kit.base = F.M;
-  kit.box('tiles', '#ffffff', -1, L + 1, 0, 0.06, 0, 7); // plateatico pavimentato
-  // interno del bar dietro le vetrate (bancone, bottiglie, luci calde)
-  const nb = Math.max(1, Math.floor(L / 3)), bw = L / nb;
-  for (let i = 0; i < nb; i++) ctx.planes.push([F, (i + 0.5) * bw, 1.72, 0.055, bw - 0.5, 2.9, ctx.barTex, { glow: 0.35 }]);
-  kit.base = new THREE.Matrix4();
-  // tavolini e sedie sul plateatico
-  const rot = Math.atan2(F.N[0], F.N[1]);
-  for (const [x, z] of [[3, 2.6], [6.2, 3.4], [9.4, 2.6], [12.6, 3.4], [15.8, 2.6]]) {
-    kit.base = F.M.clone().multiply(new THREE.Matrix4().makeTranslation(x, 0, z));
-    const top = new THREE.CylinderGeometry(0.4, 0.4, 0.04, 14); top.translate(0, 0.74, 0); kit.add('metal', top, '#d8dadb');
-    const leg = new THREE.CylinderGeometry(0.03, 0.03, 0.72, 6); leg.translate(0, 0.37, 0); kit.add('metal', leg, '#3a3d40');
-    kit.box('metal', '#3a3d40', -0.25, 0.25, 0, 0.03, -0.25, 0.25);
-    for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
-      const cx = Math.sin(a) * 0.7, cz = Math.cos(a) * 0.7;
-      kit.box('matte', '#2e3134', cx - 0.21, cx + 0.21, 0.44, 0.48, cz - 0.21, cz + 0.21);
-      const bx = Math.sin(a) * 0.9, bz = Math.cos(a) * 0.9;
-      const back = new THREE.BoxGeometry(0.42, 0.42, 0.04); back.rotateY(a); back.translate(bx, 0.69, bz); kit.add('matte', back, '#2e3134');
-      for (const [lx, lz] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) kit.box('metal', '#3a3d40', cx + lx - 0.015, cx + lx + 0.015, 0, 0.44, cz + lz - 0.015, cz + lz + 0.015);
-    }
-    const p = new THREE.Vector3(0, 0, 0).applyMatrix4(kit.base);
-    col.addPolygon(boxPolyRot(p.x, p.z, 0.45, 0.45, rot), 0.8);
-  }
-  kit.base = new THREE.Matrix4();
-  const Pw = (x, z) => new THREE.Vector3(x, 0, z).applyMatrix4(F.M);
-  const door = { pos: Pw(L * 0.5, 1.3), wall: Pw(L * 0.5, 0), normal: new THREE.Vector3(F.N[0], 0, F.N[1]) };
-  if (world.places.bar) world.places.bar.door = door;
-}
 
 // ---------------------------------------------------------------- costruzione
 // ---------------------------------------------------------------- asilo (scuola materna parrocchiale) e giardino di piazza Mons. Nichele
@@ -1546,13 +1588,15 @@ export function buildCivic(scene, world, T) {
     g.fillStyle = '#d9cbb0'; g.fillRect(0, 176, w, 12); g.fillStyle = '#6a4a32'; g.fillRect(0, 188, w, 68); // bancone
     g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(0, 0, w, h);
   });
-  barCentrale(kit, B.get(BAR_BODY), scene, world, col, ctx);
+  mats.pool = new THREE.MeshStandardMaterial({ color: '#8fb0b2', vertexColors: true, transparent: true, opacity: 0.55, roughness: 0.04, metalness: 0.25, depthWrite: false }); // acqua bassa della fontana
+  buildBar({ kit, ctx, scene, world, col, texPlane, canvasTex, barTex: ctx.barTex }); // corpo basso col bar e la gastronomia, piazza davanti (barpiazza.js)
+  barSignPlane(scene, world, canvasTex);
   for (const p of ctx.planes) texPlane(scene, ...p);
   const tbd = B.get(TABACCHI);
   if (tbd) {
     const tx = { ...civicTextures(), planes: [], glass: [] };
     tabaccheria(kit, ctx, tbd, scene, world, tx);
-    tbd.h = 9.4; if (tbd.collider) tbd.collider.height = tbd.h;
+    tbd.h = 10.2; if (tbd.collider) tbd.collider.height = tbd.h;
     for (const p of tx.planes) texPlane(scene, ...p);
     const gm = new THREE.MeshStandardMaterial({ color: '#9fb4c0', roughness: 0.05, metalness: 0.6, transparent: true, opacity: 0.22, depthWrite: false });
     for (const [F, x, y, z, w, h] of tx.glass) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), gm); m.matrixAutoUpdate = false; m.matrix.copy(F.M).multiply(new THREE.Matrix4().makeTranslation(x, y, z)); scene.add(m); }

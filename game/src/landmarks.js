@@ -30,9 +30,7 @@ const SPECS = {
   // (367676015 e 367673184, il palazzo rosa col portico della banca, sono nel complesso in civici.js)
   // Condominio moderno a cinque piani con nastri di finestre e mansarda (foto 3, 4, 6, 9)
   // (367673671, il Teatro Palladio, è in civici.js)
-  // Corpo basso davanti al condominio: bar con vetrate e terrazza (foto 4, 6)
-  367671711: { terrace: true, h: 4.4, wall: '#e3e2dc', frame: '#4a4f55' },
-  367671777: { terrace: true, h: 4.4, wall: '#e3e2dc', frame: '#4a4f55' },
+  // (367671711 e 367671777, il corpo basso col Bar Centrale e la gastronomia, sono in barpiazza.js)
   // Cartoleria con portico, piano alto arancio, scuri verdi (foto 8)
   // (367671103, la tabaccheria-cartoleria col portico, è in civici.js)
   367670030: { h: 9.8, floors: 3, ground: 'windows', wall: '#d9dacb', top: '#e3a467', trim: '#cfcab8', shutter: '#3e5c40', roof: 'hip', roofCol: '#94583f', winW: 1.0, winH: 1.5, spacing: 3.0 },
@@ -1187,6 +1185,26 @@ function smallTree(kit, x, z) {
   addTree('broad', x, z, 4.6, { tint: leafTint('#5f8a3a'), w: 0.8 });
 }
 
+// lampione del sagrato e della piazza del bar: zoccolo quadro, due lame d'alluminio con una fessura, testa tonda;
+// il LED corre tra le lame e sotto la testa (materiale 'led', acceso con le lampadine). rot: le lame stanno lungo la x locale
+export function bladeLamp(kit, world, col, x, y, rot, H = 4.75) {
+  const AL = '#a7abad';
+  world.extraLamps ||= [];
+  kit.base = new THREE.Matrix4().makeRotationY(rot).setPosition(x, 0, -y);
+  kit.box('metal', '#8f9396', -0.12, 0.12, 0, 0.95, -0.12, 0.12);
+  kit.box('metal', '#8f9396', -0.135, 0.135, 0, 0.06, -0.135, 0.135);
+  for (const sx of [-1, 1]) {
+    kit.box('metal', AL, sx * 0.035, sx * 0.105, 0.95, H, -0.075, 0.075);
+    kit.box('metal', AL, sx * 0.04, sx * 0.1, H - 0.02, H + 0.02, -0.08, 0.08);
+  }
+  kit.halfDisk('metal', AL, 0, H, 0.105, -0.075, 0.075, 12);
+  kit.box('led', '#ffffff', -0.036, 0.036, H - 1.1, H - 0.04, -0.07, 0.07); // la luce corre tra le lame
+  for (const sx of [-1, 1]) kit.box('led', '#ffffff', sx * 0.037, sx * 0.1, H - 0.03, H - 0.015, -0.07, 0.07); // e sotto la testa
+  kit.base = new THREE.Matrix4();
+  col.addPolygon([[x - 0.15, -y - 0.15], [x + 0.15, -y - 0.15], [x + 0.15, -y + 0.15], [x - 0.15, -y + 0.15]], 5);
+  world.extraLamps.push({ x, y, ang: 0, bulb: new THREE.Vector3(x, H - 0.3, -y) });
+}
+
 // sagrato davanti al Duomo (foto satellitare): cornice bianca e due grandi rombi sfalsati nel porfido,
 // tagliati dalla facciata; lampioni a due lame con testa arrotondata (foto notturna); due alberi a nord
 function sagrato(kit, world, col) {
@@ -1208,24 +1226,8 @@ function sagrato(kit, world, col) {
     const T = [L[0] + e1[0], L[1] + e1[1]];
     poly([L, T, [T[0] + e2[0], T[1] + e2[1]], [L[0] + e2[0], L[1] + e2[1]]]);
   }
-  // lampioni: zoccolo quadro, due lame d'alluminio con una fessura, testa tonda con il LED tra le lame
-  world.extraLamps ||= [];
-  const AL = '#a7abad', H = 4.75, rot = Math.atan2(N[1], N[0]) + Math.PI / 2; // lame affiancate guardando la facciata
-  for (const [x, y] of [[-16.6, -10.3], [-5.6, -10.85], [-30.0, -0.9], [-20.3, 3.5], [-9.5, 7.4]]) {
-    kit.base = new THREE.Matrix4().makeRotationY(rot).setPosition(x, 0, -y);
-    kit.box('metal', '#8f9396', -0.12, 0.12, 0, 0.95, -0.12, 0.12);
-    kit.box('metal', '#8f9396', -0.135, 0.135, 0, 0.06, -0.135, 0.135);
-    for (const sx of [-1, 1]) {
-      kit.box('metal', AL, sx * 0.035, sx * 0.105, 0.95, H, -0.075, 0.075);
-      kit.box('metal', AL, sx * 0.04, sx * 0.1, H - 0.02, H + 0.02, -0.08, 0.08);
-    }
-    kit.halfDisk('metal', AL, 0, H, 0.105, -0.075, 0.075, 12);
-    kit.box('led', '#ffffff', -0.036, 0.036, H - 1.1, H - 0.04, -0.07, 0.07); // la luce corre tra le lame
-    for (const sx of [-1, 1]) kit.box('led', '#ffffff', sx * 0.037, sx * 0.1, H - 0.03, H - 0.015, -0.07, 0.07); // e sotto la testa
-    kit.base = new THREE.Matrix4();
-    col.addPolygon([[x - 0.15, -y - 0.15], [x + 0.15, -y - 0.15], [x + 0.15, -y + 0.15], [x - 0.15, -y + 0.15]], 5);
-    world.extraLamps.push({ x, y, ang: 0, bulb: new THREE.Vector3(x, H - 0.3, -y) });
-  }
+  // lampioni a due lame (foto notturna), affiancate guardando la facciata
+  for (const [x, y] of [[-16.6, -10.3], [-5.6, -10.85], [-30.0, -0.9], [-20.3, 3.5], [-9.5, 7.4]]) bladeLamp(kit, world, col, x, y, Math.atan2(N[1], N[0]) + Math.PI / 2);
   (world.map.lampless ||= []).push([-46, -21, 1, 9.5]); // i lampioni generici non servono: ci sono questi
   // due alberi sul lato nord, accanto agli stalli lungo via Marconi
   for (const [x, y] of [[-19.4, 6.9], [-14.3, 8.5]]) {
@@ -1373,15 +1375,13 @@ export function buildLandmarks(scene, world, T) {
   bM.castShadow = true; E.bridge.bake(bM, scene);
 
   // alberelli davanti al condominio (foto 6) e panchine
-  const trees = [[-112, 5.5], [-104, 4.2], [-96, 3.0], [-118, -4], [-126, -8]];
+  const trees = [[-118, -4], [-126, -8]]; // (la piazza davanti al bar è in barpiazza.js)
   for (const [x, y] of trees) {
     const z = -y;
     if (col.polyAt(x, z) || ctx.roadDist(x, z) < 2.5) continue;
     smallTree(kit, x, z, rand);
     col.addPolygon([[x - 0.2, z - 0.2], [x + 0.2, z - 0.2], [x + 0.2, z + 0.2], [x - 0.2, z + 0.2]], 3);
   }
-  bench(kit, -108, 1.5 * -1 + 3, 0.15);
-  bench(kit, -100, 0.2 * -1 + 3, 0.15);
 
   // auto parcheggiate nel parcheggio della piazza e davanti al sagrato
   const carColors = ['#c9c9c9', '#1f2a3a', '#7d8085', '#a3271f', '#e8e8e4', '#2c2c2c', '#3c5a7a', '#8a8f6a'];

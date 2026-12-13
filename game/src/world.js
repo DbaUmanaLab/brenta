@@ -25,6 +25,7 @@ import { prepareAlpini, buildAlpini } from './alpini.js';
 import { prepareChiesa } from './pizzeria.js';
 import { prepareEst } from './chiesaest.js';
 import { prepareVerdi } from './verdi.js';
+import { prepareBar } from './barpiazza.js';
 import { preparePatronato, narrowSagrato, patronatoDoor } from './patronato.js';
 import { E } from './engine.js';
 
@@ -317,6 +318,7 @@ export function buildWorld(scene, map) {
   prepareBrenta(map); // valle del fiume: buco nel terreno, aree ritagliate, acqua del letto, strade adagiate, ponti
   prepareRoggia(map); // roggia di via Maglio: alveo scavato, parcheggio di via degli Alpini
   prepareAlpini(map); // via degli Alpini, vicolo Kolbe, parcheggi e giardino delle scuole
+  prepareBar(map); // corpo basso del Palladio col portico (collider arretrato), fontana scavata nella piazza
   world.roadDepth = makeRoadDepth(map); // dopo le prepare*, che cambiano le larghezze
 
   const b = map.bounds;
