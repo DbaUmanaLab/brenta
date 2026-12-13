@@ -330,13 +330,8 @@ function arredamenti2(kit, d) { kit.box('matte', '#c95539', 0, d.L, 0, d.groundH
 
 const VC_SPECS = {
   // piazza del Sagrato, lato sud: caffè, negozi e garage (foto 1)
-  367675781: { h: 9.6, floors: 3, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#e6dcc6', trim: '#d9cfb9', shutter: '#7a2a22', closed: 0.35, roof: 'hip', roofCol: '#8a5a48', eave: 0.8, pitch: 0.36, winW: 0.95, winH: 1.45, spacing: 3.2, frame: '#2f2f2f',
-    decorate: (kit, d) => {
-      d.ctx.sign(d.F, d.L * 0.18, d.groundH - 0.35, 0.14, 2.8, 0.45, 'CAFFÈ', { bg: '#3a3a3a', fg: '#f0e6cf', font: 'bold 64px Georgia' });
-      d.ctx.sign(d.F, d.L * 0.42, d.groundH - 0.35, 0.14, 2.8, 0.45, 'ALIMENTARI', { bg: '#f4f1ea', fg: '#2a2a2a', font: 'bold 60px Arial' });
-      for (let i = 0; i < 3; i++) { const x = d.L * 0.62 + i * 2.6; kit.box('slats', '#c96a30', x, x + 2.2, 0, 2.5, 0.0, 0.08); }
-    } },
-  367671449: PINK_RUSTIC, 367671748: PINK_RUSTIC, 367674554: { ...PINK_RUSTIC, h: 8.6 },
+  // 367675781 e il patronato (367674554): patronato.js
+  367671449: PINK_RUSTIC,
   367675584: { h: 9.4, floors: 3, wall: '#eeeae2', trim: '#f4f1ea', grates: true, shutter: '#8a6a4a', roof: 'hip', roofCol: '#8a5848', eave: 0.6, pitch: 0.38, decorate: mural },
   367669961: { h: 9.4, floors: 3, wall: '#eeeae2', trim: '#f4f1ea', grates: true, shutter: '#8a6a4a', roof: 'hip', roofCol: '#8a5848', eave: 0.6, pitch: 0.38 },
   367672169: { h: 7.5, floors: 2, wall: '#e6b59b', trim: '#efe7da', archDoor: true, door: '#7a4a2a', shutter: '#7a4a2a', roof: 'hip', roofCol: '#8f5a46' },
@@ -5236,13 +5231,14 @@ function mgExtras({ kit, ctx, col, rand, pole, tryTree, inBuilding, chain, W2, o
 
   // --- lampioni a pastorale sul lato ovest (foto 2, 9, 15)
   for (let s = 62; s < chain.len - 8; s += 30) {
+    if (s > 87 && s < 160) continue; // lungo la scuola: scuola.js
     const { q, x, y } = at(s, -1, W2 + 1.0);
     if (inBuilding(x, y) || otherDist(x, y) < 1.5 || roadDepth(x, y) > 0.1) continue;
     curvedLamp(kit, x, y, q.tx, q.ty, -1);
     col.addPolygon(boxPolyRot(x, -y, 0.2, 0.2, 0), 9);
   }
 
-  // --- parcheggio asfaltato a ovest (foto 9) e marciapiede in pietra davanti alla boutique
+  // --- marciapiede in pietra davanti alla boutique (il parcheggio a ovest è in scuola.js)
   const flat = (s0, s1, sd, r0, r1, color) => {
     const pts = [];
     for (let s = s0; s <= s1 + 0.01; s += 2) { const q = chain.at(s); pts.push([q.x + q.rx * sd * r0, q.y + q.ry * sd * r0]); }
@@ -5251,33 +5247,19 @@ function mgExtras({ kit, ctx, col, rand, pole, tryTree, inBuilding, chain, W2, o
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -5 }));
     m.receiveShadow = true; scene.add(m);
   };
-  flat(131, 161, -1, W2 - 0.05, W2 + 20, '#5f5d5a');
   flat(139, 153, 1, W2 - 0.05, W2 + 4.5, '#a7a299');
   flat(110, 125, 1, W2 - 0.05, W2 + 4, '#a7a299');
   flat(181, 196, -1, W2 - 0.05, W2 + 6, '#b3aa9c'); // piazzale in pietra dei negozi (foto 40)
-  { // stalli del parcheggio
-    const pos = [];
-    for (let s = 133; s < 160; s += 2.6) for (const r0 of [W2 + 1, W2 + 15]) {
-      const q = chain.at(s), x = q.x - q.rx * r0, y = q.y - q.ry * r0, x2 = x - q.rx * 4.8, y2 = y - q.ry * 4.8;
-      const nx = q.tx * 0.05, ny = q.ty * 0.05;
-      pos.push(x - nx, 0.09, -(y - ny), x + nx, 0.09, -(y + ny), x2 + nx, 0.09, -(y2 + ny), x - nx, 0.09, -(y - ny), x2 + nx, 0.09, -(y2 + ny), x2 - nx, 0.09, -(y2 - ny));
-    }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
-    scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#e6e4de', side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -8 })));
-  }
-
   // --- alberi delle foto
   { const { x, y } = at(104, 1, W2 + 4.5); tryTree(x, y, (px, pz) => blobTree(kit, px, pz, r, { h: 2.2, r: 1.5, cols: ['#7d8f6a', '#8a9a76'] })); }   // ulivo dopo il Palladio (foto 2)
   { const { x, y } = at(121, 1, W2 + 3.5); tryTree(x, y, (px, pz) => blobTree(kit, px, pz, r, { h: 1.8, r: 1.2, cols: ['#7d8f6a', '#8a9a76'] })); }   // ulivo della pasticceria (foto 30)
   { const { x, y } = at(133, 1, W2 + 7); tryTree(x, y, (px, pz) => conifer(kit, px, pz, r, 17, ['#4f6e3c', '#5a7a44', '#466636'])); }                  // grande cedro all'angolo (foto 9)
   { const { x, y } = at(138, 1, W2 + 4.5); tryTree(x, y, (px, pz) => blobTree(kit, px, pz, r, { h: 3, r: 2, cols: ['#2f5a2a', '#356030'] })); }        // magnolia
-  for (const s of [98, 112]) { const { x, y } = at(s, -1, W2 + 6); tryTree(x, y, (px, pz) => blobTree(kit, px, pz, r, { h: 3.5, r: 2, cols: ['#5f8a3a', '#6b9640'] })); } // alberi del cortile della scuola
   { const { x, y } = at(201, 1, W2 + 9); tryTree(x, y, (px, pz) => blobTree(kit, px, pz, r, { h: 5, r: 3, cols: ['#4a7a34', '#558a3a'] })); }           // grande albero in giardino (foto 44)
   for (const [s, sd, h] of [[289, -1, 6], [298, -1, 5.5], [324, -1, 6.5]]) { const { x, y } = at(s, sd, W2 + 4.5); tryTree(x, y, (px, pz) => palm(kit, px, pz, r, h)); } // palme (foto 54, 23, 60)
 
   // --- segnaletica
   pole(...facing(124, 1, W2 + 0.9, true), ['oneWay'], 2.0);           // senso unico all'imbocco di via Giovanni XXIII (foto 9)
-  pole(...facing(140, -1, W2 + 0.9, true), ['parking']);              // parcheggio (foto 9)
   pole(...facing(205, -1, W2 + 0.9, true), ['noParking']);            // foto 44
   pole(...facing(306, 1, W2 + 0.9, true), ['parking']);               // foto 23
   pole(...facing(272, 1, W2 + 0.9), ['limit30']);                     // foto 54: limite per chi scende verso la piazza
@@ -6721,7 +6703,7 @@ const STREETS = [
     key: 'chiesa', start: [-50, -19], W2: 3,
     match: (r) => r.name === 'Via Chiesa' || (r.name === 'Piazza del Sagrato' && r.t === 'unclassified'),
     sidewalk: (q) => q.x < 150, fence: (q) => q.x >= 140,
-    zebras: [[-38, -22.5], [46, -9.5], [204, 8.5], [322, 31.5]],
+    zebras: [[-38, -22.5], [20.5, -12], [46, -9.5], [204, 8.5], [322, 31.5]],
     zones: [ // rilievo Street View (s lungo la via verso est; sd -1 = nord, +1 = sud)
       { sd: -1, s0: 136, s1: 148, style: 'greenSheet', gate: false },
       { sd: -1, s0: 296, s1: 312, style: 'brickPebble' },
@@ -6868,17 +6850,17 @@ const STREETS = [
   },  {
     key: 'montegrappa', start: [-113.5, -41.3], W2: 2.75, maxLen: 343,
     match: (r) => r.name === 'Via Monte Grappa',
-    sidewalk: (q, s) => (s > 52 && s < 130 ? -1 : false), sidewalkCol: '#c39a8c', // marciapiede rosa lungo la scuola (foto 2)
+    sidewalk: (q, s) => (s > 52 && s < 87 ? -1 : false), sidewalkCol: '#c39a8c', zebraS: [99.5], // marciapiede rosa (foto 2); lungo la scuola: scuola.js
     fence: (q, s) => s > 56,
     zones: [
       { sd: 1, s0: 40, s1: 100, style: 'none' },                       // Bar Centrale e Palladio
       { sd: -1, s0: 58, s1: 72, style: 'brickRail', gate: false },      // muro a pilastri in mattoni (foto 3)
-      { sd: -1, s0: 86, s1: 130, style: 'chainLink' },                 // cortile della scuola con cancello (foto 2)
+      { sd: -1, s0: 86, s1: 130, style: 'none' },                      // cortile della scuola: scuola.js
       { sd: -1, s0: 131, s1: 162, style: 'none' },                     // parcheggio (foto 9)
       { sd: 1, s0: 100, s1: 109, style: 'yellowPillarRail', gate: false }, // muretto giallo col cancello (foto 30)
       { sd: 1, s0: 109, s1: 125, style: 'none' },                      // vetrina della pasticceria a filo strada
       { sd: 1, s0: 128, s1: 150, style: 'hedge', gate: false },        // cedro e magnolia (foto 9)
-      { sd: -1, s0: 162, s1: 180, style: 'hedge' },                    // villa crema (foto 9)
+      { sd: -1, s0: 156, s1: 180, style: 'hedge' },                    // villa crema (foto 9)
       { sd: 1, s0: 163, s1: 184, style: 'redRail' },                   // casa coi garage rossi (foto 40)
       { sd: -1, s0: 181, s1: 196, style: 'none' },                     // piazzale dei negozi (foto 40)
       { sd: -1, s0: 196, s1: 216, style: 'picket' },                   // foto 44

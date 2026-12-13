@@ -289,6 +289,7 @@ function frame() {
   countFps(now, now - lastT);
   const dt = Math.min(0.05, (now - lastT) / 1000);
   lastT = now;
+  if (game.arcade) { input.endFrame(); return; } // si gioca al cabinato del patronato: il mondo aspetta
   if (started && !story.ended) {
     // pannelli
     if (!ui.dialogActive) {

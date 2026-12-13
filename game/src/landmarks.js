@@ -940,6 +940,7 @@ function duomo(kit, ctx, bd) {
   // fianchi: muri con lesene e finestroni ad arco
   const OCHRE = '#dcb07a', OTRIM = '#eee6d6', OSHADE = '#c9bba2';
   for (const e of edges) {
+    if (e !== fe && e.mid[1] > 5 && e.mid[0] > 10) continue; // fianco verso via Chiesa: patronato.js
     const F = facadeFrame(e.A, e.B, e.N);
     kit.base = F.M;
     const north = e !== fe && e.N[1] < -0.2; // fianchi verso via Marconi: intonaco ocra
@@ -956,18 +957,6 @@ function duomo(kit, ctx, bd) {
       kit.halfDisk('glass', '#232a30', x, 10.2, 0.75, 0, 0.04);
       kit.arc('matte', TRIM, x, 10.2, 0.88, 0.13, 0.06);
     }
-  }
-  // porta laterale sul fianco sud, con gradini (foto di via Chiesa)
-  let se = null;
-  for (const e of edges) if (e !== fe && e.len > 15 && e.N[1] > 0.7 && (!se || e.len > se.len)) se = e;
-  if (se) {
-    const F = facadeFrame(se.A, se.B, se.N);
-    kit.base = F.M;
-    const x = F.len * 0.38;
-    kit.box('matte', TRIM, x - 1.5, x + 1.5, 0.8, 5.6, 0, 0.3);
-    kit.box('matte', '#6a4a2c', x - 0.9, x + 0.9, 0.8, 4.4, 0.3, 0.34);
-    kit.prism('matte', TRIM, [[x - 1.8, 5.6], [x + 1.8, 5.6], [x, 6.6]], 0, 0.4);
-    for (let i = 0; i < 4; i++) kit.box('matte', '#cfc9bc', x - 1.6 - (3 - i) * 0.1, x + 1.6 + (3 - i) * 0.1, i * 0.2, i * 0.2 + 0.2, 0, 1.2 - i * 0.3);
   }
   kit.base = new THREE.Matrix4();
   // tetto a capanna sulla navata (asse perpendicolare alla facciata)

@@ -5,6 +5,7 @@ import { DETAILED, SPEC_H, TILE, Kit, W, palazzo, makeCtx, makeMats, mulberry, r
 import { addTree, leafTint } from './trees.js';
 import { hedgeBox } from './hedges.js';
 import { makeCarModel, addStaticCar } from './vehicle.js';
+import { scuolaSkip } from './scuola.js';
 
 const MUNICIPIO = 367669804;
 const MUN_ANNEX = [367671857, 367670718]; // corpi bassi sul retro
@@ -19,18 +20,16 @@ const cream = (h, extra = {}) => ({ h, floors: 2, wall: CREAM, trim: '#f8f4e8', 
 
 const SCHOOL_SPECS = {
   // scuola Battisti (primaria): ala ovest celeste col murales sulla testata sud (passaggio.js), resto crema, tapparelle, tetto a padiglione
-  367670570: { h: 8.3, floors: 2, wall: '#efe6c4', trim: '#eef1f2',
+  367670570: { skipEdge: scuolaSkip, h: 8.3, floors: 2, wall: '#efe6c4', trim: '#eef1f2',
     wallOf: (e) => (e.mid[0] < -186 && e.mid[1] > -56.8 ? '#b9cfe2' : e.mid[0] < -200 ? '#f1ead6' : undefined), skipWin: (e) => e.mid[1] > -42 && e.mid[0] < -188, shutter: '#ebe6da', shutterType: 'roller', roof: 'hip', roofCol: ROOF, eave: 0.8, pitch: 0.28, chimneys: 0, winW: 1.5, winH: 1.55, spacing: 3.0, plinth: '#b8ab8e', mainDir: [-0.15, -0.99],
     roofParts: [
       [[-200.2, 39.6], [-188.5, 41.6], [-190.8, 58.6], [-202.9, 56.5]],
       [[-202.2, 56.6], [-178.5, 59.7], [-175.5, 69.5], [-203.4, 65.8]],
-      [[-168.8, 61.5], [-146.5, 65.3], [-148.1, 74.2], [-170.4, 70.4]],
       [[-176.7, 48.9], [-167.1, 50.5], [-168.8, 61.5], [-178.5, 59.7]],
-      [[-191.9, 67.6], [-176.0, 69.6], [-177.3, 79.4], [-192.5, 72.0]],
+      [[-191.9, 66.0], [-181.4, 67.8], [-182.4, 73.6], [-192.5, 72.0]],
     ],
     decorate: plate('SCUOLA PRIMARIA') },
-  367673523: yg(9.6),
-  367674442: yg(9.6),
+  367673523: yg(7.4, { wall: '#dcd48e', top: null, roof: 'gable', gableCol: '#cdcf86', pitch: 0.3, eave: 0.45, spacing: 4.2 }), // palestra; il corpo basso (367674442) è in scuola.js
   // scuola Alberti (secondaria di primo grado): corpo crema con finestre larghe (foto 4, sullo sfondo)
   367670462: cream(8.6, { roofParts: [
     [[-242.6, 86.9], [-227.0, 90.1], [-229.2, 104.0], [-245.5, 104.8]],

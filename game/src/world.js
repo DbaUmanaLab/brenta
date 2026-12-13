@@ -22,6 +22,7 @@ import { makeCarModel, bakeStaticCars } from './vehicle.js';
 import { addTree } from './trees.js';
 import { prepareRoggia, buildRoggia } from './roggia.js';
 import { prepareAlpini, buildAlpini } from './alpini.js';
+import { preparePatronato, narrowSagrato, patronatoDoor } from './patronato.js';
 import { E } from './engine.js';
 
 // contenuti statici: convertiti in Babylon una volta sola e congelati (vedi Bridge.bake);
@@ -303,7 +304,9 @@ export function buildWorld(scene, map) {
   const T = makeTextures();
   const col = new Collision();
   const world = { map, collision: col, textures: T, lamps: [], places: {}, roadGraph: null, riverPolys: [], doors: {}, flickerLamps: [], groundY: () => 0 };
+  preparePatronato(map); // piazza del Sagrato 5: facciata unica, strada stretta accanto al Duomo
   prepareStreets(map); // allarga via Chiesa e riserva le sue case alla ricostruzione dettagliata
+  narrowSagrato(map);
   prepareUnderpasses(map); // trincee dei sottopassi ferroviari: buco nel terreno, strade incassate
   prepareBrenta(map); // valle del fiume: buco nel terreno, aree ritagliate, acqua del letto, strade adagiate, ponti
   prepareRoggia(map); // roggia di via Maglio: alveo scavato, parcheggio di via degli Alpini
@@ -486,6 +489,8 @@ export function buildWorld(scene, map) {
       p.bd = bd;
     }
   }
+
+  { const door = patronatoDoor(), p = door.pos; map.places.patronato = { label: 'Patronato', x: p.x, y: -p.z, building: null, pos: p.clone(), door }; } // punto di interesse (poi.js)
 
   // vie ricostruite e luoghi del centro: tutto statico, le loro aggiunte alla scena vengono congelate
   const still = E.bridge.staticScene(scene);

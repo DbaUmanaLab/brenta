@@ -37,6 +37,9 @@ export const SCENES = {
     key: { from: [-2.6, 1.4, -0.4], color: '#ffc27a', I: 2.6 }, rim: { from: [1.6, 2.0, -2.0], color: '#d8b890', I: 0.7 }, amb: 0.7, exp: 0.8 },
   casa_notte: { focus: [0.5, 0.55], npc: { feet: [0.5, 0.7], h: 0.3, yaw: 0.4 }, me: { feet: [0.83, 1.16], h: 0.8, yaw: -2.5 },
     key: { from: [-2.6, 1.4, -0.4], color: '#8fa6c8', I: 1.3 }, rim: { from: [1.6, 2.0, -2.0], color: '#c8a070', I: 0.45 }, amb: 0.8, exp: 0.62 },
+  // sala del patronato: sole basso dalle finestre a sinistra, il volontario davanti al banco
+  patronato: { focus: [0.5, 0.56], npc: { feet: [0.651, 0.735], h: 0.277, yaw: -0.5 }, me: { feet: [0.42, 1.12], h: 0.71, yaw: 2.7 },
+    key: { from: [-2.6, 1.5, 0.6], color: '#ffc07a', I: 2.5 }, rim: { from: [1.4, 1.8, -2.2], color: '#e8c8a0', I: 0.8 }, amb: 0.75, exp: 0.75 },
   // l'auto sotto casa, di notte sotto la pioggia: lampione in alto a sinistra
   auto: { focus: [0.42, 0.6], npc: { feet: [0.62, 0.86], h: 0.3, yaw: -0.4 }, me: { feet: [0.5, 0.93], h: 0.34, yaw: -2.2 },
     key: { from: [-0.8, 3.0, -1.0], color: '#ffd9a0', I: 2.2 }, rim: { from: [2.0, 1.5, -2.0], color: '#6f86a8', I: 0.9 }, amb: 0.9, exp: 0.75 },

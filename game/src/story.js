@@ -1,4 +1,5 @@
 // Trama: "L'Eredità del Brenta". Fasi, dialoghi, interazioni, finali.
+import { updatePOI } from './poi.js';
 import * as THREE from 'three';
 import { makeCharacter, animate } from './characters.js';
 
@@ -31,7 +32,7 @@ export class Story {
     this.inv = { torcia: false, spranga: false, acqua: 0, ceri: 0, batterie: 0, frammenti: new Set(), pagine: new Set(), motorino: false };
     this.notes = [];
     this.pageText = PAGES;
-    this.known = new Set(['casa', 'duomo', 'piazza', 'bar', 'municipio', 'tabaccheria']);
+    this.known = new Set(['casa', 'duomo', 'piazza', 'bar', 'municipio', 'tabaccheria', 'patronato']);
     this.interactables = [];
     this.npcs = [];
     this.target = null;
@@ -819,6 +820,7 @@ Non hai finito niente. L'hai solo portata con te.`],
     if (veh && veh.canUse(this.phase) && !this.interactables.some((i) => i.id === 'guida')) {
       this.addI('guida', this.g.world.car.position, 'Sali in auto', () => veh.enter(player), { r: 3.2, marker: false, live: true, cond: () => veh.canUse(this.phase) && !veh.driving });
     }
+    updatePOI(this); // luoghi facoltativi (poi.js)
     if (veh?.driving) { this.nearest = null; ui.prompt(''); }
     // interazioni
     let best = null, bd = Infinity;

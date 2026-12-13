@@ -11,6 +11,8 @@ import { asRoad } from './asphalt.js';
 import { streetSign, parseStreet } from './streetsign.js';
 import { buildCondo, condoSkip, near, FR, WALL } from './condo.js';
 import { buildPassaggio } from './passaggio.js';
+import { buildPatronato } from './patronato.js';
+import { buildScuola, prepareScuola } from './scuola.js';
 
 // ---------------------------------------------------------------- mappa
 const NA = [-316.2, -13.4], NB = [-283.4, -0.9]; // l'asse OSM passa troppo vicino al condominio: la carreggiata vera è un metro più a nord
@@ -36,6 +38,7 @@ const ENDS = [[WEST, 10.4], [EAST, 11.8], [TIP, 10.4]];
 for (const [id, h] of ENDS) SPEC_H.set(id, h);
 
 export function prepareAlpini(map) {
+  prepareScuola(map);
   for (const r of map.roads) {
     for (const p of r.pts) { if (near(p, -315.5, -14.9, 0.6)) { p[0] = NA[0]; p[1] = NA[1]; } else if (near(p, -282.6, -2.4, 0.6)) { p[0] = NB[0]; p[1] = NB[1]; } }
     const a = r.pts[0], b = r.pts[r.pts.length - 1];
@@ -139,7 +142,7 @@ function tools(scene, world, T) {
   // cartelli su palo zincato: i pannelli guardano verso (fx, fy)
   const sign = (x, y, fx, fy, kinds, h = 2.35) => {
     const GREY = '#9aa0a3'; kit.base = M4(x, y, Math.atan2(fx, -fy)); cyl('metal', '#a9afb3', 0, 0, 0.03, 0.03, 0, h + kinds.length * 0.64, 8);
-    kinds.forEach((k, i) => { const y0 = h + i * 0.64, g = new THREE.PlaneGeometry(0.6, 0.6); g.translate(0, y0 + 0.3, 0.052); if (k === 'noEntry' || k === 'bikeO') kit.disk('metal', GREY, 0, y0 + 0.3, 0.295, 0.03, 0.05); else kit.box('metal', GREY, -0.3, 0.3, y0, y0 + 0.6, 0.03, 0.05); kit.add('sg_' + k, g, '#ffffff'); });
+    kinds.forEach((k, i) => { const y0 = h + i * 0.64, g = new THREE.PlaneGeometry(0.6, 0.6); g.translate(0, y0 + 0.3, 0.052); if (['noEntry', 'bikeO', 'right', 'stop', 'end'].includes(k)) kit.disk('metal', GREY, 0, y0 + 0.3, 0.295, 0.03, 0.05); else kit.box('metal', GREY, -0.3, 0.3, y0, y0 + 0.6, 0.03, 0.05); kit.add('sg_' + k, g, '#ffffff'); });
     I(); dot(x, y, 0.06, 3);
   };
   world.extraLamps ||= [];
@@ -274,6 +277,8 @@ export function buildAlpini(scene, world, T) {
     decorate: (k, d) => { for (let i = 0; i < d.n; i += 2) { const x = d.m0 + i * d.spacing, y = d.groundH + 0.45; k.box('matte', '#e6dcc4', x - 1.0, x + 1.0, y, y + 0.12, 0, 0.6); railing(k, x - 1, x + 1, y + 0.12, 0.56, 0.95, 0.11, '#1e2022'); } } }); setH(B.get(YELLOW), 8.6); }
 
   buildPassaggio(o, CH, mkChain);
+  buildScuola(o, mkChain); // retro della scuola primaria, parcheggio, cortile, via Monte Grappa
+  buildPatronato(o); // centro: patronato e fianco del Duomo, con gli stessi attrezzi
   I(); kit.build(scene, mats);
 }
 
