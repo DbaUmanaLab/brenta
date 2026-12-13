@@ -33,7 +33,7 @@ const MIXES = {
   red: [['red', 0.45], ['orange', 0.3], ['brown', 0.25]],
   gutter: [['brown', 0.6], ['orange', 0.25], ['yellow', 0.1], ['red', 0.05]],
 };
-const DECIDUOUS = { broad: 1, aspen: 1, dead: 0.5, bush: 0.25 };
+const DECIDUOUS = { broad: 1, aspen: 1, dead: 0.5, bush: 0.25, pollard: 0.8 };
 
 // ------------------------------------------------------------------ texture delle forme
 function leafAtlas() {

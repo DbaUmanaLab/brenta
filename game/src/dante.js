@@ -806,14 +806,14 @@ export function buildDante({ kit, scene, world, col, texPlane, canvasTex }) {
     bdN.h = HEIGHTS[NIC]; if (bdN.collider) bdN.collider.height = bdN.h;
   }
   // ======================================================== piazza Mons. Nichele: due file di platani capitozzati nel riquadro lastricato
-  // (foto senza il mercato: tronchi nodosi bassi con le teste a pugno e i getti dell'anno; griglia di ghisa al piede)
+  // (tronchi nodosi bassi con le teste a pugno e la chioma compatta dei getti dell'anno; griglia di ghisa al piede)
   {
     const Q = [[-142.9, -21.6], [-121, -16.5], [-121, -33.5], [-142.5, -33.5]]; // spigoli interni del riquadro (NO, NE, SE, SO), dati
     const at = (u, v) => { const n = [Q[0][0] + (Q[1][0] - Q[0][0]) * u, Q[0][1] + (Q[1][1] - Q[0][1]) * u], so = [Q[3][0] + (Q[2][0] - Q[3][0]) * u, Q[3][1] + (Q[2][1] - Q[3][1]) * u]; return [n[0] + (so[0] - n[0]) * v, n[1] + (so[1] - n[1]) * v]; };
     const rt = mulberry(7798);
     for (const v of [0.26, 0.74]) for (const u of [0.18, 0.395, 0.605, 0.82]) {
       const [x, y] = at(u + (rt() - 0.5) * 0.03, v);
-      addTree('dead', x, -y, 4.6 + rt() * 0.8, { w: 0.55 + rt() * 0.1 });
+      addTree('pollard', x, -y, 5.4 + rt() * 0.9, { w: 0.75 + rt() * 0.1, tint: leafTint('#6e9a44', 0.66) });
       I0(); kit.base = new THREE.Matrix4().makeTranslation(x, 0, -y);
       kit.box('dark', '#2c2b29', -0.65, 0.65, 0.03, 0.06, -0.65, 0.65); // griglia di ghisa
       for (let k = -0.5; k <= 0.5; k += 0.125) { kit.box('metal', '#3e3c38', k - 0.02, k + 0.02, 0.06, 0.075, -0.62, 0.62); }

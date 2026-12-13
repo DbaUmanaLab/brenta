@@ -697,15 +697,6 @@ function floristFront(kit, d) { // fiorista all'angolo (foto 11-12): vetrina, sc
   kit.box('matte', '#cfc9be', -0.1, L + 0.1, groundH + 0.05, groundH + 0.2, 0, 1.0); // balcone
   railing(kit, 0, L, groundH + 0.2, 0.95, 0.9, 0.12, '#cfd2d4');
 }
-function barFront(kit, d) { // casa gialla con piano terra rosso, bar (foto 10)
-  const { L, groundH, ctx, F } = d;
-  ctx.sign(F, L * 0.3, groundH + 0.35, 0.1, 1.2, 0.45, 'BAR', { bg: '#f4f1ea', fg: '#b3262a', font: 'bold 80px Arial', border: '#b3262a' });
-  const g = new THREE.BoxGeometry(L * 0.5, 0.05, 1.2); g.rotateX(0.35); g.translate(L * 0.3, groundH - 0.5, 0.6); kit.add('matte', g, '#f0e9d8');
-}
-function blueFront(kit, d) { // casa blu con negozio sfitto (foto 10)
-  const { L, ctx, F } = d;
-  ctx.sign(F, L * 0.3, 1.3, 0.08, 0.9, 0.3, 'VENDESI', { bg: '#f4f4f0', fg: '#c0201e', font: 'bold 70px Arial' });
-}
 function corallo(kit, d) { // balcone con balaustra bianca (foto 17)
   const { L, groundH } = d;
   const a = L * 0.2, b = L * 0.8;
@@ -743,10 +734,9 @@ const MC_SPECS = {
   367671084: { h: 8.2, floors: 2, wall: '#e39a5c', trim: '#efe0c8', shutter: '#5e4a36', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.35 },
   367673248: { h: 8.5, floors: 2, wall: '#8f8b84', trim: '#a8a399', shutter: '#5a4a3a', closed: 0.7, roof: 'gable', roofCol: '#7a5a4a', eave: 0.4, pitch: 0.45, chimneys: 1 },
   367675493: { h: 8.5, floors: 3, wall: '#e8d7b4', trim: '#f2ead8', shutter: '#6a4a30', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.32 },
-  367676218: { h: 9.6, floors: 3, groundH: 3.6, ground: 'shops', noShopSigns: true, wall: '#3f6fc4', trim: '#e9edf2', shutter: '#e8e6e0', shutterType: 'roller', roof: 'hip', roofCol: '#9a5c44', eave: 0.7, pitch: 0.3, decorate: blueFront },
-  367674173: { h: 10, floors: 3, groundH: 3.6, ground: 'shops', noShopSigns: true, wall: '#e8c24a', rustic: '#c84a35', trim: '#f3e9cc', shutter: '#6a4a30', shutterType: 'roller', longBalcony: [1, 2], railCol: '#2e2e2c', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3, decorate: barFront },
-  367670365: { h: 9, floors: 3, groundH: 3.4, wall: '#e8c24a', rustic: '#cc4f3a', trim: '#f3e9cc', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#9a5c44', eave: 0.7, pitch: 0.3 },
-  367674314: { h: 9.5, floors: 3, wall: '#c9cccb', trim: '#e2e4e3', shutter: '#d8d8d4', shutterType: 'roller', roof: 'hip', roofCol: '#8f5a46', eave: 0.6, pitch: 0.3 },
+  367676218: { h: 7.6, floors: 2, wall: '#d6a35c', trim: '#ecdcb8', shutter: '#2f5a3e', closed: 0.6, roof: 'hip', roofCol: '#8f5a46', eave: 0.6, pitch: 0.32, chimneys: 1 }, // casa ocra col piazzale d'erba (dettaglio da fare)
+  367674173: { h: 6.8, floors: 2, wall: '#9e978b', trim: '#b4ad9f', shutter: '#5a4a3a', closed: 0.8, roof: 'gable', roofCol: '#7a5a4a', eave: 0.3, pitch: 0.45 }, // casa in rovina dietro la rete arancione (dettaglio da fare)
+  // 367670365, 367674314 (casa gialla dello snack bar e casa azzurra), 367671758, 367674984 (palazzo bianco a bugnato): marconi.js
   367675288: { h: 9, floors: 3, groundH: 3.4, ground: 'showroom', frame: '#b9a56c', wall: '#c9cccb', trim: '#e2e4e3', shutter: '#d8d8d4', shutterType: 'roller', roof: 'hip', roofCol: '#8f5a46', eave: 0.6, pitch: 0.3, decorate: floristFront, mainDir: [-0.5, 0.85] },
   // lato destro
   367670291: { h: 7.6, floors: 2, wall: '#ece6d6', trim: '#f4f0e6', shutter: '#b9b2a2', shutterType: 'roller', roof: 'hip', roofCol: '#8f5a46', eave: 0.6, pitch: 0.28 },
@@ -757,7 +747,6 @@ const MC_SPECS = {
   367676212: { h: 9, floors: 3, wall: '#e6d2a6', trim: '#f2e6c8', shutter: '#6a4a30', longBalcony: [1], railCol: '#7a3a20', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.32 },
   367675922: { h: 10, floors: 3, groundH: 3.6, wall: '#f1efe8', rustic: '#cfc8b8', trim: '#e2ddd0', shutter: '#4f8f4a', grates: true, roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3, chimneys: 2 },
   367673713: { h: 10.5, floors: 3, groundH: 3.6, wall: '#f1efe8', rustic: '#cfc8b8', trim: '#e2ddd0', shutter: '#4f8f4a', grates: true, roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
-  367671758: { h: 9.6, floors: 3, groundH: 3.6, wall: '#f1efe8', rustic: '#cfc8b8', trim: '#e2ddd0', shutter: '#4f8f4a', grates: true, roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
   367668818: { h: 9.5, floors: 2, groundH: 4.2, wall: '#f3f0e9', trim: '#fbfaf5', shutter: '#d9d2c2', closed: 0.4, roof: 'hip', roofCol: '#a65f43', eave: 1.0, pitch: 0.36, chimneys: 3, decorate: farVilla, mainDir: [0.54, -0.84] },
 };
 const MC_CUSTOM = { [VGS.center]: villaCenter, [VGS.west]: villaWing, [VGS.east]: villaWing, [VGS.chapel]: chapelGS, 367672464: ivyRuin };
@@ -906,6 +895,7 @@ function marconiExtras({ kit, ctx, col, rand, pole, tryTree, inBuilding, planeMe
   sign(395, 1, W2 + 1.6, ['roundabout'], false, 1.8);
   sign(400, -1, W2 + 1.6, ['bikePath'], true);
   sign(446, 1, W2 + 1.4, ['pedestrian']);
+  { const sz = chain.project(52.1, 53.6).s; sign(sz - 2.6, 1, W2 + 1.2, ['pedestrian']); sign(sz + 2.6, -1, W2 + 1.2, ['pedestrian', 'bikePath'], true); } // strisce davanti allo snack bar
   sign(449, 1, W2 + 2.4, ['dir:CENTRO', 'dir:MUNICIPIO', 'dir:CIMITERO', 'dir:BIBLIOTECA'], false, 1.6);
 
   // --- auto parcheggiate (foto 8, 9-11, 14, 17)
@@ -6657,6 +6647,7 @@ const STREETS = [
       // (il muro con la cancellata del parco della villa bianca, s 384-478, è in civici.js)
     ],
     zebraS: [84, 282],
+    zebras: [[52.1, 53.6]], // davanti allo snack bar
     zebraPaint: { '#e0b23a': [444, [-30.7, 6.0]], '#c9c8c0': [447.6] }, // gialle davanti al cancello del parco e verso la piazza; accanto, la vecchia bianca sbiadita
     junctionFrom: 10,
     polesFrom: false,

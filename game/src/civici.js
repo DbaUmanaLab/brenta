@@ -10,6 +10,7 @@ import { BAR_STRIP, buildBar, barSignPlane } from './barpiazza.js';
 import { buildPasticceria } from './pasticceria.js';
 import { buildStradina } from './stradina.js';
 import { buildDante, danteWestEdge } from './dante.js';
+import { buildMarconi } from './marconi.js';
 
 const MUNICIPIO = 367669804;
 const MUN_ANNEX = [367671857, 367670718]; // corpi bassi sul retro
@@ -1619,6 +1620,7 @@ export function buildCivic(scene, world, T) {
   buildPasticceria({ kit, ctx, scene, world, col, texPlane, canvasTex }); // villa bianca della pasticceria col cantiere (pasticceria.js)
   buildStradina({ kit, ctx, scene, world, col, texPlane, canvasTex, segArch }); // palazzina del bar, case della stradina e cartoleria (stradina.js)
   buildDante({ kit, scene, world, col, texPlane, canvasTex }); // negozi del Sagrato e di via Dante fino al passaggio a livello (dante.js)
+  buildMarconi({ kit, scene, world, col, texPlane, canvasTex }); // via Marconi, tratto urbano (marconi.js)
   for (const p of ctx.planes) texPlane(scene, ...p);
   const tbd = B.get(TABACCHI);
   if (tbd) {

@@ -51,6 +51,8 @@ const SPECIES = {
   magnolia: [{ preset: 'Oak Medium', seed: 29, mod: (o) => { const b = o.branch; b.start[1] = 0.08; b.children[0] = Math.round(b.children[0] * 1.7); o.leaves.count = Math.round(o.leaves.count * 1.5); o.leaves.size *= 1.1; } }],
   // arbusti (lauro, fotinia, tasso)
   bush: [{ preset: 'Bush 1', seed: 7 }, { preset: 'Bush 2', seed: 13 }],
+  // platano capitozzato in foglia: tronco basso, getti corti e dritti che partono tutti dalla testa, chioma compatta
+  pollard: [{ preset: 'Oak Medium', seed: 77, mod: (o) => { const b = o.branch; b.start[1] = 0.72; b.angle[1] = 34; b.length[1] *= 0.5; b.length[2] *= 0.6; b.children[0] = Math.round(b.children[0] * 1.4); b.gnarliness[1] = 0.22; b.force.strength = 0.02; b.radius[0] *= 2.0; b.radius[1] *= 1.4; o.leaves.count = Math.round(o.leaves.count * 1.3); o.leaves.size *= 0.85; } }],
   // albero secco, senza foglie
   dead: [{ preset: 'Oak Medium', seed: 77, mod: (o) => { o.leaves.count = 1; o.leaves.size = 0.01; o.branch.gnarliness[1] = 0.25; } }],
 };
