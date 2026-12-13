@@ -1055,7 +1055,8 @@ function romaExtras({ kit, ctx, col, rand, pole, tryTree, inBuilding, planeMesh,
 
   // --- fronti pavimentati (asfalto e piazzali) oltre il marciapiede, tranne il giardino a sud
   {
-    const pos = [], step = 2;
+    const pos = [], step = 2, plazas = (world.map.areas || []).filter((a) => a.k === 'plaza').map((a) => a.poly);
+    const inPlaza = (x, y) => plazas.some((P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; });
     for (let s = 6; s < chain.len - 2; s += step) {
       const a = chain.at(s), b = chain.at(Math.min(chain.len, s + step));
       for (const sd of [-1, 1]) {
@@ -1064,6 +1065,7 @@ function romaExtras({ kit, ctx, col, rand, pole, tryTree, inBuilding, planeMesh,
         if (sd === -1 ? a.x < -272 && a.x > -303 : a.x < -300) continue; // piazzale della posta e piazzetta Arma di Cavalleria: pavimentazione propria
         const r0 = W2 + 1.4, r1 = W2 + 1.4 + (sd === 1 && s > 58 && s < 92 ? 0 : 10);
         if (r1 <= r0) continue;
+        if ([a, b].some((q) => inPlaza(q.x + q.rx * sd * (r0 + 1), q.y + q.ry * sd * (r0 + 1)))) continue; // la piazza lastricata arriva fino al marciapiede
         const P = (q, r) => [q.x + q.rx * sd * r, 0.05, -(q.y + q.ry * sd * r)];
         const A0 = P(a, r0), A1 = P(a, r1), B0 = P(b, r0), B1 = P(b, r1);
         pos.push(...A0, ...B0, ...B1, ...A0, ...B1, ...A1);
@@ -1289,11 +1291,8 @@ function dtBarFront(kit, d) { // bar all'incrocio con via Barina, tenda e insegn
 }
 const DT_SPECS = {
   // lato est (sinistra andando verso sud)
-  367675796: { h: 10.4, floors: 3, groundH: 3.6, ground: 'shops', noShopSigns: true, wall: '#ecdfc6', trim: '#f4ecdc', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3, decorate: awningFront('#7a5a3c') },
-  367670314: { h: 6.8, floors: 2, groundH: 3.4, ground: 'portico', porticoPlain: true, wall: '#e9dcc2', trim: '#f2eadb', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
+  // 367675796, 367670314, 367674213, 367675925 (alimentari, garage e passaggio, palazzina coi balconi, elettronica): dante.js
   367675080: { h: 10.4, floors: 3, wall: '#e6d4b4', trim: '#f2e8d6', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
-  367674213: { h: 6.6, floors: 2, wall: '#cfcdc6', trim: '#e2e0da', shutter: '#8a8d90', shutterType: 'roller', roof: 'hip', roofCol: '#8f5a46', eave: 0.7, pitch: 0.3 },
-  367675925: { h: 10.5, floors: 3, groundH: 3.6, ground: 'shops', noShopSigns: true, wall: '#ebe5d8', trim: '#f4f1ea', shutter: '#8a8d90', shutterType: 'roller', longBalcony: [1, 2], railCol: '#3a3a38', roof: 'hip', roofCol: '#8f5a46', eave: 0.9, pitch: 0.25, decorate: shopSign('BANCA', '#b0302a', '#ffffff') },
   367671137: { h: 9.5, floors: 3, wall: '#f0ede6', trim: '#f8f6f0', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
   367675574: { h: 7, floors: 2, wall: '#d8d2c4', trim: '#e8e4da', shutter: '#5a5a58', shutterType: 'roller', roof: 'hip', roofCol: '#8f5a46', eave: 0.7, pitch: 0.3 },
   367673403: { h: 9, floors: 3, groundH: 3.2, ground: 'shops', noShopSigns: true, wall: '#efece4', trim: '#f8f6f0', shutter: '#6a4a30', shutterType: 'roller', longBalcony: [1], railCol: '#2e2e2c', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3, decorate: awningFront('#5a6e5a') },
@@ -6682,8 +6681,9 @@ const STREETS = [
     sidewalk: (q, s) => s > 8 && (s < 440 ? true : -1), sidewalkCol: '#9a6a58', // autobloccanti rossi (F_016-F_276)
     fence: (q, s) => s > 40,
     zones: [
-      { sd: -1, s0: 36, s1: 50, style: 'yellowWall', gate: false },     // F_036
-      { sd: 1, s0: 54, s1: 100, style: 'plasterPillar' },              // F_057, F_078
+      // (s 36-50, lato ovest: aiuola rialzata col muretto e la ringhiera verde, dante.js)
+      { sd: 1, s0: 2, s1: 58, style: 'none' },                        // complesso rosa: aiuola rialzata col muretto (dante.js)
+      { sd: 1, s0: 58, s1: 100, style: 'plasterPillar' },              // F_057, F_078
       { sd: -1, s0: 116, s1: 136, style: 'picket', gate: false },       // F_118
       { sd: 1, s0: 160, s1: 186, style: 'panelWall', gate: false },     // F_159
       { sd: -1, s0: 290, s1: 312, style: 'pebbleLow', gate: false },    // F_300

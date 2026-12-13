@@ -13,7 +13,7 @@ const MINOR = new Set(['service', ...SOFT]);
 const BLD = ['#29607a', '#2e6883', '#33708c'], BLD_LOW = '#22526a', LOW_KINDS = new Set(['shed', 'garage', 'greenhouse', 'transformer_tower']);
 const POI_LABEL = new Set(['capitello', 'memoriale', 'fontana']);
 // edifici notevoli ricostruiti in dettaglio: nomi generici (l'insegna del vecchio cinema è l'unico nome proprio)
-const LANDMARKS = [[367674964, 'Pasticceria'], [367675850, 'Cartoleria'], [367675309, 'Bar'], [367673671, 'Teatro'], [367675885, 'Ufficio postale'], [367670208, 'Banca'],
+const LANDMARKS = [[367674964, 'Pasticceria'], [367675850, 'Cartoleria'], [367675309, 'Bar'], [367675796, 'Alimentari'], [367675925, 'Elettronica'], [367673671, 'Teatro'], [367675885, 'Ufficio postale'], [367670208, 'Banca'],
   [367671507, 'Farmacia'], [367676016, 'Ex cinema San Francisco'], [367671944, 'Campanile']];
 
 const bbox = (pts) => {

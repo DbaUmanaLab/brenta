@@ -25,8 +25,7 @@ const SPECS = {
     ] } },
   367670682: { h: 10.4, floors: 3, ground: 'windows', wall: '#ece7dc', trim: '#dcd6ca', shutter: '#2e4a36', roof: 'hip', roofCol: '#9a5b40', winW: 1.0, winH: 1.6, spacing: 2.7 },
   // Edificio d'angolo con gli alimentari: crema, scuri rosso scuro, tetto a capanna (foto 2, 5)
-  367675796: { h: 10.2, floors: 3, ground: 'shops', wall: '#e5dbc0', trim: '#d6cbb0', shutter: '#6e2621', roof: 'gable', roofCol: '#8f5a46', closed: 0.45, winW: 1.0, winH: 1.55, spacing: 3.0, plinth: '#9f9682' },
-  367670314: { h: 9.6, floors: 3, ground: 'shops', wall: '#e2d6b8', trim: '#d4c8aa', shutter: '#6e2621', roof: 'gable', roofCol: '#8b5845', closed: 0.5, winW: 0.95, winH: 1.5, spacing: 3.1, plinth: '#9f9682' },
+  // 367675796 (casa d'angolo con l'alimentari) e 367670314 (casa coi garage su via Dante): dante.js
   // (367676015 e 367673184, il palazzo rosa col portico della banca, sono nel complesso in civici.js)
   // Condominio moderno a cinque piani con nastri di finestre e mansarda (foto 3, 4, 6, 9)
   // (367673671, il Teatro Palladio, è in civici.js)

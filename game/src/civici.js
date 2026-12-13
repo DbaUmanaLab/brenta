@@ -9,6 +9,7 @@ import { scuolaSkip } from './scuola.js';
 import { BAR_STRIP, buildBar, barSignPlane } from './barpiazza.js';
 import { buildPasticceria } from './pasticceria.js';
 import { buildStradina } from './stradina.js';
+import { buildDante, danteWestEdge } from './dante.js';
 
 const MUNICIPIO = 367669804;
 const MUN_ANNEX = [367671857, 367670718]; // corpi bassi sul retro
@@ -1128,9 +1129,9 @@ function cxCourt(kit, d) { // fondo della corte: vasi con piante e ombrellone bi
 }
 const CX_SPECS = {
   AB: { h: 10.2, floors: 3, groundH: 3.6, ground: 'shops', noShopSigns: true, wall: SALMON, trim: STRIM, shutter: SGREEN, shutterType: 'wood', closed: 0.55, winW: 0.85, winH: 1.5, spacing: 1.9, roof: 'hip', roofCol: SROOF, eave: 0.6, pitch: 0.26, chimneys: 1, plinth: '#efe6d6', mainDir: [-0.19, 0.98], decorate: cxShops },
-  EFG: { h: 8.2, floors: 2, groundH: 3.9, ground: 'portico', noShopSigns: true, porticoDepth: 2.5, bay: 2.9, wall: SALMON, trim: STRIM, shutter: null, frame: '#6a4a3a', winW: 0.62, winH: 2.1, spacing: 1.35, roof: 'hip', roofCol: SROOF, eave: 0.6, pitch: 0.22, chimneys: 0, plinth: '#efe6d6', mainDir: [-0.19, 0.98], decorate: cxBank,
+  EFG: { skipEdge: danteWestEdge, h: 8.2, floors: 2, groundH: 3.9, ground: 'portico', noShopSigns: true, porticoDepth: 2.5, bay: 2.9, wall: SALMON, trim: STRIM, shutter: null, frame: '#6a4a3a', winW: 0.62, winH: 2.1, spacing: 1.35, roof: 'hip', roofCol: SROOF, eave: 0.6, pitch: 0.22, chimneys: 0, plinth: '#efe6d6', mainDir: [-0.19, 0.98], decorate: cxBank,
     roofParts: [[[-81.6, -37.2], [-64.2, -33.8], [-61.7, -46.6], [-79.1, -49.9]], [[-74.8, -49.0], [-61.7, -46.6], [-57.6, -71.3], [-70.1, -73.7]]] },
-  CD: { h: 7.6, floors: 2, groundH: 3.4, wall: SALMON, trim: STRIM, shutter: SGREEN, shutterType: 'wood', closed: 0.4, longBalcony: [1], balconyDepth: 1.2, railCol: '#3e6a4a', roof: 'hip', roofCol: SROOF, eave: 0.6, pitch: 0.26, chimneys: 1, plinth: '#efe6d6', mainDir: [-0.19, 0.98], decorate: cxCourt },
+  CD: { skipEdge: danteWestEdge, h: 7.6, floors: 2, groundH: 3.4, wall: SALMON, trim: STRIM, shutter: SGREEN, shutterType: 'wood', closed: 0.4, longBalcony: [1], balconyDepth: 1.2, railCol: '#3e6a4a', roof: 'hip', roofCol: SROOF, eave: 0.6, pitch: 0.26, chimneys: 1, plinth: '#efe6d6', mainDir: [-0.19, 0.98], decorate: cxCourt },
 };
 
 function signCanvas(kind) {
@@ -1617,6 +1618,7 @@ export function buildCivic(scene, world, T) {
   barSignPlane(scene, world, canvasTex);
   buildPasticceria({ kit, ctx, scene, world, col, texPlane, canvasTex }); // villa bianca della pasticceria col cantiere (pasticceria.js)
   buildStradina({ kit, ctx, scene, world, col, texPlane, canvasTex, segArch }); // palazzina del bar, case della stradina e cartoleria (stradina.js)
+  buildDante({ kit, scene, world, col, texPlane, canvasTex }); // negozi del Sagrato e di via Dante fino al passaggio a livello (dante.js)
   for (const p of ctx.planes) texPlane(scene, ...p);
   const tbd = B.get(TABACCHI);
   if (tbd) {
