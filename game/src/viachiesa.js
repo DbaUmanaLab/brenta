@@ -689,11 +689,7 @@ const MC_SPECS = {
   367675104: { h: 6.5, floors: 2, wall: '#e6c45e', rustic: '#c95b40', trim: '#efe4c6', shutter: '#6a4a30', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.32 },
   367675788: { h: 9.5, floors: 3, wall: '#9d988e', trim: '#b9b4a8', shutter: '#5a4a3a', closed: 0.6, roof: 'gable', roofCol: '#7e5e4c', eave: 0.5, pitch: 0.4, chimneys: 2 },
   367670160: { h: 8.5, floors: 2, wall: '#e8913c', trim: '#f2e2c6', shutter: '#5a4632', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.32 },
-  367670968: { h: 9.2, floors: 3, wall: '#efe2da', trim: '#f6efe8', shutter: '#7a2a2a', closed: 0.3, roof: 'gable', roofCol: '#9a5c44', eave: 0.7, pitch: 0.4, ac: true },
-  367673400: { h: 9.2, floors: 3, wall: '#efe2da', trim: '#f6efe8', shutter: '#7a2a2a', closed: 0.3, roof: 'gable', roofCol: '#9a5c44', eave: 0.7, pitch: 0.4 },
-  367675720: { h: 9.2, floors: 3, wall: '#ede0d8', trim: '#f6efe8', shutter: '#7a2a2a', closed: 0.3, roof: 'gable', roofCol: '#9a5c44', eave: 0.7, pitch: 0.4, ac: true },
-  367675410: { h: 9.2, floors: 3, wall: '#efe2da', trim: '#f6efe8', shutter: '#7a2a2a', closed: 0.3, roof: 'gable', roofCol: '#9a5c44', eave: 0.7, pitch: 0.4 },
-  367669890: { h: 8.5, floors: 3, wall: '#efe2da', trim: '#f6efe8', shutter: '#7a2a2a', roof: 'gable', roofCol: '#9a5c44', eave: 0.7, pitch: 0.4 },
+  // 367670968, 367673400, 367675720, 367675410, 367669890: palazzine di fronte al bar, in dettaglio in marconi.js
   367675493: { h: 8.5, floors: 3, wall: '#e8d7b4', trim: '#f2ead8', shutter: '#6a4a30', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.32 },
   367671084: { h: 8.2, floors: 2, wall: '#e39a5c', trim: '#efe0c8', shutter: '#5e4a36', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.35 },
   // 367670365, 367674314 (casa gialla dello snack bar e casa azzurra), 367671758, 367674984 (palazzo bianco a bugnato),
