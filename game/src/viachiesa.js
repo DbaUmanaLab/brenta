@@ -668,42 +668,6 @@ function showroomFront(kit, d) { // showroom arancione con tettoia in coppi (fot
   ctx.sign(F, L * 0.3, groundH - 0.75, 0.09, 2.4, 0.4, 'SHOW ROOM', { bg: null, fg: '#f4f1ea', font: 'bold 72px Arial', h: 85 });
   ctx.sign(F, L * 0.72, groundH - 0.75, 0.09, 2.4, 0.4, 'ARREDO BAGNO', { bg: null, fg: '#f4f1ea', font: 'bold 60px Arial', h: 85 });
 }
-function pizzeriaFront(kit, d) { // edificio moderno: piano terra vetrato, balconi continui a doghe in legno (foto 7)
-  const { L, groundH, floorH, ctx, F } = d;
-  kit.box('glass', '#2a3138', 0.4, L - 0.4, 0.3, groundH - 0.4, 0, 0.05);
-  for (let x = 0.4; x <= L - 0.39; x += (L - 0.8) / 4) kit.box('matte', '#3b3f44', x - 0.05, x + 0.05, 0.3, groundH - 0.4, 0, 0.08);
-  kit.box('matte', '#3b3f44', 0, L, groundH - 0.4, groundH - 0.25, 0, 1.6);
-  ctx.sign(F, L / 2, groundH - 0.05, 0.12, 3.2, 0.5, 'PIZZERIA', { bg: '#2c2c2c', fg: '#f0b04a', font: 'bold 70px Georgia' });
-  for (const k of [0, 1]) {
-    const y = groundH + k * floorH;
-    kit.box('matte', '#dcd6ca', 0, L, y - 0.15, y, 0, 1.3);
-    for (let x = 0.1; x < L; x += 0.22) kit.box('matte', '#8a5a36', x, x + 0.14, y, y + 1.0, 1.2, 1.28);
-    kit.box('matte', '#7a4c2c', 0, L, y + 0.95, y + 1.05, 1.18, 1.3);
-  }
-  // pergola sull'ultimo piano
-  const yt = groundH + 2 * floorH;
-  for (const x of [0.3, L / 2, L - 0.3]) kit.box('matte', '#6a4a30', x - 0.06, x + 0.06, yt, yt + 2.2, 1.0, 1.12);
-  kit.box('matte', '#6a4a30', 0, L, yt + 2.2, yt + 2.32, -0.5, 1.2);
-}
-function floristFront(kit, d) { // fiorista all'angolo (foto 11-12): vetrina, scritta verde, fioriere
-  const { L, groundH, ctx, F } = d;
-  ctx.sign(F, L * 0.5, groundH * 0.55, 0.12, 2.2, 1.0, 'Fiori', { bg: null, fg: '#6fd05a', font: 'italic bold 170px Georgia', h: 240 });
-  const r = mulberry(7);
-  for (let i = 0; i < 18; i++) { // vasi di fiori sul gradino
-    const x = 0.5 + r() * (L - 1);
-    const p = new THREE.CylinderGeometry(0.13, 0.1, 0.25, 8); p.translate(x, 0.125, 0.35 + r() * 0.4); kit.add('matte', p, ['#f4f0e6', '#e9d24a', '#e07aa0'][i % 3]);
-    const f = new THREE.IcosahedronGeometry(0.17, 0); f.translate(x, 0.38, 0.35 + r() * 0.4); kit.add('leaf', f, ['#e9d24a', '#f2f2f2', '#e05a8a', '#d23a3a'][i % 4]);
-  }
-  kit.box('matte', '#cfc9be', -0.1, L + 0.1, groundH + 0.05, groundH + 0.2, 0, 1.0); // balcone
-  railing(kit, 0, L, groundH + 0.2, 0.95, 0.9, 0.12, '#cfd2d4');
-}
-function corallo(kit, d) { // balcone con balaustra bianca (foto 17)
-  const { L, groundH } = d;
-  const a = L * 0.2, b = L * 0.8;
-  kit.box('matte', '#f2efe8', a, b, groundH - 0.2, groundH, 0, 1.0);
-  for (let x = a + 0.1; x < b; x += 0.2) { const g = new THREE.CylinderGeometry(0.05, 0.07, 0.75, 6); g.translate(x, groundH + 0.38, 0.9); kit.add('matte', g, '#f6f4ee'); }
-  kit.box('matte', '#f2efe8', a, b, groundH + 0.75, groundH + 0.88, 0.8, 1.0);
-}
 function farVilla(kit, d) { // villa bianca in fondo al viale (foto 15): loggia a tre arcate
   const { L, groundH } = d;
   const c = L / 2, w = 1.6;
@@ -725,35 +689,30 @@ const MC_SPECS = {
   367675104: { h: 6.5, floors: 2, wall: '#e6c45e', rustic: '#c95b40', trim: '#efe4c6', shutter: '#6a4a30', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.32 },
   367675788: { h: 9.5, floors: 3, wall: '#9d988e', trim: '#b9b4a8', shutter: '#5a4a3a', closed: 0.6, roof: 'gable', roofCol: '#7e5e4c', eave: 0.5, pitch: 0.4, chimneys: 2 },
   367670160: { h: 8.5, floors: 2, wall: '#e8913c', trim: '#f2e2c6', shutter: '#5a4632', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.32 },
-  367675589: { h: 9.6, floors: 3, groundH: 3.4, wall: '#e2684e', rustic: '#ece8e0', trim: '#f6f1e8', shutter: '#e9e4da', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3, decorate: corallo },
   367670968: { h: 9.2, floors: 3, wall: '#efe2da', trim: '#f6efe8', shutter: '#7a2a2a', closed: 0.3, roof: 'gable', roofCol: '#9a5c44', eave: 0.7, pitch: 0.4, ac: true },
   367673400: { h: 9.2, floors: 3, wall: '#efe2da', trim: '#f6efe8', shutter: '#7a2a2a', closed: 0.3, roof: 'gable', roofCol: '#9a5c44', eave: 0.7, pitch: 0.4 },
   367675720: { h: 9.2, floors: 3, wall: '#ede0d8', trim: '#f6efe8', shutter: '#7a2a2a', closed: 0.3, roof: 'gable', roofCol: '#9a5c44', eave: 0.7, pitch: 0.4, ac: true },
   367675410: { h: 9.2, floors: 3, wall: '#efe2da', trim: '#f6efe8', shutter: '#7a2a2a', closed: 0.3, roof: 'gable', roofCol: '#9a5c44', eave: 0.7, pitch: 0.4 },
   367669890: { h: 8.5, floors: 3, wall: '#efe2da', trim: '#f6efe8', shutter: '#7a2a2a', roof: 'gable', roofCol: '#9a5c44', eave: 0.7, pitch: 0.4 },
-  367671084: { h: 8.2, floors: 2, wall: '#e39a5c', trim: '#efe0c8', shutter: '#5e4a36', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.35 },
-  367673248: { h: 8.5, floors: 2, wall: '#8f8b84', trim: '#a8a399', shutter: '#5a4a3a', closed: 0.7, roof: 'gable', roofCol: '#7a5a4a', eave: 0.4, pitch: 0.45, chimneys: 1 },
   367675493: { h: 8.5, floors: 3, wall: '#e8d7b4', trim: '#f2ead8', shutter: '#6a4a30', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.32 },
-  367676218: { h: 7.6, floors: 2, wall: '#d6a35c', trim: '#ecdcb8', shutter: '#2f5a3e', closed: 0.6, roof: 'hip', roofCol: '#8f5a46', eave: 0.6, pitch: 0.32, chimneys: 1 }, // casa ocra col piazzale d'erba (dettaglio da fare)
-  367674173: { h: 6.8, floors: 2, wall: '#9e978b', trim: '#b4ad9f', shutter: '#5a4a3a', closed: 0.8, roof: 'gable', roofCol: '#7a5a4a', eave: 0.3, pitch: 0.45 }, // casa in rovina dietro la rete arancione (dettaglio da fare)
-  // 367670365, 367674314 (casa gialla dello snack bar e casa azzurra), 367671758, 367674984 (palazzo bianco a bugnato): marconi.js
-  367675288: { h: 9, floors: 3, groundH: 3.4, ground: 'showroom', frame: '#b9a56c', wall: '#c9cccb', trim: '#e2e4e3', shutter: '#d8d8d4', shutterType: 'roller', roof: 'hip', roofCol: '#8f5a46', eave: 0.6, pitch: 0.3, decorate: floristFront, mainDir: [-0.5, 0.85] },
+  367671084: { h: 8.2, floors: 2, wall: '#e39a5c', trim: '#efe0c8', shutter: '#5e4a36', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.35 },
+  // 367670365, 367674314 (casa gialla dello snack bar e casa azzurra), 367671758, 367674984 (palazzo bianco a bugnato),
+  // 367674173 (rovina), 367676218 (casa ocra e casa grigia), 367673248, 367673674 (casa crema dell'autosalone),
+  // 367675589 (ottica-foto all'angolo): marconi.js
+  // 367673713 (ala bassa del palazzo a bugnato sul vicolo), 367675922 (casa beige), 367673123 (annesso): marconi.js
+  // 367675288 (fioreria all'angolo verso il campanile): marconi.js
   // lato destro
+  // 367675601, 367675949 (pizzeria col portico e la torre), 367670575 (piazzale): marconi.js
+  // 367675258, 367675186 (vecchio bar chiuso), 367675620 (palazzina grigia): marconi.js
   367670291: { h: 7.6, floors: 2, wall: '#ece6d6', trim: '#f4f0e6', shutter: '#b9b2a2', shutterType: 'roller', roof: 'hip', roofCol: '#8f5a46', eave: 0.6, pitch: 0.28 },
-  367675601: { h: 9, floors: 2, groundH: 3.4, floorH: 2.9, wall: '#e9e2cf', trim: '#f2ede0', blank: true, roof: 'flat', decorate: pizzeriaFront, mainDir: [0.7, -0.7] },
-  367675949: { h: 8, floors: 2, wall: '#e9e2cf', trim: '#f2ede0', shutter: '#9a8a70', shutterType: 'roller', roof: 'flat' },
-  367675620: { h: 7.3, floors: 2, wall: '#e8dcc0', trim: '#f2ead8', shutter: '#8a3a2a', roof: 'hip', roofCol: '#9a5c44', eave: 1.0, pitch: 0.32 },
-  367675258: { h: 5.4, floors: 1, groundH: 3.4, ground: 'portico', porticoPlain: true, wall: '#e6c98a', trim: '#f2e8cf', shutter: '#6a4a30', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.35, mainDir: [0.7, -0.7] },
   367676212: { h: 9, floors: 3, wall: '#e6d2a6', trim: '#f2e6c8', shutter: '#6a4a30', longBalcony: [1], railCol: '#7a3a20', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.32 },
-  367675922: { h: 10, floors: 3, groundH: 3.6, wall: '#f1efe8', rustic: '#cfc8b8', trim: '#e2ddd0', shutter: '#4f8f4a', grates: true, roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3, chimneys: 2 },
-  367673713: { h: 10.5, floors: 3, groundH: 3.6, wall: '#f1efe8', rustic: '#cfc8b8', trim: '#e2ddd0', shutter: '#4f8f4a', grates: true, roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
   367668818: { h: 9.5, floors: 2, groundH: 4.2, wall: '#f3f0e9', trim: '#fbfaf5', shutter: '#d9d2c2', closed: 0.4, roof: 'hip', roofCol: '#a65f43', eave: 1.0, pitch: 0.36, chimneys: 3, decorate: farVilla, mainDir: [0.54, -0.84] },
 };
 const MC_CUSTOM = { [VGS.center]: villaCenter, [VGS.west]: villaWing, [VGS.east]: villaWing, [VGS.chapel]: chapelGS, 367672464: ivyRuin };
 const MC_FENCE = {
   367670973: 'concrete', 367673852: 'hedge', 367670768: 'hedge', 367670520: 'brickRail', 367672773: 'brickRail',
-  367671337: 'modern', 367675104: 'modern', 367672464: 'construction', 367673248: 'construction', 367675788: 'railing',
-  367675589: 'concrete', 367670291: 'concrete', 367675601: 'none', 367675949: 'none', 367670575: 'none', 367675620: 'hedge', 367675258: 'railing',
+  367671337: 'modern', 367675104: 'modern', 367672464: 'construction', 367675788: 'railing',
+  367675589: 'none', 367670291: 'concrete', 367675601: 'none', 367675949: 'none', 367670575: 'none', 367675620: 'none', 367675258: 'none', 367675186: 'none', 367675922: 'none', 367673123: 'none',
 };
 
 // lampione moderno su palo alto con sbraccio verso la strada
