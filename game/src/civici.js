@@ -8,6 +8,7 @@ import { makeCarModel, addStaticCar } from './vehicle.js';
 import { scuolaSkip } from './scuola.js';
 import { BAR_STRIP, buildBar, barSignPlane } from './barpiazza.js';
 import { buildPasticceria } from './pasticceria.js';
+import { buildStradina } from './stradina.js';
 
 const MUNICIPIO = 367669804;
 const MUN_ANNEX = [367671857, 367670718]; // corpi bassi sul retro
@@ -23,11 +24,10 @@ const cream = (h, extra = {}) => ({ h, floors: 2, wall: CREAM, trim: '#f8f4e8', 
 const SCHOOL_SPECS = {
   // scuola Battisti (primaria): ala ovest celeste col murales sulla testata sud (passaggio.js), resto crema, tapparelle, tetto a padiglione
   367670570: { skipEdge: scuolaSkip, h: 8.3, floors: 2, wall: '#efe6c4', trim: '#eef1f2',
-    wallOf: (e) => (e.mid[0] < -186 && e.mid[1] > -56.8 ? '#b9cfe2' : e.mid[0] < -200 ? '#f1ead6' : undefined), skipWin: (e) => e.mid[1] > -42 && e.mid[0] < -188, shutter: '#ebe6da', shutterType: 'roller', roof: 'hip', roofCol: ROOF, eave: 0.8, pitch: 0.28, chimneys: 0, winW: 1.5, winH: 1.55, spacing: 3.0, plinth: '#b8ab8e', mainDir: [-0.15, -0.99],
+    wallOf: (e) => (Math.hypot(e.mid[0] + 177.6, e.mid[1] + 54.3) < 1 ? '#e8d481' : e.mid[0] < -186 && e.mid[1] > -56.8 ? '#b9cfe2' : e.mid[0] < -200 ? '#f1ead6' : undefined), skipWin: (e) => e.mid[1] > -42 && e.mid[0] < -188, shutter: '#ebe6da', shutterType: 'roller', roof: 'hip', roofCol: ROOF, eave: 0.8, pitch: 0.28, chimneys: 0, winW: 1.5, winH: 1.55, spacing: 3.0, plinth: '#b8ab8e', mainDir: [-0.15, -0.99],
     roofParts: [
       [[-200.2, 39.6], [-188.5, 41.6], [-190.8, 58.6], [-202.9, 56.5]],
       [[-202.2, 56.6], [-178.5, 59.7], [-175.5, 69.5], [-203.4, 65.8]],
-      [[-176.7, 48.9], [-167.1, 50.5], [-168.8, 61.5], [-178.5, 59.7]],
       [[-191.9, 66.0], [-181.4, 67.8], [-182.4, 73.6], [-192.5, 72.0]],
     ],
     decorate: plate('SCUOLA PRIMARIA') },
@@ -1616,6 +1616,7 @@ export function buildCivic(scene, world, T) {
   buildBar({ kit, ctx, scene, world, col, texPlane, canvasTex, barTex: ctx.barTex }); // corpo basso col bar e la gastronomia, piazza davanti (barpiazza.js)
   barSignPlane(scene, world, canvasTex);
   buildPasticceria({ kit, ctx, scene, world, col, texPlane, canvasTex }); // villa bianca della pasticceria col cantiere (pasticceria.js)
+  buildStradina({ kit, ctx, scene, world, col, texPlane, canvasTex, segArch }); // palazzina del bar, case della stradina e cartoleria (stradina.js)
   for (const p of ctx.planes) texPlane(scene, ...p);
   const tbd = B.get(TABACCHI);
   if (tbd) {

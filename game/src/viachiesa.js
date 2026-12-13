@@ -4550,10 +4550,8 @@ function brickVents(kit, d) { // timpano con due gelosie in mattoni a nido d'ape
 const CQ_SPECS = {
   // ---- Piazza Umberto I, lato est
   367675110: { h: 3.0, floors: 1, wall: '#c8c6c0', trim: '#c8c6c0', shutter: null, blank: true, roof: 'flat', roofCol: '#9a9894' },
-  367675309: { h: 8.4, floors: 2, wall: '#e6d08e', trim: '#f2eee2', surround: 0.12, shutter: '#6a4a32', shutterType: 'wood', roof: 'hip', roofCol: '#a85a40', eave: 0.6, pitch: 0.3, chimneys: 1, decorate: awningFront('#e8e4d4') },
   367671563: { h: 2.9, floors: 1, wall: '#e8dcc0', trim: '#e8dcc0', shutter: null, roof: 'flat', roofCol: '#7aa070' },
   367672683: shed('#e8dcc0'), 367672652: shed('#d8d2c6'),
-  367673721: { h: 9.1, floors: 2, wall: '#e8d6a2', trim: '#f2eee2', shutter: '#6a4a32', shutterType: 'wood', balcony: true, roof: 'hip', roofCol: '#a85a40', eave: 0.6, pitch: 0.3, chimneys: 1 },
   367675850: { h: 8.4, floors: 3, wall: '#d9bc8c', trim: '#f2eee2', shutter: '#6a4a30', shutterType: 'roller', longBalcony: [1, 2], railCol: '#ece6d6', roof: 'hip', roofCol: '#a85a40', eave: 0.6, pitch: 0.28, chimneys: 2, decorate: combine(stoneBand('#b0503a'), bpAwnings('#3e7a4a', '#f0f0e8', true)) },
   367674243: { h: 6.2, floors: 2, wall: '#c09a68', trim: '#d8c09a', shutter: '#6a4a30', shutterType: 'roller', balcony: true, railCol: '#2a2a2a', roof: 'hip', roofCol: '#a85a40', eave: 0.5, pitch: 0.3 },
   // ---- via Benedetto Croce
@@ -4658,18 +4656,15 @@ const stopAt = (o, s, sd) => { const { facing } = streetHelpers(o); o.pole(...fa
 function umbertoEstExtras(o) {
   const { kit, col, tryTree, W2 } = o, { at, local, flat, tree, done } = streetHelpers(o), r = mulberry(1104), I = () => { kit.base = new THREE.Matrix4(); };
   // masselli in cemento a fasce rosa, grigie e beige su tutta la piazza e sul vicolo (niente asfalto né cordoli)
-  for (const [s0, s1, c] of [[4.4, 12, '#b8aca0'], [12, 24, '#a89890'], [24, 40, '#b4a89c'], [40, 60, '#a89890'], [60, 89, '#b0a498']]) { flat(s0, s1, -1, 0, W2 + (s0 < 30 ? 3 : 0.3), c, 0.08); flat(s0, s1, 1, 0, s0 < 38 ? 16 : W2 + 0.6, c, 0.08); }
+  for (const [s0, s1, c] of [[4.4, 12, '#b8aca0'], [12, 24, '#a89890'], [24, 40, '#b4a89c'], [40, 46, '#a89890']]) { flat(s0, s1, -1, 0, W2 + (s0 < 30 ? 3 : 0.3), c, 0.08); flat(s0, s1, 1, 0, s0 < 38 ? 16 : W2 + 0.6, c, 0.08); }
   for (let s = 8; s < 38; s += 3) flat(s, s + 0.1, 1, W2 + 1, 15, '#e8e6e0', 0.085); // righe bianche degli stalli del mercato
   // paletti sul bordo della piazza, dietro il marciapiede di via Roma (s 0 è l'asse di via Roma): l'imbocco resta libero
   for (let k = -5.8; k <= 14; k += 1.4) { if (Math.abs(k) < W2 + 0.4) continue; const p = at(6.2, k < 0 ? -1 : 1, Math.abs(k)); kit.base = new THREE.Matrix4().makeTranslation(p.x, 0, -p.y); kit.box('metal', '#8a8e92', -0.05, 0.05, 0, 0.9, -0.05, 0.05); I(); col.addPolygon(boxPolyRot(p.x, -p.y, 0.07, 0.07, 0), 1); }
   stopAt(o, 5, -1);
-  // alberelli a spalliera e vasi davanti alle case gialle, panchina, cestino, ombrellone bianco
-  for (const s of [50, 62, 76]) { const p = at(s, 1, W2 + 1.6); tryTree(p.x, p.y, (px, pz) => blobTree(kit, px, pz, r, { h: 2.2, r: 0.9, cols: ['#5f8a3a'] })); }
-  for (const s of [47, 55, 68, 82]) { kit.base = local(s, 1, W2 + 1.2); const v = new THREE.CylinderGeometry(0.3, 0.22, 0.5, 10); v.translate(0, 0.25, 0); kit.add('matte', v, '#a8603e'); const b = new THREE.SphereGeometry(0.35, 8, 6); b.translate(0, 0.75, 0); kit.add('leaf', b, '#4a7a34'); I(); }
-  { kit.base = local(52, 1, W2 + 2.6); kit.box('metal', '#8a8e92', -0.03, 0.03, 0, 2.3, -0.03, 0.03); const u = new THREE.ConeGeometry(1.4, 0.5, 8, 1, true); u.translate(0, 2.45, 0); kit.add('matte', u, '#f2f0e8'); I(); }
+  // panchina; oltre s 44 la stradina è asfaltata e le case sono in stradina.js
   { kit.base = local(20, 1, 12); kit.box('matte', '#4a3a2c', -0.9, 0.9, 0.42, 0.48, -0.25, 0.25); kit.box('matte', '#4a3a2c', -0.9, 0.9, 0.5, 0.9, 0.22, 0.27); for (const x of [-0.75, 0.75]) kit.box('dark', '#2a2a2a', x - 0.04, x + 0.04, 0, 0.45, -0.25, 0.25); I(); const p = at(20, 1, 12); col.addPolygon(boxPolyRot(p.x, -p.y, 0.95, 0.3, Math.atan2(p.q.ty, p.q.tx)), 0.9); }
   tree(40, -1, W2 + 6, 'broad', 12, 1.6, '#2a4a24'); // magnolia grande del giardino della villa (a sud c'è il cantiere con la gru)
-  lamps(o, [[30, 1], [70, 1]], 'straight');
+  lamps(o, [[30, 1], [57, -1], [85, -1]], 'straight');
   done();
 }
 
@@ -7489,10 +7484,10 @@ const STREETS = [
   },
   {
     key: 'umbertoEst', W2: 2.5, noMarks: true, // Piazza Umberto I, lato est: la piazza del mercato lastricata; sd -1 = ovest (giardino della villa)
-    prepare: (map) => { for (const r of map.roads) if (r.name === 'Piazza Umberto I' && r.pts.some((p) => Math.hypot(p[0] + 156.1, p[1] + 36.6) < 1.5)) r.paved = [-153.1, -51.3, 4]; },
+    prepare: (map) => { for (const r of map.roads) if (r.name === 'Piazza Umberto I' && r.pts.some((p) => Math.hypot(p[0] + 156.1, p[1] + 36.6) < 1.5)) { r.paved = [[-153.1, -51.3, 4], [-166.8, 37.1, 43.3]]; r.noLamps = true; } }, // a nord di s 46 la stradina è asfaltata (stradina.js)
     route: [[-153.1, -51.3], [-156.1, -36.6], [-166.8, 37.1]],
     sidewalk: null, fence: (q, s) => s > 8, junctionFrom: 4,
-    zones: [{ sd: -1, s0: 8, s1: 45, style: 'hedge', gate: false }, { sd: -1, s0: 45, s1: 60, style: 'hedge' }, { sd: -1, s0: 60, s1: 90, style: 'none' }, { sd: 1, s0: 0, s1: 90, style: 'none' }],
+    zones: [{ sd: -1, s0: 8, s1: 45, style: 'hedge', gate: false }, { sd: -1, s0: 45, s1: 90, style: 'none' }, { sd: 1, s0: 0, s1: 90, style: 'none' }],
     polesFrom: false,
     extras: umbertoEstExtras,
   },

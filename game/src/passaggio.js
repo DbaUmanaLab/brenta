@@ -60,7 +60,7 @@ export function buildPassaggio(o, CH, mkChain) {
   busShelter(o, PZ);
 
   // ======================================================== recinto della scuola primaria: muretto di cemento, idrante, cancello grigio
-  const WC = [-204.6, 36.4], WN = [-208.9, 64.2], G = [WC, [-199.6, 33.6], [-192, 31.8], [-181, 31.4], [-170.5, 34.4], [-168.2, 49.3]];
+  const WC = [-204.6, 36.4], WN = [-208.9, 64.2], G = [WC, [-199.6, 33.6], [-192, 31.8], [-181, 31.4], [-170.5, 34.4], [-176.4, 43.7]]; // poi il cancello davanti al corpo giallo (scuola.js)
   seg(WC, WN, (L) => { kit.box('conc', '#b5b0a5', 0, L, 0, 1.15, -0.13, 0.13); for (let x = 2.4; x < L; x += 2.4) kit.box('dark', '#8c877d', x - 0.008, x + 0.008, 0, 1.15, -0.133, 0.133); kit.box('conc', '#c3beb3', 0, L, 1.15, 1.2, -0.16, 0.16); for (const x of [3, 12, 20]) kit.box('matte', '#b3262a', x, x + 0.16, 0.5, 0.66, -0.136, -0.13); }); lineCol(WC, WN, 0.18, 1.2);
   kit.base = M4(-206, 36.2); cyl('matte', '#b81f22', 0, 0, 0.1, 0.1, 0.1, 0.75, 12); ball('matte', '#b81f22', 0, 0.78, 0, 0.12); kit.box('matte', '#b81f22', -0.2, 0.2, 0.5, 0.6, -0.05, 0.05); cyl('matte', '#8f1a1c', 0, 0, 0.15, 0.15, 0.1, 0.16, 12); I(); dot(-206, 36.2, 0.15, 0.9);
   for (let i = 1; i < G.length; i++) {

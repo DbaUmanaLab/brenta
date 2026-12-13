@@ -420,13 +420,16 @@ export function buildWorld(scene, map) {
     if (r.sunk) continue; // nella trincea di un sottopasso (underpass.js)
     if (r.white) { whg.push(ribbon(r.pts, r.w, 0.088)); continue; } // strada bianca in ghiaia (viachiesa.js)
     if (r.paved) { // [x, y, d]: il capo vicino a (x, y) si accorcia di d metri, per non lastricare la strada su cui sbocca
-      const pts = r.pts.map((p) => [...p]), [ex, ey, d] = r.paved;
-      for (const [i, j] of [[0, 1], [pts.length - 1, pts.length - 2]]) {
-        if (Math.hypot(pts[i][0] - ex, pts[i][1] - ey) > 1.5) continue;
-        const l = Math.hypot(pts[j][0] - pts[i][0], pts[j][1] - pts[i][1]), t = Math.min(0.9, d / l);
+      const pts = r.pts.map((p) => [...p]), cuts = Array.isArray(r.paved[0]) ? r.paved : [r.paved]; // uno o più capi da accorciare
+      for (const [ex, ey, d0] of cuts) for (const head of [true, false]) { // toglie d metri dal capo vicino a (x, y), anche su più tratti
+        const end = () => (head ? 0 : pts.length - 1), nxt = () => (head ? 1 : pts.length - 2);
+        if (Math.hypot(pts[end()][0] - ex, pts[end()][1] - ey) > 1.5) continue;
+        let d = d0;
+        while (pts.length > 2) { const i = end(), j = nxt(), l = Math.hypot(pts[j][0] - pts[i][0], pts[j][1] - pts[i][1]); if (l > d + 0.5) break; d -= l; if (head) pts.shift(); else pts.pop(); }
+        const i = end(), j = nxt(), l = Math.hypot(pts[j][0] - pts[i][0], pts[j][1] - pts[i][1]), t = Math.min(0.9, d / l);
         pts[i] = [pts[i][0] + (pts[j][0] - pts[i][0]) * t, pts[i][1] + (pts[j][1] - pts[i][1]) * t];
       }
-      pvg.push(ribbon(pts, r.w, 0.0925, (p) => Math.hypot(p[0] - ex, p[1] - ey) > d + 1.5)) /* niente testata tonda sulla via principale */; continue;
+      pvg.push(ribbon(pts, r.w, 0.0925, (p) => cuts.every(([ex, ey, d]) => Math.hypot(p[0] - ex, p[1] - ey) > d + 1.5))) /* niente testata tonda sulla via principale */; continue;
     } // piazza lastricata in masselli (viachiesa.js)
     if (isSoft(r)) pg.push(ribbon(r.pts, r.w, 0.085)); else rg.push(laneRibbon(r, 0.0915 - level.get(r) * 0.0015, junction));
   }

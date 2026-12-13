@@ -34,8 +34,7 @@ const SPECS = {
   // Cartoleria con portico, piano alto arancio, scuri verdi (foto 8)
   // (367671103, la tabaccheria-cartoleria col portico, è in civici.js)
   367670030: { h: 9.8, floors: 3, ground: 'windows', wall: '#d9dacb', top: '#e3a467', trim: '#cfcab8', shutter: '#3e5c40', roof: 'hip', roofCol: '#94583f', winW: 1.0, winH: 1.5, spacing: 3.0 },
-  // Casa gialla di via Monte Grappa con balconi (foto 7)
-  367675309: { h: 9.6, floors: 3, ground: 'windows', wall: '#ddb04c', trim: '#cfa548', shutter: '#5c3f27', roof: 'hip', roofCol: '#8f5340', balconies: true, winW: 1.1, winH: 1.6, spacing: 3.2 },
+  // (367675309, la palazzina gialla col bar e il portico, è in stradina.js)
 };
 export const DETAILED = new Set([DUOMO, CAMPANILE, ...Object.keys(SPECS).map(Number)]);
 
