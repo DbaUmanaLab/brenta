@@ -1,5 +1,6 @@
 // Interfaccia: HUD, dialoghi, pannelli, minimappa.
 import { SCENES } from './stage.js';
+import { MapView } from './mapview.js';
 const $ = (id) => document.getElementById(id);
 
 export class UI {
@@ -11,7 +12,8 @@ export class UI {
     this._toastT = null;
     this.mm = $('minimap').getContext('2d');
     this.frame = 0;
-    this._buildMapImage();
+    this.mapView = new MapView(world); // mappa vettoriale (mappa grande e minimappa)
+    this.mapZoom = 1.2;
   }
 
   show() { $('hud').classList.remove('hidden'); }
@@ -160,39 +162,6 @@ export class UI {
     `);
   }
 
-  _buildMapImage() {
-    const map = this.world.map, B = map.bounds;
-    const S = 0.5; // px per metro
-    const c = document.createElement('canvas');
-    c.width = Math.ceil((B.maxX - B.minX) * S); c.height = Math.ceil((B.maxY - B.minY) * S);
-    const g = c.getContext('2d');
-    const P = (x, y) => [(x - B.minX) * S, (B.maxY - y) * S];
-    g.fillStyle = '#d9d0bc'; g.fillRect(0, 0, c.width, c.height);
-    const fillPoly = (poly, col) => { g.fillStyle = col; g.beginPath(); poly.forEach(([x, y], i) => { const [a, b] = P(x, y); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.closePath(); g.fill(); };
-    const AC = { forest: '#9aa784', scrub: '#aeb48e', farmland: '#d3c99a', wheat: '#dcc27a', whiteGravel: '#ddd8cc', industrial: '#bdb6b0', quarry: '#c4b49a', cemetery: '#a9b394', park: '#a8bb8c', pitch: '#9dbb88' };
-    for (const a of map.areas) if (AC[a.k]) fillPoly(a.poly, AC[a.k]);
-    for (const w of map.water) fillPoly(w.poly, '#6d8fa0');
-    g.lineCap = 'round';
-    for (const w of map.waterways) { if (w.t === 'river') continue; g.strokeStyle = '#6d8fa0'; g.lineWidth = Math.max(1, w.w * S); g.beginPath(); w.pts.forEach(([x, y], i) => { const [a, b] = P(x, y); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke(); }
-    for (const r of map.roads) {
-      g.strokeStyle = ['path', 'track', 'footway'].includes(r.t) ? '#a8977a' : '#f4efe4';
-      g.lineWidth = Math.max(1, r.w * S * 1.2);
-      g.beginPath(); r.pts.forEach(([x, y], i) => { const [a, b] = P(x, y); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke();
-    }
-    for (const b of map.buildings) fillPoly(b.poly, b.place ? '#8a2a1e' : '#8f8577');
-    // nomi delle vie principali
-    g.fillStyle = '#4a4030'; g.font = '11px Georgia';
-    const seen = new Set();
-    for (const r of map.roads) {
-      if (!r.name || seen.has(r.name) || r.pts.length < 2 || ['path', 'footway', 'service'].includes(r.t)) continue;
-      seen.add(r.name);
-      const m = r.pts[Math.floor(r.pts.length / 2)];
-      const [a, b] = P(m[0], m[1]);
-      g.fillText(r.name, a + 3, b - 3);
-    }
-    this.mapImg = c; this.mapScale = S;
-  }
-
   // indice di ricerca della mappa: luoghi del gioco, vie, aree con nome, frazioni, punti di interesse
   _searchIndex() {
     if (this._index) return this._index;
@@ -222,69 +191,106 @@ export class UI {
   }
 
   fullMap(player, state) {
-    const B = this.world.map.bounds, S = this.mapScale;
-    this.openPanel(`<h3>Mappa di Fontaniva</h3>
-      <div id="mapsearch" style="position:sticky;top:-1px;z-index:2;background:rgba(10,9,8,.97);padding:4px 0 8px">
-        <input id="mapq" type="text" placeholder="Cerca una via o un luogo…  (Invio: mostra · doppio clic o ›: vai)" autocomplete="off"
-          style="width:100%;box-sizing:border-box;padding:7px 10px;background:#1b1916;border:1px solid #554;color:#e8dcc4;font:14px Georgia">
-        <div id="mapres" style="max-height:220px;overflow-y:auto"></div>
+    const mv = this.mapView;
+    const btn = 'width:34px;height:34px;margin:0 0 6px;display:block;background:rgba(8,22,32,.9);border:1px solid #6f97a8;color:#dceef5;font:bold 18px Georgia;cursor:pointer';
+    this.openPanel(`<div style="display:flex;gap:16px;align-items:center;margin-bottom:8px">
+        <h3 style="margin:0;white-space:nowrap">Mappa di Fontaniva</h3>
+        <div style="position:relative;flex:1">
+          <input id="mapq" type="text" placeholder="Cerca una via o un luogo…  (Invio: mostra · doppio clic o ›: vai)" autocomplete="off"
+            style="width:100%;box-sizing:border-box;padding:7px 10px;background:#0c1c26;border:1px solid #3d6274;color:#dceef5;font:14px Georgia">
+          <div id="mapres" style="position:absolute;left:0;right:0;top:100%;z-index:3;max-height:240px;overflow-y:auto;background:rgba(6,16,22,.97)"></div>
+        </div>
       </div>
-      <canvas id="bigmap"></canvas><div style="font-size:12px;color:#888;margin-top:6px">Dati cartografici © OpenStreetMap contributors (ODbL) · Foto di riferimento © Mapillary contributors (CC BY-SA 4.0)</div>`, (el) => {
-      const cv = el.querySelector('#bigmap');
-      cv.width = this.mapImg.width; cv.height = this.mapImg.height;
-      const g = cv.getContext('2d');
-      const MX = (x) => (x - B.minX) * S, MY = (y) => (B.maxY - y) * S;
-      let sel = null;
-      const draw = () => {
-        g.drawImage(this.mapImg, 0, 0);
-        g.font = 'bold 13px Georgia';
-        for (const [k, p] of Object.entries(this.world.places)) {
-          if (!state.known.has(k)) continue;
-          const x = MX(p.x), y = MY(p.y);
-          g.fillStyle = '#5a140c'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill();
-          g.fillStyle = '#2a1a10'; g.fillText(p.label, x + 8, y + 4);
-        }
-        if (state.target) {
-          const tx = MX(state.target.x), ty = MY(-state.target.z);
-          g.fillStyle = '#ffcc33'; g.strokeStyle = '#000'; g.lineWidth = 2;
-          g.beginPath(); g.moveTo(tx, ty - 10); g.lineTo(tx + 8, ty); g.lineTo(tx, ty + 10); g.lineTo(tx - 8, ty); g.closePath(); g.stroke(); g.fill();
-          g.fillStyle = '#000'; g.font = 'bold 13px Georgia'; g.fillText('Obiettivo', tx + 12, ty + 4);
-        }
-        const px = MX(player.pos.x), py = MY(-player.pos.z);
-        g.save(); g.translate(px, py); g.rotate(-player.yaw + Math.PI);
-        g.fillStyle = '#0a3a8a'; g.beginPath(); g.moveTo(0, -9); g.lineTo(6, 7); g.lineTo(-6, 7); g.closePath(); g.fill();
-        g.restore();
+      <div style="position:relative">
+        <canvas id="bigmap" style="display:block;width:100%;height:calc(88vh - 150px);background:#081620;cursor:grab;touch-action:none"></canvas>
+        <div style="position:absolute;right:28px;bottom:28px">
+          <button data-z="1" title="Ingrandisci" style="${btn}">+</button><button data-z="-1" title="Riduci" style="${btn}">−</button><button data-z="0" title="Centra su di te" style="${btn}">⌖</button>
+        </div>
+      </div>
+      <div style="font-size:12px;color:#888;margin-top:6px">Rotella: zoom · trascina: sposta · doppio clic: vai qui (debug) · Dati cartografici © OpenStreetMap contributors (ODbL) · Foto di riferimento © Mapillary contributors (CC BY-SA 4.0)</div>`, (el) => {
+      const cv = el.querySelector('#bigmap'), g = cv.getContext('2d');
+      const view = { cx: player.pos.x, cy: -player.pos.z, s: this.mapZoom, w: 0, h: 0 };
+      let sel = null, raf = 0;
+      const known = () => Object.entries(this.world.places).filter(([k]) => state.known.has(k)).map(([, p]) => {
+        const c = p.building != null ? mv.buildingCenter(p.building) : null;
+        return { label: p.label, x: c ? c[0] : p.x, y: c ? c[1] : p.y, building: p.building };
+      });
+      const toScreen = (x, y) => [view.w / 2 + (x - view.cx) * view.s, view.h / 2 - (y - view.cy) * view.s];
+      const toMap = (sx, sy) => [view.cx + (sx - view.w / 2) / view.s, view.cy - (sy - view.h / 2) / view.s];
+      const overlay = () => {
         if (sel) { // risultato della ricerca: via evidenziata e segnaposto
           g.lineCap = 'round'; g.lineJoin = 'round';
           for (const l of sel.lines || []) {
-            g.strokeStyle = 'rgba(230,60,20,0.75)'; g.lineWidth = 6;
-            g.beginPath(); l.forEach(([x, y], i) => (i ? g.lineTo(MX(x), MY(y)) : g.moveTo(MX(x), MY(y)))); g.stroke();
+            g.strokeStyle = 'rgba(230,70,30,0.8)'; g.lineWidth = Math.max(4, 6 * view.s);
+            g.beginPath(); l.forEach(([x, y], i) => { const [a, b] = toScreen(x, y); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke();
           }
-          const x = MX(sel.x), y = MY(sel.y);
-          g.strokeStyle = '#e63c14'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 12, 0, 7); g.stroke();
-          g.fillStyle = '#e63c14'; g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill();
-          g.font = 'bold 14px Georgia'; g.lineWidth = 4; g.strokeStyle = '#f4efe4';
-          g.strokeText(sel.name, x + 16, y + 5); g.fillStyle = '#7a1a08'; g.fillText(sel.name, x + 16, y + 5);
+          const [x, y] = toScreen(sel.x, sel.y);
+          g.strokeStyle = '#ff5a2a'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 12, 0, 7); g.stroke();
+          g.fillStyle = '#ff5a2a'; g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill();
+          g.font = 'bold 15px Georgia'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = '#06121a';
+          g.strokeText(sel.name, x + 17, y); g.fillStyle = '#ffb08a'; g.fillText(sel.name, x + 17, y);
         }
+        if (state.target) {
+          const [tx, ty] = toScreen(state.target.x, -state.target.z);
+          g.fillStyle = '#ffcc33'; g.strokeStyle = '#000'; g.lineWidth = 2;
+          g.beginPath(); g.moveTo(tx, ty - 11); g.lineTo(tx + 8, ty); g.lineTo(tx, ty + 11); g.lineTo(tx - 8, ty); g.closePath(); g.stroke(); g.fill();
+          g.font = 'bold 13px Georgia'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineWidth = 3.5; g.strokeStyle = '#06121a';
+          g.strokeText('Obiettivo', tx + 13, ty); g.fillStyle = '#ffd966'; g.fillText('Obiettivo', tx + 13, ty);
+        }
+        const [px, py] = toScreen(player.pos.x, -player.pos.z);
+        g.save(); g.translate(px, py); g.rotate(-player.yaw + Math.PI);
+        g.fillStyle = '#ff3b30'; g.strokeStyle = '#fff'; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 8); g.lineTo(0, 4); g.lineTo(-8, 8); g.closePath(); g.stroke(); g.fill();
+        g.restore();
       };
-      draw();
-      const panel = document.getElementById('panel');
-      const scrollTo = (y) => { panel.scrollTop = cv.offsetTop + y * (cv.clientWidth / cv.width) - panel.clientHeight / 2; };
+      const draw = () => {
+        raf = 0;
+        const dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
+        if (!w || !h) return;
+        if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+        view.w = w; view.h = h;
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const places = known();
+        mv.sheet(g, view, { places, highlight: places.map((p) => p.building).filter((b) => b != null), overlay });
+      };
+      const B = this.world.map.bounds;
+      const redraw = () => { // la vista resta dentro il foglio
+        view.cx = Math.max(B.minX, Math.min(B.maxX, view.cx)); view.cy = Math.max(B.minY, Math.min(B.maxY, view.cy));
+        if (!raf) raf = requestAnimationFrame(draw);
+      };
+      const zoomAt = (f, sx = view.w / 2, sy = view.h / 2) => {
+        const [mx, my] = toMap(sx, sy);
+        view.s = Math.max(0.12, Math.min(16, view.s * f)); this.mapZoom = view.s;
+        view.cx = mx - (sx - view.w / 2) / view.s; view.cy = my + (sy - view.h / 2) / view.s;
+        redraw();
+      };
+      cv.addEventListener('wheel', (ev) => { ev.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(Math.pow(1.0015, -ev.deltaY), ev.clientX - r.left, ev.clientY - r.top); }, { passive: false });
+      let drag = null;
+      cv.addEventListener('pointerdown', (ev) => { drag = { x: ev.clientX, y: ev.clientY }; cv.setPointerCapture(ev.pointerId); cv.style.cursor = 'grabbing'; });
+      cv.addEventListener('pointermove', (ev) => {
+        if (!drag) return;
+        view.cx -= (ev.clientX - drag.x) / view.s; view.cy += (ev.clientY - drag.y) / view.s;
+        drag = { x: ev.clientX, y: ev.clientY }; redraw();
+      });
+      const end = () => { drag = null; cv.style.cursor = 'grab'; };
+      cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+      el.querySelectorAll('[data-z]').forEach((b) => b.addEventListener('click', () => {
+        const z = +b.dataset.z;
+        if (z) zoomAt(z > 0 ? 1.6 : 1 / 1.6); else { view.cx = player.pos.x; view.cy = -player.pos.z; redraw(); }
+      }));
       // DEBUG: doppio clic sulla mappa = teletrasporto in quel punto (fuori da edifici e acqua)
-      cv.style.cursor = 'crosshair';
-      cv.title = 'Doppio clic: vai qui (debug)';
       cv.addEventListener('dblclick', (ev) => {
-        const r = cv.getBoundingClientRect();
-        const mx = ((ev.clientX - r.left) * (cv.width / r.width)) / S + B.minX;
-        const my = B.maxY - ((ev.clientY - r.top) * (cv.height / r.height)) / S;
+        const r = cv.getBoundingClientRect(), [mx, my] = toMap(ev.clientX - r.left, ev.clientY - r.top);
         this._teleport(player, state, mx, my);
       });
+      const onResize = () => { if (!this.panelOpen) { window.removeEventListener('resize', onResize); return; } redraw(); };
+      window.addEventListener('resize', onResize);
 
       // ricerca
       const q = el.querySelector('#mapq'), res = el.querySelector('#mapres');
       const index = this._searchIndex(), norm = this._norm;
       let hits = [];
-      const show = (h) => { sel = h; draw(); scrollTo(MY(h.y)); };
+      const show = (h) => { sel = h; view.cx = h.x; view.cy = h.y; view.s = Math.max(view.s, 1.6); this.mapZoom = view.s; res.innerHTML = ''; redraw(); };
       const render = () => {
         const s = norm(q.value.trim());
         if (!s) { hits = []; res.innerHTML = ''; return; }
@@ -295,10 +301,10 @@ export class UI {
           const starts = h.key.startsWith(s) || h.key.split(/[\s'-]+/).some((t) => t.startsWith(words[0]));
           return { h, score: (starts ? 0 : 10) + (h.kind === 'luogo' ? 0 : h.kind === 'via' ? 1 : 2) + h.name.length / 100 };
         }).filter(Boolean).sort((a, b) => a.score - b.score).slice(0, 30).map((r) => r.h);
-        res.innerHTML = hits.length ? hits.map((h, i) => `<div data-i="${i}" style="display:flex;gap:8px;align-items:center;padding:4px 8px;cursor:pointer;border-bottom:1px solid #2a2622">
-            <span style="flex:1;color:#e8dcc4">${h.name.replace(/[<&]/g, (c) => (c === '<' ? '&lt;' : '&amp;'))}</span>
-            <span style="color:#8a7a60;font-size:12px">${h.kind}</span>
-            <span data-go="${i}" title="Vai qui (debug)" style="color:#c9a66b;padding:0 6px;font-weight:bold">›</span></div>`).join('')
+        res.innerHTML = hits.length ? hits.map((h, i) => `<div data-i="${i}" style="display:flex;gap:8px;align-items:center;padding:4px 8px;cursor:pointer;border-bottom:1px solid #1c3240">
+            <span style="flex:1;color:#dceef5">${h.name.replace(/[<&]/g, (c) => (c === '<' ? '&lt;' : '&amp;'))}</span>
+            <span style="color:#7fa6b6;font-size:12px">${h.kind}</span>
+            <span data-go="${i}" title="Vai qui (debug)" style="color:#9fd0e2;padding:0 6px;font-weight:bold">›</span></div>`).join('')
           : '<div style="padding:4px 8px;color:#777">Nessun risultato</div>';
       };
       q.addEventListener('input', render);
@@ -319,10 +325,9 @@ export class UI {
         const row = ev.target.closest('[data-i]');
         if (row) { const h = hits[+row.dataset.i]; this._teleport(player, state, h.x, h.y); }
       });
-      res.addEventListener('mouseover', (ev) => { for (const r of res.children) r.style.background = r.contains(ev.target) ? '#2a2420' : ''; });
+      res.addEventListener('mouseover', (ev) => { for (const r of res.children) r.style.background = r.contains(ev.target) ? '#132a36' : ''; });
       setTimeout(() => q.focus(), 0);
-      // centra lo scroll sul giocatore
-      requestAnimationFrame(() => scrollTo(MY(-player.pos.z)));
+      requestAnimationFrame(draw);
     });
   }
 
@@ -351,8 +356,7 @@ export class UI {
     g.save();
     g.clearRect(0, 0, 180, 180);
     g.beginPath(); g.arc(R, R, R - 1, 0, 7); g.clip();
-    g.fillStyle = 'rgba(10,10,10,.75)'; g.fillRect(0, 0, 180, 180);
-    const B = this.world.map.bounds, ms = this.mapScale;
+    g.fillStyle = 'rgba(8,22,32,.85)'; g.fillRect(0, 0, 180, 180);
     const t = performance.now() / 1000;
     g.translate(R, R);
     g.rotate(player.camYaw); // la direzione della telecamera è sempre in alto
@@ -362,9 +366,16 @@ export class UI {
       for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(200,200,200,${Math.random() * 0.25})`; g.fillRect(Math.random() * 180 - R, Math.random() * 180 - R, 2, 2); }
       g.rotate(player.camYaw);
     } else {
-      const k = S / ms;
+      // la mappa vettoriale si disegna in un foglio 1:1 attorno al giocatore, rifatto solo dopo 120 m: qui basta copiarlo ruotato
+      const CR = 260, px = player.pos.x, py = -player.pos.z;
+      if (!this._mmc || Math.hypot(px - this._mmc.cx, py - this._mmc.cy) > 120) {
+        const c = this._mmc?.c || document.createElement('canvas'); c.width = c.height = CR * 2;
+        const cg = c.getContext('2d'); cg.fillStyle = '#081620'; cg.fillRect(0, 0, CR * 2, CR * 2);
+        cg.save(); cg.translate(CR, CR); this.mapView.paint(cg, px, py, S, (CR / S) * 1.42, { minimap: true }); cg.restore();
+        this._mmc = { c, cx: px, cy: py };
+      }
       g.globalAlpha = 0.9 - disturbed;
-      g.drawImage(this.mapImg, -(player.pos.x - B.minX) * S, -(B.maxY + player.pos.z) * S, this.mapImg.width * k, this.mapImg.height * k);
+      g.drawImage(this._mmc.c, -CR + (this._mmc.cx - px) * S, -CR + (py - this._mmc.cy) * S);
       g.globalAlpha = 1;
     }
 
