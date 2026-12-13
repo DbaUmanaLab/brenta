@@ -226,24 +226,6 @@ function urn(kit, x, y, z) {
 // ---------------------------------------------------------------- facciate fotografate
 const PINK_RUSTIC = { h: 8.2, floors: 2, groundH: 3.6, wall: '#efcdb8', trim: '#f2ede3', rustic: '#bfbdb6', grates: true, shutter: '#8a5a3a', closed: 0.3, surround: 0.2, roof: 'hip', roofCol: '#8f5a46', pitch: 0.38, eave: 0.6, winW: 1.0, winH: 1.5, spacing: 3.3 };
 
-function veranda(kit, d) {
-  // veranda vetrata del bar con tenda a botte (foto 3)
-  const { L } = d, x0 = 1.0, x1 = Math.min(L - 1.0, 10.5), D = 2.4, H = 2.7;
-  kit.box('matte', '#d9d4c8', x0, x1, 0, 0.9, 0, D); // muretto
-  for (let x = x0 + 0.6; x < x1 - 0.5; x += 2.2) kit.box('brick', '#c76a52', x, x + 1.4, 0.2, 0.75, D, D + 0.02); // grigliato in cotto
-  kit.box('glass', '#3d4c56', x0 + 0.05, x1 - 0.05, 0.9, H, D - 0.06, D - 0.02);
-  kit.box('glass', '#3d4c56', x0, x0 + 0.04, 0.9, H, 0, D);
-  kit.box('glass', '#3d4c56', x1 - 0.04, x1, 0.9, H, 0, D);
-  for (let x = x0; x <= x1 + 0.01; x += (x1 - x0) / 5) kit.box('dark', '#33302c', x - 0.05, x + 0.05, 0.9, H, D - 0.08, D);
-  kit.box('dark', '#33302c', x0, x1, H - 0.1, H, 0, D);
-  // tenda a botte
-  const g = new THREE.CylinderGeometry(D / 2 + 0.25, D / 2 + 0.25, x1 - x0 + 0.3, 16, 1, true, 0, Math.PI);
-  g.rotateZ(Math.PI / 2); g.rotateX(-Math.PI / 2); g.scale(1, 0.55, 1); g.translate((x0 + x1) / 2, H, D / 2);
-  kit.add('matte', g, '#e5dcc6');
-  kit.box('matte', '#e5dcc6', x0 - 0.15, x1 + 0.15, H - 0.35, H + 0.05, D + 0.2, D + 0.26); // mantovana
-  d.ctx.sign(d.F, (x0 + x1) / 2, H - 0.15, D + 0.28, 3.2, 0.4, 'BAR', { bg: null, fg: '#8a7d68', font: 'bold 70px Georgia' });
-}
-
 function mural(kit, d) {
   // scala esterna con murale (foto 2)
   const x = d.L - 3.2;
@@ -338,9 +320,6 @@ const VC_SPECS = {
   // lato nord dopo il Duomo: case gialle e arancio (foto 2)
   367676231: { h: 9, floors: 3, wall: '#e8b866', trim: '#efe2c4', shutter: '#6a4a30', roof: 'hip', roofCol: '#8d5a44', eave: 0.8 },
   367673232: { h: 8.4, floors: 2, wall: '#e9cf8f', trim: '#f0e6cc', shutter: '#3e5c40', roof: 'hip', roofCol: '#8d5a44' },
-  367672494: { h: 8.4, floors: 2, wall: '#e7a77a', trim: '#f0e3d2', shutter: '#6a4a30', roof: 'hip', roofCol: '#8d5a44' },
-  // bar con veranda vetrata e balcone lungo (foto 3)
-  367674066: { h: 6.8, floors: 2, groundH: 3.2, wall: '#ebdfc3', trim: '#e2d6ba', shutter: '#2c6672', shutterType: 'roller', roof: 'hip', roofCol: '#8a6050', eave: 1.4, pitch: 0.3, longBalcony: [1], railStep: 0.22, winW: 1.3, ac: 1, decorate: veranda },
   // pizzeria rosa (foto 4) e aiuola rialzata davanti
   367675544: { h: 10, floors: 3, groundH: 3.6, ground: 'shops', noShopSigns: true, wall: '#eaa68c', trim: '#f3eee6', surround: 0.26, shutter: '#6b4a3a', shutterType: 'roller', roof: 'hip', roofCol: '#8a5a48', eave: 1.2, pitch: 0.3, winW: 1.3, winH: 1.75, spacing: 3.6, frame: '#4a3a30', decorate: pizzeria },
   // casa arancio con garage verdi (foto 5)
@@ -2980,11 +2959,8 @@ const CH_ROOF = { roof: 'hip', roofCol: '#9a5c44', eave: 0.7, pitch: 0.32 };
 const CH_GABLE = { roof: 'gable', roofCol: '#8a5a44', eave: 0.5, pitch: 0.42 };
 const CH_SPECS = {
   367675854: { h: 6.8, floors: 2, wall: '#d9cdb6', trim: '#c9bca4', shutter: '#5a4a3a', shutterType: 'wood', closed: 0.5, archDoor: true, pebbleBase: 0.9, ...CH_GABLE },
-  367675174: { h: 6.5, floors: 2, wall: '#e4e2dc', trim: '#d2cfc6', shutter: '#6a4a30', shutterType: 'roller', door: '#a8acb0', ...CH_ROOF },
   367675372: { h: 9.3, floors: 3, groundH: 3.0, wall: '#e9e8c8', trim: '#f2f0dc', shutter: '#3e6a46', shutterType: 'wood', ...CH_ROOF },
   367675811: { h: 8.3, floors: 2, groundH: 3.4, wall: '#efd9a8', trim: '#f6ecd2', shutter: '#f2f0ea', shutterType: 'roller', ...CH_ROOF, decorate: flowerSills },
-  367674383: { h: 9.2, floors: 3, groundH: 3.0, wall: '#e8a868', trim: '#f4dcc0', shutter: '#6a4a30', shutterType: 'wood', balcony: true, railCol: '#2a2a28', ...CH_ROOF },
-  367671141: { h: 10, floors: 3, groundH: 3.4, ground: 'shops', wall: '#ecd290', trim: '#f4e8c8', shutter: '#6a4a30', shutterType: 'roller', longBalcony: [1, 2], railCol: '#3a3a38', ...CH_ROOF },
   367673576: { h: 6.2, floors: 2, wall: '#cbbfa6', trim: '#b9ae98', shutter: '#3e5a3e', shutterType: 'wood', closed: 0.8, rustic: '#a89c86', ...CH_GABLE, decorate: oldHouse },
   367674967: { h: 8.5, floors: 2, groundH: 3.2, wall: '#e89a6a', trim: '#f4d8c4', shutter: '#3e6a46', shutterType: 'roller', plinth: '#b9b1a2', ...CH_ROOF },
   367675536: { h: 7.4, floors: 2, wall: '#e89a6a', trim: '#f4d8c4', shutter: '#3e6a46', shutterType: 'roller', plinth: '#b9b1a2', ...CH_ROOF },
@@ -6702,10 +6678,9 @@ const STREETS = [
   {
     key: 'chiesa', start: [-50, -19], W2: 3,
     match: (r) => r.name === 'Via Chiesa' || (r.name === 'Piazza del Sagrato' && r.t === 'unclassified'),
-    sidewalk: (q) => q.x < 150, fence: (q) => q.x >= 140,
+    sidewalk: (q) => q.x < 150 && !(q.x > 43 && q.x < 112), fence: (q) => q.x >= 140,
     zebras: [[-38, -22.5], [20.5, -12], [46, -9.5], [204, 8.5], [322, 31.5]],
     zones: [ // rilievo Street View (s lungo la via verso est; sd -1 = nord, +1 = sud)
-      { sd: -1, s0: 136, s1: 148, style: 'greenSheet', gate: false },
       { sd: -1, s0: 296, s1: 312, style: 'brickPebble' },
       { sd: -1, s0: 318, s1: 330, style: 'hedge' },
       { sd: -1, s0: 334, s1: 352, style: 'gabion', gate: false },
@@ -6735,7 +6710,7 @@ const STREETS = [
     ],
     extras: chiesaExtras,
     cars: [[92, -4, 1], [128, 1, -1], [175, 8, -1], [305, 28, -1], [372, 41, 1]], // (258, 17): posto dell'auto di Marco, davanti a casa
-    polesFrom: 140, polesSide: -1,
+    polesFrom: 176, polesSide: -1,
   },
   {
     key: 'verdi', start: [384, 43], W2: 2.75,
@@ -7912,7 +7887,7 @@ function buildStreet(scene, world, def, P, kit, ctx) {
     // linee di bordo continue
     for (const sd of [-1, 1]) quad(q.x + q.rx * sd * (W2 - 0.3), q.y + q.ry * sd * (W2 - 0.3), q.tx, q.ty, 1.55, 0.12);
     // mezzeria tratteggiata 3 m pieno / 3 m vuoto; noCenter: stradina con le sole linee di bordo
-    if (!def.noCenter && Math.floor(s / 1.5) % 4 < 2) quad(q.x, q.y, q.tx, q.ty, 1.53, 0.12);
+    if (!def.noCenter && !(def.key === 'chiesa' && q.x > 40 && q.x < 112) && Math.floor(s / 1.5) % 4 < 2) quad(q.x, q.y, q.tx, q.ty, 1.53, 0.12);
   }
   const zebra = (x, y, tx, ty, w) => { // strisce parallele all'asse della strada attraversata
     const nx = -ty, ny = tx;

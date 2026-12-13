@@ -13,6 +13,7 @@ import { buildCondo, condoSkip, near, FR, WALL } from './condo.js';
 import { buildPassaggio } from './passaggio.js';
 import { buildPatronato } from './patronato.js';
 import { buildScuola, prepareScuola } from './scuola.js';
+import { buildPizzeria } from './pizzeria.js';
 
 // ---------------------------------------------------------------- mappa
 const NA = [-316.2, -13.4], NB = [-283.4, -0.9]; // l'asse OSM passa troppo vicino al condominio: la carreggiata vera è un metro più a nord
@@ -279,6 +280,7 @@ export function buildAlpini(scene, world, T) {
   buildPassaggio(o, CH, mkChain);
   buildScuola(o, mkChain); // retro della scuola primaria, parcheggio, cortile, via Monte Grappa
   buildPatronato(o); // centro: patronato e fianco del Duomo, con gli stessi attrezzi
+  buildPizzeria(o, mkChain); // via Chiesa: pizzeria chiusa, case di fronte, condominio col parcheggio
   I(); kit.build(scene, mats);
 }
 

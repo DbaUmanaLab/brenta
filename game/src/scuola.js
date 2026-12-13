@@ -69,13 +69,9 @@ const plateTex = () => cv(1024, 160, (g, w, h) => { g.fillStyle = '#2d4a6e'; g.f
 
 const CREAM = '#e7decc', YEL = '#e8d481', TAUPE = '#b3a297', WHITE = '#e9ecec', GUT = '#a4abae', ROOF = '#9a5c44', STEEL = '#7f898f', RED = '#9c5a54';
 
-// ---------------------------------------------------------------- costruzione
-export function buildScuola(o, mkChain) {
-  const { kit, mats, world } = o, std = (map, x = {}) => new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.93, side: THREE.DoubleSide, ...x }), flat = { polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -16 };
-  Object.assign(mats, { s_cream: std(streaks(2048, 620, CREAM, 71)), s_yel: std(streaks(1024, 512, YEL, 72, 0.5)), s_taupe: std(streaks(2048, 540, TAUPE, 73, 0.3)), s_stone: std(stoneTex()), s_wire: std(wireTex(), { alphaTest: 0.3, transparent: true, roughness: 0.6, metalness: 0.3 }),
-    s_ev: std(evTex(), { ...flat, alphaTest: 0.4, transparent: true }), s_col: std(chargerTex(), { roughness: 0.4 }), s_one: std(oneWayTex(), { side: THREE.FrontSide }), s_plate: std(plateTex()) });
-  for (const [k, f] of Object.entries(SIGNS)) mats['sg_' + k] = std(cv(128, 128, (g) => { g.clearRect(0, 0, 128, 128); f(g); }), { transparent: true, alphaTest: 0.5, roughness: 0.5, side: THREE.FrontSide });
-  const q = attrezzi(o), fr = (k) => facadeFrame(W(F[k][0]), W(F[k][1]), F[k][2]);
+// attrezzi per facciate: quelli del patronato più finestre incassate, falde, gronde e pluviali
+export function serramenti(o) {
+  const { kit } = o, q = attrezzi(o);
   // finestra incassata nella mazzetta: telaio bianco a n ante, vetro che riflette il cielo, davanzale sottile
   q.win = (x, y, w, h, n = 1, { z = -0.24, c = WHITE, trans = 0, blind = 0 } = {}) => {
     kit.box('glass', ['#71879a', '#5f7486', '#8196a6'][Math.round(x * 3) % 3], x - w / 2, x + w / 2, y, y + h, z - 0.03, z);
@@ -91,6 +87,16 @@ export function buildScuola(o, mkChain) {
   };
   q.gutter = (x0, x1, y, z) => { const g = new THREE.CylinderGeometry(0.085, 0.085, x1 - x0, 8); g.rotateZ(Math.PI / 2); g.translate((x0 + x1) / 2, y, z); kit.add('metal', g, GUT); kit.box('metal', '#b7bdbf', x0, x1, y - 0.02, y + 0.12, z - 0.12, z + 0.02); };
   q.down = (x, y1, z = 0.1) => { o.cyl('metal', GUT, x, z, 0.05, 0.05, 1.3, y1, 8); o.cyl('metal', '#25282b', x, z, 0.06, 0.06, 0, 1.3, 8); for (const y of [2.4, 4.6, 6.8]) if (y < y1) kit.box('metal', GUT, x - 0.07, x + 0.07, y, y + 0.04, 0, z + 0.06); };
+  return q;
+}
+
+// ---------------------------------------------------------------- costruzione
+export function buildScuola(o, mkChain) {
+  const { kit, mats, world } = o, std = (map, x = {}) => new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.93, side: THREE.DoubleSide, ...x }), flat = { polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -16 };
+  Object.assign(mats, { s_cream: std(streaks(2048, 620, CREAM, 71)), s_yel: std(streaks(1024, 512, YEL, 72, 0.5)), s_taupe: std(streaks(2048, 540, TAUPE, 73, 0.3)), s_stone: std(stoneTex()), s_wire: std(wireTex(), { alphaTest: 0.3, transparent: true, roughness: 0.6, metalness: 0.3 }),
+    s_ev: std(evTex(), { ...flat, alphaTest: 0.4, transparent: true }), s_col: std(chargerTex(), { roughness: 0.4 }), s_one: std(oneWayTex(), { side: THREE.FrontSide }), s_plate: std(plateTex()) });
+  for (const [k, f] of Object.entries(SIGNS)) mats['sg_' + k] = std(cv(128, 128, (g) => { g.clearRect(0, 0, 128, 128); f(g); }), { transparent: true, alphaTest: 0.5, roughness: 0.5, side: THREE.FrontSide });
+  const q = serramenti(o), fr = (k) => facadeFrame(W(F[k][0]), W(F[k][1]), F[k][2]);
 
   const B = new Map(world.map.buildings.map((b) => [b.id, b]));
   braccio(o, q, fr); giallo(o, q, fr); if (B.has(LOW)) corpoBasso(o, q, B.get(LOW));

@@ -22,6 +22,7 @@ import { makeCarModel, bakeStaticCars } from './vehicle.js';
 import { addTree } from './trees.js';
 import { prepareRoggia, buildRoggia } from './roggia.js';
 import { prepareAlpini, buildAlpini } from './alpini.js';
+import { prepareChiesa } from './pizzeria.js';
 import { preparePatronato, narrowSagrato, patronatoDoor } from './patronato.js';
 import { E } from './engine.js';
 
@@ -305,6 +306,7 @@ export function buildWorld(scene, map) {
   const col = new Collision();
   const world = { map, collision: col, textures: T, lamps: [], places: {}, roadGraph: null, riverPolys: [], doors: {}, flickerLamps: [], groundY: () => 0 };
   preparePatronato(map); // piazza del Sagrato 5: facciata unica, strada stretta accanto al Duomo
+  prepareChiesa(map); // via Chiesa: asse a metà fra le case, pizzeria arretrata
   prepareStreets(map); // allarga via Chiesa e riserva le sue case alla ricostruzione dettagliata
   narrowSagrato(map);
   prepareUnderpasses(map); // trincee dei sottopassi ferroviari: buco nel terreno, strade incassate
@@ -674,7 +676,7 @@ function buildLamps(scene, map, world) {
       acc += len;
     }
   }
-  const lamps = spots.filter((s) => !world.collision.polyAt(s.x, toZ(s.y)) && world.roadDepth(s.x, s.y) < 0.1); // non dentro una casa né in una strada che incrocia
+  const Z = map.lampless, lamps = spots.filter((s) => !(Z && s.x > Z[0] && s.x < Z[2] && s.y > Z[1] && s.y < Z[3]) && !world.collision.polyAt(s.x, toZ(s.y)) && world.roadDepth(s.x, s.y) < 0.1); // non dentro una casa né in una strada che incrocia
   const { body: pole, glass: bulbG, bulb: B } = lampModel();
   const poles = new THREE.InstancedMesh(pole, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.4 }), lamps.length);
   const bulbM = new THREE.MeshBasicMaterial({ color: '#ffd9a0' });
