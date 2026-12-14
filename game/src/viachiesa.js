@@ -633,14 +633,6 @@ function chapelGS(kit, bd) {
 }
 
 // ---- decorazioni di facciata
-function showroomFront(kit, d) { // showroom arancione con tettoia in coppi (foto 4-5)
-  const { L, groundH, ctx, F } = d;
-  const g = new THREE.BoxGeometry(L + 0.6, 0.12, 1.5); g.rotateX(0.32); g.translate(L / 2, groundH + 0.1, 0.7); kit.add('roof', g, '#9c5a40');
-  kit.box('matte', '#6a4a36', -0.3, L + 0.3, groundH - 0.2, groundH - 0.05, 0, 1.4);
-  for (const x of [0.4, L / 2, L - 0.4]) kit.box('matte', '#6a4a36', x - 0.08, x + 0.08, 0, groundH - 0.1, 1.25, 1.4);
-  ctx.sign(F, L * 0.3, groundH - 0.75, 0.09, 2.4, 0.4, 'SHOW ROOM', { bg: null, fg: '#f4f1ea', font: 'bold 72px Arial', h: 85 });
-  ctx.sign(F, L * 0.72, groundH - 0.75, 0.09, 2.4, 0.4, 'ARREDO BAGNO', { bg: null, fg: '#f4f1ea', font: 'bold 60px Arial', h: 85 });
-}
 function farVilla(kit, d) { // villa bianca in fondo al viale (foto 15): loggia a tre arcate
   const { L, groundH } = d;
   const c = L / 2, w = 1.6;
@@ -656,11 +648,9 @@ const MC_SPECS = {
   367670973: { h: 7, floors: 2, wall: '#ebe3d2', trim: '#f4efe4', shutter: '#9a8a70', shutterType: 'roller', longBalcony: [1], railCol: '#d8dcdc', roof: 'hip', roofCol: '#8f5a46', eave: 1.0, pitch: 0.3 },
   367673852: { h: 7, floors: 2, wall: '#e9dcc2', trim: '#f2ebdc', shutter: '#7a5a3a', roof: 'hip', roofCol: '#9a5c44', eave: 1.0, pitch: 0.32 },
   367670768: { h: 7.5, floors: 2, wall: '#e3a35e', trim: '#efe3cc', shutter: '#6a4a30', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.32 },
-  367670520: { h: 7.2, floors: 2, groundH: 3.6, ground: 'showroom', wall: '#ea983f', trim: '#f2dcb4', shutter: '#3e4a3e', frame: '#5a4a3a', roof: 'hip', roofCol: '#9a5a40', eave: 0.6, pitch: 0.3, decorate: showroomFront, mainDir: [-0.7, 0.7] },
   367672773: { h: 9.6, floors: 3, wall: '#ecd27a', trim: '#f2ead2', shutter: '#5c4632', shutterType: 'roller', longBalcony: [1, 2], railCol: '#8c8f90', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
-  367671337: { h: 7, floors: 2, wall: '#e6c45e', rustic: '#c95b40', trim: '#efe4c6', shutter: '#6a4a30', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.32 },
-  367675104: { h: 6.5, floors: 2, wall: '#e6c45e', rustic: '#c95b40', trim: '#efe4c6', shutter: '#6a4a30', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.32 },
   // 367675788 (palazzina rossa a est dell'ottica con la casetta gialla), 367672464 (torre col ponteggio): marconi.js
+  // 367670520 (blocco dei negozi), 367671337 + 367675104 (casa col poggiolo): marconi.js
   // 367670160 (casa rossa coi poggioli verdi), 367670291 + 367674929 (villette a schiera a est della pizzeria): marconi.js
   // 367670968, 367673400, 367675720, 367675410, 367669890: palazzine di fronte al bar, in dettaglio in marconi.js
   367675493: { h: 8.5, floors: 3, wall: '#e8d7b4', trim: '#f2ead8', shutter: '#6a4a30', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.32 },
@@ -678,8 +668,8 @@ const MC_SPECS = {
 };
 const MC_CUSTOM = { [VGS.center]: villaCenter, [VGS.west]: villaWing, [VGS.east]: villaWing, [VGS.chapel]: chapelGS };
 const MC_FENCE = {
-  367670973: 'concrete', 367673852: 'hedge', 367670768: 'hedge', 367670520: 'brickRail', 367672773: 'brickRail',
-  367671337: 'modern', 367675104: 'modern',
+  367670973: 'concrete', 367673852: 'hedge', 367670768: 'hedge', 367672773: 'brickRail',
+  367671337: 'none', 367675104: 'none', 367670520: 'none',
   367675589: 'none', 367675601: 'none', 367675949: 'none', 367670575: 'none', 367675620: 'none', 367675258: 'none', 367675186: 'none', 367675922: 'none', 367673123: 'none', 367675788: 'none', 367670160: 'none', 367672464: 'none', 367670291: 'none', 367674929: 'none',
 };
 
@@ -6571,6 +6561,7 @@ const STREETS = [
       { sd: 1, s0: 69, s1: 99, style: 'none' },                    // cancello con le statue
       { sd: 1, s0: 101, s1: 168, style: 'brickPebbleTall', gate: false }, // muro in mattoni e sassi (foto 4)
       { sd: 1, s0: 174, s1: 234, style: 'none' },                    // villette a schiera col muretto e i cancelli (marconi.js)
+      { sd: -1, s0: 106, s1: 180, style: 'none' },                   // casa col poggiolo, stradina e blocco dei negozi (marconi.js)
       { sd: -1, s0: 180, s1: 232, style: 'none' },                   // campo con la casa diroccata, cancelli e carrareccia (marconi.js)
       { sd: 1, s0: 234, s1: 308, style: 'none' },                    // prato, casa bianca e parco dei cipressi fino alla pizzeria (marconi.js)
       // (il muro con la cancellata del parco della villa bianca, s 384-478, è in civici.js)
@@ -6906,8 +6897,8 @@ const STREETS = [
       { sd: -1, s0: 32, s1: 42, style: 'none' },                       // passo carraio e tettoia
       { sd: -1, s0: 44, s1: 60, style: 'mesh' },
       { sd: -1, s0: 60, s1: 90, style: 'brickRail' },
-      { sd: -1, s0: 96, s1: 126, style: 'concrete', gate: false },     // officina ocra a filo strada
-      { sd: -1, s0: 126, s1: 145, style: 'none' },
+      { sd: -1, s0: 96, s1: 114, style: 'concrete', gate: false },     // officina ocra a filo strada
+      { sd: -1, s0: 114, s1: 145, style: 'none' },                       // piazzale del blocco dei negozi con la ringhiera in curva (marconi.js)
       { sd: 1, s0: 6, s1: 14, style: 'concrete' },
       { sd: 1, s0: 44, s1: 56, style: 'hedge' },
       { sd: 1, s0: 64, s1: 82, style: 'concrete' },
