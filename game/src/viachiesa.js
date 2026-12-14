@@ -4767,8 +4767,7 @@ const PZ_SPECS = {
   // residence chiaro dagli scuri rossi attorno alla piazzetta
   367670546: { ...PZ_RES, skipEdge: condoSkip }, 367671383: { ...PZ_RES, decorate: bayBalconies },
   367675028: PZ_INN, 367670843: PZ_INN, 367673044: { ...PZ_INN, ground: undefined, wall: '#cfcacb', closed: 1 },
-  // vecchia casa dall'intonaco annerito all'imbocco di via Maglio
-  367674422: { h: 8.8, floors: 3, groundH: 3.1, wall: '#b9b2a2', trim: '#a39c8c', shutter: '#6a4038', shutterType: 'wood', closed: 0.5, noBand: true, roof: 'hip', roofCol: '#7e6a58', eave: 0.4, pitch: 0.34, decorate: peeling },
+  // (la vecchia casa dall'intonaco annerito all'imbocco di via Maglio è in romanord.js)
   // lato sud di via Roma (la casa del cortile e la veranda sono in fornaci.js)
   367675693: { h: 9.0, floors: 3, groundH: 3.2, wall: '#d5d0b6', trim: '#c6c0a6', shutter: '#3a4640', shutterType: 'wood', closed: 0.8, archDoor: true, balcony: true, railCol: '#5a6a5a', roof: 'hip', roofCol: '#8a6650', eave: 0.6, pitch: 0.28 },
   367675317: { h: 12.6, floors: 4, groundH: 3.2, wall: '#c8623c', trim: '#8a4a3a', shutter: '#8a8680', shutterType: 'roller', balconies: true, railCol: '#4a3a38', roof: 'hip', roofCol: '#8a5a48', eave: 0.9, pitch: 0.25 },

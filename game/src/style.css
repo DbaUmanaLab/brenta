@@ -85,6 +85,14 @@ body.in-scene #hud { visibility: hidden; }
 #title button { font: inherit; font-size: 20px; letter-spacing: 4px; padding: 12px 48px; background: rgba(10,8,6,.55);
   color: #ddd; border: 1px solid #776; cursor: pointer; }
 #title button:hover { background: #2a1d14; }
-#loading { color: #b8b8b8; }
+#loading { color: #b8b8b8; width: min(420px, 80vw); }
+#load-bar { position: relative; height: 6px; overflow: hidden; background: rgba(10,8,6,.6); border: 1px solid #554c40; box-shadow: 0 0 8px #000; }
+#load-fill { height: 100%; width: 0; background: linear-gradient(90deg, #8a7a5c, #d9ccb0); transition: width .3s ease-out; }
+/* riflesso che scorre: gira sul compositor, quindi si muove anche mentre una fase lunga tiene occupato il thread */
+#load-bar::after { content: ''; position: absolute; inset: 0; width: 30%; background: linear-gradient(90deg, transparent, rgba(255,240,210,.35), transparent);
+  animation: load-shine 1.6s linear infinite; }
+@keyframes load-shine { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+#load-text { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; letter-spacing: 1px; }
+#load-pct { color: #8a8a86; }
 #controls { margin-top: 40px; font-size: 13px; color: #b4b0a8; line-height: 1.8; }
 #credits { position: absolute; bottom: 14px; font-size: 11px; color: #8a8a86; text-shadow: 0 1px 4px #000; }

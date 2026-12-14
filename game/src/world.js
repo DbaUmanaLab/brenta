@@ -308,7 +308,8 @@ function buildingGeom(b, rand) {
 }
 
 // --- costruzione ---------------------------------------------------------
-export function buildWorld(scene, map) {
+export async function buildWorld(scene, map, step = async () => {}) { // step(chiave): inizio di una fase, per la barra di caricamento (main.js)
+  await step('prepare');
   SCENE = scene;
   const T = makeTextures();
   const col = new Collision();
@@ -330,6 +331,7 @@ export function buildWorld(scene, map) {
   prepareBar(map); // corpo basso del Palladio col portico (collider arretrato), fontana scavata nella piazza
   prepareMunicipio(map); // municipio 7 m più vicino a via Roma, come sul satellite
   preparePasticceria(map); // villa della pasticceria 2,4 m più a sud e ruotata, come nelle foto di via Roma
+  await step('ground');
   world.roadDepth = makeRoadDepth(map); // dopo le prepare*, che cambiano le larghezze
 
   const b = map.bounds;
@@ -409,6 +411,7 @@ export function buildWorld(scene, map) {
   }
 
   // Strade
+  await step('roads');
   const roadMat = asRoad(new THREE.MeshStandardMaterial({ color: '#4a4a4c', vertexColors: true, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 }), 'lane');
   const isSoft = (r) => ['path', 'track', 'footway', 'steps'].includes(r.t), nodeKey = (p) => Math.round(p[0] * 5) + ',' + Math.round(p[1] * 5), deg = new Map();
   for (const r of map.roads) if (!isSoft(r)) r.pts.forEach((p, i) => { const k = nodeKey(p); deg.set(k, (deg.get(k) || 0) + (i && i < r.pts.length - 1 ? 2 : 1)); });
@@ -454,6 +457,7 @@ export function buildWorld(scene, map) {
   }
 
   // Edifici, a riquadri per il frustum culling
+  await step('houses');
   const wallMat = new THREE.MeshStandardMaterial({ map: T.wall, vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
   const indMat = new THREE.MeshStandardMaterial({ map: T.industrial, vertexColors: true, roughness: 0.8, metalness: 0.2, side: THREE.DoubleSide });
   const stoneMat = new THREE.MeshStandardMaterial({ map: T.stone, vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
@@ -516,18 +520,24 @@ export function buildWorld(scene, map) {
 
   // vie ricostruite e luoghi del centro: tutto statico, le loro aggiunte alla scena vengono congelate
   const still = E.bridge.staticScene(scene);
+  await step('landmarks');
   buildLandmarks(scene, world, T);
+  await step('streets');
   buildStreets(still, world, T);
+  await step('civic');
   buildCivic(still, world, T);
+  await step('roggia');
   buildRoggia(still, world, T);
   buildAlpini(still, world, T);
   buildHedges(); // ciuffi di foglie istanziati sulle siepi registrate da vie e luoghi
   bakeStaticCars(scene);
 
+  await step('trees');
   buildTrees(scene, map, col, world);
   buildLamps(scene, map, world);
   world.lamps.push(...(world.extraLamps || []));
   buildProps(scene, map, world, T);
+  await step('brenta');
   buildBrenta(scene, world, T); // terreno della valle, ponti, greto
   world.roadGraph = buildRoadGraph(map.roads);
   buildUnderpasses(SCENE, world, T);

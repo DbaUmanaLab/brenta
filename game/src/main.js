@@ -44,15 +44,45 @@ const post = new Post(sky, env);
 const precip = new Precipitation();
 const puddles = new Puddles(); // pozzanghere (puddles.js): i materiali del suolo le ricevono dal ponte
 
+// --- barra di caricamento: ogni fase pesa quanto è durata all'avvio precedente (localStorage); la prima volta, una stima
+const LOAD_STEPS = [
+  ['map', 'Mappa di Fontaniva', 300], ['river', 'Valle del Brenta', 300], ['cars', 'Automobili', 300], ['prepare', 'Piante degli edifici', 200],
+  ['ground', 'Terreno e acque', 400], ['roads', 'Strade', 500], ['houses', 'Case', 1500], ['landmarks', 'Duomo, piazze e monumenti', 1500],
+  ['streets', 'Vie del centro', 3000], ['civic', 'Palazzi e negozi', 4000], ['roggia', 'Roggia e via degli Alpini', 800],
+  ['trees', 'Alberi, lampioni e arredi', 1000], ['brenta', 'Argini e ponti', 800], ['sync', 'Preparazione della scena', 3000],
+  ['grass', 'Erba e foglie', 1500], ['near', 'Alberi vicini', 500],
+];
+const loadBar = (() => {
+  const KEY = 'brenta.loadTimes', fill = document.getElementById('load-fill'), label = document.getElementById('load-step'), pct = document.getElementById('load-pct');
+  let past = {}; try { past = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* nessuna misura salvata */ }
+  const w = LOAD_STEPS.map(([k, , est]) => Math.max(20, past[k] ?? est)), total = w.reduce((a, b) => a + b, 0), took = {};
+  let cur = null, t0 = performance.now();
+  const frame = () => new Promise((r) => { let done = false; const go = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 120); });
+  const set = (f) => { fill.style.width = `${(f * 100).toFixed(1)}%`; pct.textContent = `${Math.round(f * 100)}%`; };
+  const close = () => { const t = performance.now(); if (cur) took[cur] = Math.round(t - t0); t0 = t; };
+  return {
+    async step(key) { // inizio di una fase: la barra arriva alla somma delle fasi precedenti, poi si lascia disegnare la pagina
+      close(); cur = key; const i = LOAD_STEPS.findIndex(([k]) => k === key); if (i < 0) return;
+      set(w.slice(0, i).reduce((a, b) => a + b, 0) / total); label.textContent = `${LOAD_STEPS[i][1]}\u2026`; await frame();
+    },
+    done() { close(); cur = null; set(1); try { localStorage.setItem(KEY, JSON.stringify(took)); } catch { /* spazio pieno o vietato */ } },
+  };
+})();
+const step = (k) => loadBar.step(k);
+
+await step('map');
 const map = await (await fetch('/map/fontaniva.json')).json();
+await step('river');
 map.brenta = await loadBrenta(); // quote e classi della valle del fiume (scripts/build_brenta.py)
+await step('cars');
 await loadCarPack();
-const world = buildWorld(scene, map);
+const world = await buildWorld(scene, map, step);
 // priorità delle luci (conta solo se il cluster non è disponibile): lampioni prima dei ceri dei capitelli
 for (const L of world.lampLights) L.userData.priority = 8;
 for (const s of world.shrines || []) s.light.userData.priority = 1;
 for (const [w] of world.waters) { w.material.addToRenderList(sky.mesh); w.material.addToRenderList(sky.dome); }
 bridge.keep = new Set(world.grassSources.map((s) => s.mesh)); // le superfici dell'erba non si fondono con le altre (maschera)
+await step('sync');
 bridge.sync(scene); // prima copia della città: le mesh statiche servono alla maschera dell'erba
 const statics = bridge.meshes();
 world.reflectRoggia?.(statics); // la roggia di via Maglio riflette ciò che le sta attorno
@@ -62,10 +92,13 @@ const enemies = new Enemies(scene, world, audio);
 const ui = new UI(world, input);
 ui.stage = new Stage(scene); // personaggi dentro le foto dei luoghi
 const vehicle = new Vehicle(scene, world, audio, world.car);
+await step('grass');
 const grass = new Grass(world, statics);
 const leaves = new Leaves(world, statics);
+await step('near');
 const trees = new NearTrees();
 await trees.ready;
+loadBar.done();
 const game = { scene, camera, engine: E.engine, babylon: E.scene, bridge, post, sky, precip, puddles, grass, leaves, trees, world, player, enemies, env, ui, input, audio, vehicle };
 const story = new Story(game);
 const locator = new Locator(world);
