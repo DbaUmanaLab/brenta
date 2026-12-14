@@ -881,15 +881,6 @@ function boardedFront(kit, d) { // casa vecchia scrostata: aperture del piano te
   railing(kit, c - 1.0, c + 1.0, groundH + 0.1, 0.75, 0.95, 0.1, '#1e1e1e');
   void ctx;
 }
-function ornateFront(kit, d) { // palazzo d'angolo con via Fornaci: zoccolo a strisce rosa, cornici dipinte, balcone in ferro (E_189)
-  const { L, groundH, floorH } = d;
-  for (let y = 0.4; y < groundH - 0.3; y += 0.6) kit.box('matte', '#e08a7a', 0, L, y, y + 0.28, 0, 0.03);
-  for (let k = 1; k < 3; k++) kit.box('matte', '#d9b98a', 0, L, groundH + k * floorH - 0.25, groundH + k * floorH - 0.1, 0, 0.06);
-  const c = L * 0.5;
-  kit.box('matte', '#d9d2c4', c - 1.2, c + 1.2, groundH + floorH - 0.05, groundH + floorH + 0.1, 0, 0.9);
-  railing(kit, c - 1.2, c + 1.2, groundH + floorH + 0.1, 0.85, 1.0, 0.1, '#1e1e1e');
-  for (const x of [c - 0.9, c + 0.9]) { const f = new THREE.IcosahedronGeometry(0.25, 0); f.translate(x, groundH + floorH + 0.4, 0.6); kit.add('leaf', f, '#c0303a'); } // gerani
-}
 function shopSign(text, bg, fg) {
   return (kit, d) => { const { L, groundH, ctx, F } = d; ctx.sign(F, L / 2, groundH - 0.35, 0.14, Math.min(L * 0.7, 3.6), 0.45, text, { bg, fg, font: 'bold 64px Arial' }); };
 }
@@ -899,12 +890,6 @@ const RM_SPECS = {
   367670208: { h: 8.8, floors: 2, groundH: 3.8, ground: 'portico', wall: '#e9b08c', trim: '#f2e0cc', shutter: '#d9cbb8', shutterType: 'roller', winW: 1.5, roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.25, decorate: bankFront },
   367676205: { h: 9.6, floors: 3, wall: '#e8b49c', trim: '#f2e2d6', shutter: '#7a4a3a', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
   367673847: { h: 9.6, floors: 3, wall: '#e8b49c', trim: '#f2e2d6', shutter: '#7a4a3a', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
-  367673760: { h: 3.6, floors: 1, groundH: 3.6, ground: 'shops', noShopSigns: true, wall: '#e8cfb0', trim: '#f2e6d4', roof: 'flat', decorate: shopSign('ALIMENTARI', '#2f5d3a', '#f4f0e0') },
-  367676158: { h: 10, floors: 3, groundH: 3.4, wall: '#efe2c6', rustic: '#f2d6c8', trim: '#d9b98a', shutter: '#7a2a2a', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.3, decorate: ornateFront },
-  367676012: { h: 10, floors: 3, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#efe2c6', rustic: '#f2d6c8', trim: '#d9b98a', shutter: '#7a2a2a', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.3, decorate: ornateFront },
-  367675132: { h: 3.4, floors: 1, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#e8cfb0', trim: '#f2e6d4', roof: 'flat' },
-  367672472: { h: 3.4, floors: 1, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#c8503e', trim: '#ead8c8', roof: 'flat' },
-  367676202: { h: 10, floors: 3, wall: '#c8503e', trim: '#ead8c8', shutter: '#e8e2d6', shutterType: 'roller', roof: 'hip', roofCol: '#8f5a46', eave: 0.7, pitch: 0.3 },
   // lato nord (destra)
   367675440: { h: 10.5, floors: 3, wall: '#a8a296', trim: '#b9b4a8', shutter: '#5a4a3a', closed: 0.7, roof: 'gable', roofCol: '#7e5e4c', eave: 0.4, pitch: 0.42, chimneys: 1, decorate: boardedFront },
   367670174: { h: 10, floors: 3, wall: '#c9c2b4', trim: '#d8d2c6', shutter: '#6a4a30', closed: 0.6, roof: 'gable', roofCol: '#7e5e4c', eave: 0.5, pitch: 0.4, decorate: boardedFront },
@@ -2411,7 +2396,7 @@ function postOffice(kit, bd, ctx) {
     const f = new THREE.IcosahedronGeometry(s * 1.1, 1); f.translate(x, 0.1 + s * 2.2, -y); kit.add('leaf', f, '#6a8a3e');
   }
   // ghiaia davanti alla casa a est, coi paletti bianchi e rossi e la catena
-  paveFlat(kit, [[-273.9, -90.2], [-262.4, -86.8], [-264.6, -93.4], [-271.2, -94.2], [-274.0, -98.8]], '#cdbb9c', 0.09, 'pebble');
+  // (la ghiaia del cortile, il camminamento e la rete sono in fornaci.js)
   alongPath(kit, [[-273.2, -90.3], [-262.8, -87.2]], 3.6, (l) => {
     kit.box('matte', '#eceae6', -0.04, 0.04, 0, 1.0, -0.04, 0.04); for (const y of [0.3, 0.75]) kit.box('matte', '#c8322e', -0.045, 0.045, y, y + 0.16, -0.045, 0.045);
     for (let k = 0; k < 8; k++) { const s = Math.sin((k + 0.5) / 8 * Math.PI) * 0.3; kit.box('metal', k % 2 ? '#e8e4de' : '#c8403a', k * l / 8, (k + 1) * l / 8, 0.86 - s, 0.9 - s, -0.012, 0.012); }
@@ -4792,11 +4777,6 @@ function salmonPalace(kit, bd, ctx) { // palazzo color salmone all'angolo: fasce
   }
   kit.base = new THREE.Matrix4(); bd.h = H + 1.6; if (bd.collider) bd.collider.height = bd.h;
 }
-function stonePier(kit, d) { // casa a est della posta: pilastro in pietra a vista
-  const { L } = d, r = mulberry(5);
-  kit.box('matte', '#b9a79a', L - 1.7, L - 0.1, 0, 6.0, 0, 0.14);
-  for (let y = 0.05; y < 5.8; y += 0.28) for (let x = L - 1.68; x < L - 0.2;) { const w = Math.min(0.2 + r() * 0.35, L - 0.12 - x); kit.box('matte', ['#cbb8aa', '#a89488', '#d6c6ba', '#b59f92'][Math.floor(r() * 4)], x, x + w - 0.03, y, y + 0.25, 0.14, 0.17 + r() * 0.03); x += w; }
-}
 function bayBalconies(kit, d) { // balconi poligonali in cemento, uno sopra l'altro, sullo spigolo del residence
   const { L, groundH, floorH } = d, x = Math.min(L - 1.5, 1.7);
   for (let f = 0; f < 3; f++) {
@@ -4814,9 +4794,7 @@ const PZ_SPECS = {
   367675028: PZ_INN, 367670843: PZ_INN, 367673044: { ...PZ_INN, ground: undefined, wall: '#cfcacb', closed: 1 },
   // vecchia casa dall'intonaco annerito all'imbocco di via Maglio
   367674422: { h: 8.8, floors: 3, groundH: 3.1, wall: '#b9b2a2', trim: '#a39c8c', shutter: '#6a4038', shutterType: 'wood', closed: 0.5, noBand: true, roof: 'hip', roofCol: '#7e6a58', eave: 0.4, pitch: 0.34, decorate: peeling },
-  // lato sud di via Roma
-  367675672: { h: 6.3, floors: 2, groundH: 3.2, ground: 'garage', garage: '#e4ddd0', garages: 2, wall: '#e3d2b8', trim: '#d6c4a8', shutter: '#eae2d4', shutterType: 'wood', closed: 1, roof: 'hip', roofCol: '#7a5a4a', eave: 0.7, pitch: 0.25, decorate: stonePier },
-  367671933: { h: 2.9, floors: 1, groundH: 2.9, ground: 'shops', noShopSigns: true, wall: '#e3d2b8', trim: '#d6c4a8', roof: 'flat' },
+  // lato sud di via Roma (la casa del cortile e la veranda sono in fornaci.js)
   367675693: { h: 9.0, floors: 3, groundH: 3.2, wall: '#d5d0b6', trim: '#c6c0a6', shutter: '#3a4640', shutterType: 'wood', closed: 0.8, archDoor: true, balcony: true, railCol: '#5a6a5a', roof: 'hip', roofCol: '#8a6650', eave: 0.6, pitch: 0.28 },
   367675317: { h: 12.6, floors: 4, groundH: 3.2, wall: '#c8623c', trim: '#8a4a3a', shutter: '#8a8680', shutterType: 'roller', balconies: true, railCol: '#4a3a38', roof: 'hip', roofCol: '#8a5a48', eave: 0.9, pitch: 0.25 },
   // corpi bassi fra la posta e la ferrovia: nella foto si vede solo un tetto di coppi, e dietro le fornaci
