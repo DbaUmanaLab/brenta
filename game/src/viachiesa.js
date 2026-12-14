@@ -661,7 +661,7 @@ const MC_SPECS = {
   367671337: { h: 7, floors: 2, wall: '#e6c45e', rustic: '#c95b40', trim: '#efe4c6', shutter: '#6a4a30', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.32 },
   367675104: { h: 6.5, floors: 2, wall: '#e6c45e', rustic: '#c95b40', trim: '#efe4c6', shutter: '#6a4a30', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.32 },
   // 367675788 (palazzina rossa a est dell'ottica con la casetta gialla), 367672464 (torre col ponteggio): marconi.js
-  367670160: { h: 8.5, floors: 2, wall: '#e8913c', trim: '#f2e2c6', shutter: '#5a4632', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.32 },
+  // 367670160 (casa rossa coi poggioli verdi), 367670291 + 367674929 (villette a schiera a est della pizzeria): marconi.js
   // 367670968, 367673400, 367675720, 367675410, 367669890: palazzine di fronte al bar, in dettaglio in marconi.js
   367675493: { h: 8.5, floors: 3, wall: '#e8d7b4', trim: '#f2ead8', shutter: '#6a4a30', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.32 },
   367671084: { h: 8.2, floors: 2, wall: '#e39a5c', trim: '#efe0c8', shutter: '#5e4a36', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.35 },
@@ -673,7 +673,6 @@ const MC_SPECS = {
   // lato destro
   // 367675601, 367675949 (pizzeria col portico e la torre), 367670575 (piazzale): marconi.js
   // 367675258, 367675186 (vecchio bar chiuso), 367675620 (palazzina grigia): marconi.js
-  367670291: { h: 7.6, floors: 2, wall: '#ece6d6', trim: '#f4f0e6', shutter: '#b9b2a2', shutterType: 'roller', roof: 'hip', roofCol: '#8f5a46', eave: 0.6, pitch: 0.28 },
   367676212: { h: 9, floors: 3, wall: '#e6d2a6', trim: '#f2e6c8', shutter: '#6a4a30', longBalcony: [1], railCol: '#7a3a20', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.32 },
   367668818: { h: 9.5, floors: 2, groundH: 4.2, wall: '#f3f0e9', trim: '#fbfaf5', shutter: '#d9d2c2', closed: 0.4, roof: 'hip', roofCol: '#a65f43', eave: 1.0, pitch: 0.36, chimneys: 3, decorate: farVilla, mainDir: [0.54, -0.84] },
 };
@@ -681,7 +680,7 @@ const MC_CUSTOM = { [VGS.center]: villaCenter, [VGS.west]: villaWing, [VGS.east]
 const MC_FENCE = {
   367670973: 'concrete', 367673852: 'hedge', 367670768: 'hedge', 367670520: 'brickRail', 367672773: 'brickRail',
   367671337: 'modern', 367675104: 'modern',
-  367675589: 'none', 367670291: 'concrete', 367675601: 'none', 367675949: 'none', 367670575: 'none', 367675620: 'none', 367675258: 'none', 367675186: 'none', 367675922: 'none', 367673123: 'none',
+  367675589: 'none', 367675601: 'none', 367675949: 'none', 367670575: 'none', 367675620: 'none', 367675258: 'none', 367675186: 'none', 367675922: 'none', 367673123: 'none', 367675788: 'none', 367670160: 'none', 367672464: 'none', 367670291: 'none', 367674929: 'none',
 };
 
 // lampione moderno su palo alto con sbraccio verso la strada
@@ -6571,6 +6570,8 @@ const STREETS = [
       { sd: 1, s0: 2, s1: 69, style: 'tallHedge', gate: false },   // siepe del parco della villa (foto 1-2)
       { sd: 1, s0: 69, s1: 99, style: 'none' },                    // cancello con le statue
       { sd: 1, s0: 101, s1: 168, style: 'brickPebbleTall', gate: false }, // muro in mattoni e sassi (foto 4)
+      { sd: 1, s0: 174, s1: 234, style: 'none' },                    // villette a schiera col muretto e i cancelli (marconi.js)
+      { sd: -1, s0: 180, s1: 232, style: 'none' },                   // campo con la casa diroccata, cancelli e carrareccia (marconi.js)
       { sd: 1, s0: 234, s1: 308, style: 'none' },                    // prato, casa bianca e parco dei cipressi fino alla pizzeria (marconi.js)
       // (il muro con la cancellata del parco della villa bianca, s 384-478, è in civici.js)
     ],

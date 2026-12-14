@@ -32,12 +32,13 @@ export const MC_BAR = 367675258, MC_BAR_W = 367675186, MC_GRIGIA = 367675620;
 export const MC_SUD_EE = 367670968, MC_SUD_E = 367673400, MC_SUD_M = 367675720, MC_SUD_W = 367675410, MC_SUD_R = 367669890;
 export const MC_OTTICA = 367675589, MC_PIZZA = 367675601, MC_PIZZA_T = 367675949, MC_PIZZA_X = 367670575;
 export const MC_ROSSA = 367675788, MC_TORRE = 367672464;
+export const MC_VERDE = 367670160, MC_SCHIERA = 367670291, MC_SCHIERA_P = 367674929;
 const HEIGHTS = { [MC_YELLOW]: 12.2, [MC_GREY]: 12.2, [MC_WHITE]: 12.8, [MC_WHITE_B]: 12.8, [MC_RUIN]: 6.0, [MC_OCHRE]: 10.6, [MC_CREAM]: 11.2, [MC_CREAM_E]: 11.2,
   [MC_WHITE_V]: 8.3, [MC_BEIGE]: 10.8, [MC_BEIGE_A]: 4.0,
   [MC_FIORI]: 10.2, [MC_BAR]: 10.0, [MC_BAR_W]: 7.2, [MC_GRIGIA]: 8.6,
   [MC_SUD_EE]: 8.0, [MC_SUD_E]: 11.4, [MC_SUD_M]: 11.4, [MC_SUD_W]: 9.3, [MC_SUD_R]: 7.9,
   [MC_OTTICA]: 8.6, [MC_PIZZA]: 6.5, [MC_PIZZA_T]: 12.6, [MC_PIZZA_X]: 0.1,
-  [MC_ROSSA]: 10.9, [MC_TORRE]: 9.9 };
+  [MC_ROSSA]: 10.9, [MC_TORRE]: 9.9, [MC_VERDE]: 9.0, [MC_SCHIERA]: 9.2, [MC_SCHIERA_P]: 3.3 };
 for (const [id, h] of Object.entries(HEIGHTS)) { DETAILED.add(+id); SPEC_H.set(+id, h); }
 
 // Asse di via Marconi corretto sulle panoramiche 2025: le auto del rilievo corrono nella corsia sud, 1,3 m a destra dell'asse
@@ -282,7 +283,13 @@ function textures(canvasTex) {
     const brick = (x, y, w, h) => { for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { const v = 128 + Math.floor(rr() * 30); g.fillStyle = `rgb(${v},${v - 2},${v - 6})`; g.fillRect(x * u + ox + 1, y * u + oy + 1, w * u - 2, h * u - 2); } };
     for (let t = -20; t < 36; t++) for (let k = -12; k < 12; k++) { const x = t + 2 * k, y = t - 2 * k; if (x < -3 || x > 18 || y < -3 || y > 18) continue; brick(x, y, 2, 1); brick(x, y + 1, 1, 2); }
   }, true);
-  return { herrG, netBlk, netGrn, tag, snack, barSign, vendesi, shop, door, studio, vicolo, net, autoBand, autoSign, showroom, wOttica, wVista, wFoto, ottica, fotoWin, vistaDoor, blade, lion, trattoria, portico, pylon, grate, wire, wireG, dirSign, fiori, fiori2, fioreria, barScritta };
+  const soil = canvasTex(256, 256, (g) => { // terra arata: solchi paralleli con le zolle
+    g.fillStyle = '#6a5440'; g.fillRect(0, 0, 256, 256); const rr = mulberry(91);
+    for (let y = 0; y < 256; y += 32) { g.fillStyle = '#5a4634'; g.fillRect(0, y + 20, 256, 9); g.fillStyle = '#7a634c'; g.fillRect(0, y + 4, 256, 8); }
+    for (let k = 0; k < 700; k++) { const v = 80 + Math.floor(rr() * 50); g.fillStyle = `rgb(${v + 20},${v},${v - 18})`; g.fillRect(rr() * 256, rr() * 256, 2 + rr() * 5, 2 + rr() * 3); }
+    for (let k = 0; k < 60; k++) { g.fillStyle = rr() < 0.5 ? '#6f7a44' : '#58663a'; g.fillRect(rr() * 256, rr() * 256, 2, 3); }
+  }, true);
+  return { soil, herrG, netBlk, netGrn, tag, snack, barSign, vendesi, shop, door, studio, vicolo, net, autoBand, autoSign, showroom, wOttica, wVista, wFoto, ottica, fotoWin, vistaDoor, blade, lion, trattoria, portico, pylon, grate, wire, wireG, dirSign, fiori, fiori2, fioreria, barScritta };
 }
 
 export function buildMarconi({ kit, scene, world, col, texPlane, canvasTex }) {
@@ -1504,11 +1511,11 @@ export function buildMarconi({ kit, scene, world, col, texPlane, canvasTex }) {
   const segFill = (a, b, ys, rise, z0, z1, color) => { const { xc, R, cy, t0, t1 } = segArc(a, b, ys, rise), s = new THREE.Shape(); s.moveTo(a, ys); s.lineTo(b, ys); s.absarc(xc, cy, R, t0, t1, false); s.lineTo(a, ys); extr(s, z0, z1, 'matte', color); };
   const tube = (a, b, rr = 0.024, c = '#8e9294') => { const v = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = v.length(), g = new THREE.CylinderGeometry(rr, rr, L, 6); g.translate(0, L / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize())); g.translate(a[0], a[1], a[2]); kit.add('metal', g, c); };
   const wireSpan = (p0, p1, sag, rr = 0.011) => { const a = new THREE.Vector3(...p0), b = new THREE.Vector3(...p1), m = a.clone().lerp(b, 0.5); m.y -= sag; kit.add('dark', new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, m, b), 12, rr, 4), '#1c1c1c'); };
-  const meshFence = (pts, h = 1.4, c = '#3f5a44') => { // rete elettrosaldata verde su paletti a T, in coordinate dati
+  const meshFence = (pts, h = 1.4, c = '#3f5a44', map = tx.wireG) => { // rete elettrosaldata verde su paletti a T, in coordinate dati
     for (let i = 1; i < pts.length; i++) {
       const a = pts[i - 1], b = pts[i], F2 = frame(a, unit(a, b)), L = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const g = new THREE.PlaneGeometry(L, h); const uv = g.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * L / 0.1, uv.getY(k) * h / 0.1);
-      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tx.wireG, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 })); m.matrixAutoUpdate = false; m.matrix.copy(F2.M(L / 2, 0)).multiply(new THREE.Matrix4().makeTranslation(0, h / 2 + 0.06, 0)); scene.add(m);
+      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 })); m.matrixAutoUpdate = false; m.matrix.copy(F2.M(L / 2, 0)).multiply(new THREE.Matrix4().makeTranslation(0, h / 2 + 0.06, 0)); scene.add(m);
       kit.base = F2.M(); for (let x = 0; x <= L + 0.01; x += L / Math.max(1, Math.round(L / 2.4))) kit.box('metal', c, x - 0.025, x + 0.025, 0, h + 0.12, -0.025, 0.025);
       kit.box('metal', c, 0, L, h + 0.03, h + 0.06, -0.012, 0.012); I0(); lineCol(a, b, 0.06, h + 0.1);
     }
@@ -1521,9 +1528,14 @@ export function buildMarconi({ kit, scene, world, col, texPlane, canvasTex }) {
     const Pe = frame([168.8, 118.8], unit([168.8, 118.8], A)), LE = 9.63; // fianco est, x dal retro (0) all'angolo sulla strada
     // --- volumi: palazzina e casetta gialla (fronte arretrato di 1,9 m), tetti a padiglione
     bodyF(Pm, [[0.3, -0.3], [L, -0.3], [L, -9.64], [0.3, -9.63]], 0, H, RED);
-    bodyF(Pm, [[L, -2.2], [14.14, -2.2], [14.01, -3.09], [14.94, -3.06], [14.97, -9.66], [L, -9.64]], 0, 9.0, '#e7cf5a');
+    bodyF(Pm, [[L, -2.2], [14.14, -2.2], [14.01, -3.09], [14.94, -3.06], [14.97, -9.66], [L, -9.64]], 0, 10.6, '#e7cf5a');
     hipRoof(kit, 'roof', '#8b5843', { M: Pm.M(L / 2, -4.82), L: L + 0.3, W: 9.63 }, H + 0.32, { eave: 0.55, pitch: 0.36 }); I0();
-    hipRoof(kit, 'roof', '#87604c', { M: Pm.M(13.3, -5.8), L: 3.4, W: 7.6 }, 9.0, { eave: 0.45, pitch: 0.3 }); I0();
+    hipRoof(kit, 'roof', '#87604c', { M: Pm.M(13.3, -5.8), L: 3.4, W: 7.6 }, 10.6, { eave: 0.45, pitch: 0.3 }); I0();
+    // altana vetrata gialla in cima alla casetta, affacciata sopra il tetto della casa rossa
+    bodyF(Pm, [[14.14, -2.3], [16.6, -2.3], [16.6, -5.6], [14.14, -5.6]], 8.75, 10.6, '#e8d05a');
+    kit.base = Pm.M(0, -2.3); kit.box('glass', '#38434a', 14.95, 16.5, 9.0, 10.3, 0, 0.02); for (const x of [14.95, 15.7, 16.44]) kit.box('matte', '#f2f2ee', x, x + 0.06, 9.0, 10.3, 0.02, 0.06);
+    for (const y of [9.0, 10.24]) kit.box('matte', '#f2f2ee', 14.95, 16.5, y, y + 0.06, 0.02, 0.06); kit.box('matte', '#efece4', 14.9, 16.55, 8.94, 9.0, 0, 0.14);
+    kit.box('matte', '#4a3a30', 14.0, 16.8, 10.6, 10.72, -3.55, 0.25); kit.box('roof', '#87604c', 14.05, 16.75, 10.72, 10.85, -3.5, 0.2); I0();
     kit.base = Pm.M(); kit.box('plaster', RED, 6.6, 7.2, H + 0.9, H + 2.3, -6.2, -5.6); kit.box('matte', '#6a5048', 6.5, 7.3, H + 2.3, H + 2.38, -6.3, -5.5); I0(); // comignolo
     // --- cornicione a dentelli bianco sotto la gronda (fronte e fianco est), fasce marcapiano, lesena d'angolo
     const cornice = (M, x0, x1) => { kit.base = M;
@@ -1606,9 +1618,10 @@ export function buildMarconi({ kit, scene, world, col, texPlane, canvasTex }) {
       kit.base = M; win(12.8, 2.3, 2.85, 0.7, { n: 1, frame: '#e9e7e0', glass: '#2f383e', sill: false }); for (let k = 1; k < 6; k++) kit.box('metal', '#3a3a3a', 12.45 + k * 0.117 - 0.008, 12.45 + k * 0.117 + 0.008, 2.3, 2.85, 0.02, 0.04);
       kit.base = M; kit.box('metal', '#3a3a3a', 12.43, 13.17, 2.56, 2.58, 0.02, 0.04);
       win(12.85, 4.0, 5.3, 0.8, { n: 2, frame: '#f2f2ee', glass: GLS, sillc: WT, surround: '#f0ede4' }); win(12.85, 6.85, 8.05, 0.75, { n: 2, frame: '#f2f2ee', glass: GLS, sillc: WT, surround: '#f0ede4' });
-      band(M, L, 14.14, -0.1, 9.0, YEL, -0.3, 0); kit.base = M; kit.box('matte', '#9e9a92', L, 14.14, 0, 0.3, 0, 0.04);
+      win(12.85, 8.75, 9.6, 0.6, { n: 1, frame: '#f2f2ee', glass: GLS, sillc: WT, surround: '#f0ede4' }); kit.base = M;
+      band(M, L, 14.14, -0.1, 10.6, YEL, -0.3, 0); kit.base = M; kit.box('matte', '#9e9a92', L, 14.14, 0, 0.3, 0, 0.04);
       kit.box('matte', WT, L, 14.14, GH - 0.12, GH + 0.14, 0, 0.08); kit.box('matte', WT, L, 14.14, 6.2, 6.36, 0, 0.06);
-      kit.box('matte', '#4a3a30', L - 0.05, 14.3, 8.85, 9.05, 0, 0.5); // gronda scura
+      kit.box('matte', '#4a3a30', L - 0.05, 14.3, 10.45, 10.65, 0, 0.5); // gronda scura
       kit.box('metal', '#b9b5aa', 14.0, 14.12, 8.3, 8.6, 0, 0.12); I0(); }
     // ---- camminamento, aiuola di ghiaia coi bossi, passo carraio col cancello rosso scuro, rete del prato
     pavePoly(Pm, [[-0.1, 0], [L, 0], [L, -1.9], [14.94, -1.9], [14.94, edgeC(14.94) - 0.05], [11.0, edgeC(11.0) - 0.05], [11.0, 1.5], [-0.1, 1.5]], 0.045, '#cbc7be');
@@ -1735,6 +1748,239 @@ export function buildMarconi({ kit, scene, world, col, texPlane, canvasTex }) {
       wireSpan(W3(Pm, pR[0] + 0.4, 7.62, pR[1]), W3(Pm, 0.35, 6.55, 0.05), 0.4, 0.009); // allaccio alla palazzina
       meshFence([Pm.D(-3.55, 2.75), Pm.D(-8.8, 2.4), Tw.D(10.3, 1.0)], 1.45); } // rete verde del prato fra il passo carraio e il ponteggio
     bdTw.h = HEIGHTS[MC_TORRE]; if (bdTw.collider) bdTw.collider.height = bdTw.h;
+  }
+
+  // ======================================================== casa rossa coi poggioli verdi fra la casetta gialla e l'ottica (OSM 367670160, rilievo Street View 2025):
+  //   tre piani d'intonaco rosso mattone, due poggioli lunghi su tutta la facciata con la ringhiera verde scuro a bacchette fitte,
+  //   a sinistra le porte-finestre col telaio marrone a quadrotti, a destra le finestre con gli avvolgibili chiari; piano terra con il vano buio,
+  //   due portoncini di legno e la finestra con l'inferriata bianca; gronda profonda col sottogronda chiaro. Nessun cancello: piazzale in autobloccanti
+  //   fino al marciapiede, con la rastrelliera e l'auto in sosta davanti alla casetta gialla. Sul retro il corpo lungo più basso.
+  const bdV = B.get(MC_VERDE);
+  if (bdV) {
+    const A = [162.3, 125.9], Pm = frame(A, unit(A, [153.7, 118.1])), M = Pm.M(0, -2.95), X0 = 14.93, X1 = 21.6, H = 8.75; // terna della palazzina rossa; facciata a z -2,95
+    const RV = '#c4513b', GRN = '#4b6a52', WD = '#5f3823', BRN = '#4a2e1f', SL = '#cfcac0';
+    const edgeC = (x) => 3.47 + 0.066 * x;
+    bodyF(Pm, [[X0, -3.25], [21.55, -3.2], [21.88, -11.47], [15.06, -11.4]], 0, H, RV);
+    const BK = [[15.06, -11.4], [21.88, -11.47], [23.23, -11.33], [23.09, -14.29], [28.37, -22.2], [19.97, -27.38], [18.31, -25.11], [20.07, -23.92], [15.06, -14.96]];
+    bodyF(Pm, BK, 0, 6.4, '#d48a5e'); polyRoof(Pm, BK, 6.4, 1.3, '#8f5a46', '#e3ddd0', '#4a4440');
+    hipRoof(kit, 'roof', '#7d5444', { M: Pm.M((X0 + X1) / 2, -7.2), L: X1 - X0 + 0.3, W: 8.5 }, H, { eave: 0.95, pitch: 0.33 }); I0();
+    kit.base = M; kit.box('matte', '#e4dfd4', X0 - 0.3, X1 + 0.3, H - 0.36, H - 0.3, 0, 0.92); kit.box('matte', '#4d443c', X0 - 0.3, X1 + 0.3, H - 0.44, H - 0.26, 0.9, 0.97); // sottogronda chiaro e frontalino
+    // ---- piano terra
+    clearHoles(); kit.base = M;
+    hole(15.95, 16.85, 0, 2.3); kit.box('dark', '#151515', 15.95, 16.85, 0, 2.3, -0.31, -0.29); kit.box('matte', '#8f8a82', 15.95, 16.85, 0, 0.04, -0.31, 0); // vano buio
+    for (const [a, b, c, gl] of [[17.2, 18.1, WD, '#2e3438'], [18.35, 19.15, '#553019', '#3c5a8a']]) { hole(a, b, 0, 2.35); kit.box('matte', c, a, b, 0, 2.35, -0.16, -0.12);
+      kit.box('glass', gl, a + 0.18, b - 0.18, 1.25, 2.0, -0.12, -0.11); for (const y of [0.35, 1.0]) kit.box('matte', BRN, a + 0.12, b - 0.12, y, y + 0.5, -0.12, -0.1);
+      kit.box('metal', '#c9b46a', b - 0.16, b - 0.11, 1.0, 1.12, -0.12, -0.08); surround(a, b, 0, 2.35, '#d9d3c6', 0.08, 0.03); kit.box('matte', SL, a - 0.1, b + 0.1, 0, 0.06, 0, 0.3); }
+    win(20.2, 0.55, 2.4, 1.2, { n: 2, frame: BRN, glass: '#2f383d', sillc: SL, curtain: '#e6e1d6' }); kit.base = M;
+    for (let x = 19.66; x < 20.75; x += 0.11) kit.box('metal', '#f0efea', x - 0.012, x + 0.012, 0.55, 2.4, 0.02, 0.045); for (const y of [0.75, 2.2]) kit.box('metal', '#f0efea', 19.6, 20.8, y - 0.015, y + 0.015, 0.02, 0.045); // inferriata bianca
+    kit.box('metal', '#9a9c9e', 15.05, 15.62, 0.95, 1.5, 0, 0.16); for (let k = 0; k < 3; k++) for (let j = 0; j < 2; j++) kit.box('dark', '#2b2b2b', 15.1 + j * 0.26, 15.3 + j * 0.26, 1.05 + k * 0.15, 1.07 + k * 0.15, 0.16, 0.165); // cassette delle lettere
+    kit.box('matte', '#f4f4f2', 21.15, 21.45, 1.45, 1.85, 0, 0.02); kit.box('matte', '#c8262c', 21.2, 21.4, 1.55, 1.75, 0.02, 0.025); kit.box('matte', '#2c5aa0', 21.24, 21.36, 1.59, 1.71, 0.025, 0.03); // divieto di sosta
+    kit.box('metal', '#b7b9bb', 19.3, 19.48, 1.2, 1.55, 0, 0.04); // citofono
+    const lampR = (x, y) => { kit.box('metal', '#3a3a3a', x - 0.04, x + 0.04, y - 0.04, y + 0.04, 0, 0.1); const g = new THREE.SphereGeometry(0.1, 10, 8); g.translate(x, y, 0.15); kit.add('matte', g, '#f2efe4'); };
+    lampR(19.28, 2.55); lampR(17.95, 4.95); lampR(17.95, 7.8);
+    // ---- primo e secondo piano: porte-finestre a quadrotti, finestre con gli avvolgibili chiari
+    for (const [yb, ytop] of [[3.05, 5.3], [5.95, 8.1]]) {
+      const pa = 16.3, pb = 17.5; hole(pa, pb, yb, ytop); kit.box('glass', '#2b3236', pa, pb, yb, ytop, -0.12, -0.1);
+      for (const x of [pa, (pa + pb) / 2 - 0.03, pb - 0.06]) kit.box('matte', BRN, x, x + 0.06, yb, ytop, -0.1, -0.04);
+      for (let y = yb; y <= ytop + 0.01; y += (ytop - yb) / 4) kit.box('matte', BRN, pa, pb, y - 0.03, y + 0.03, -0.1, -0.05);
+      win(19.6, yb + 0.7, ytop, 2.1, { n: 2, frame: '#f2f0ea', glass: '#2f383d', roll: 0.55, rollc: '#d9d1c0', sill: false }); kit.base = M;
+      kit.box('matte', '#ddd5c4', 18.55, 20.65, ytop, ytop + 0.2, -0.04, 0.0);
+    }
+    band(M, X0, X1, -0.1, H, RV);
+    kit.base = M; pipe(15.0, H - 0.4, '#7d8083', 0.1); pipe(21.48, H - 0.4, '#7d8083', 0.1);
+    kit.box('plaster', '#a8473a', X0, X1, 0, 0.45, 0, 0.008); // umidità al piede
+    // poggioli lunghi: soletta col frontalino, ringhiera verde scuro a bacchette fitte, fianchi, vasi
+    for (const y of [3.05, 5.95]) {
+      kit.box('matte', SL, 15.85, X1 - 0.08, y - 0.2, y, 0, 1.2); kit.box('matte', '#b9b3a8', 15.85, X1 - 0.08, y - 0.24, y - 0.2, 1.05, 1.2);
+      fk.railing(15.9, X1 - 0.12, y, 1.0, 1.14, GRN, { step: 0.085 }); kit.box('metal', GRN, 15.88, X1 - 0.1, y + 0.95, y + 1.02, 1.08, 1.2);
+      kit.box('metal', GRN, 15.9, X1 - 0.12, y + 0.42, y + 0.45, 1.12, 1.16);
+      for (const x of [15.92, X1 - 0.14]) fk.railingZ(x, 0.05, 1.14, y, 1.0, GRN, { step: 0.085 });
+      kit.base = M;
+    }
+    for (const [x, y] of [[20.9, 3.05], [16.1, 5.95]]) { const p = new THREE.CylinderGeometry(0.16, 0.12, 0.3, 10); p.translate(x, y + 0.15, 0.85); kit.add('matte', p, '#a85a3a'); const f = new THREE.IcosahedronGeometry(0.22, 0); f.translate(x, y + 0.42, 0.85); kit.add('leaf', f, '#55803a'); }
+    kit.box('metal', '#aeb0b2', 15.98, 16.04, 3.15, 3.05 + 0.95, 1.0, 1.08); // stendino
+    I0();
+    // ---- piazzale in autobloccanti, rastrelliera, auto davanti alla casetta gialla, cavo teso lungo le facciate
+    pavePoly(Pm, [[X0, -2.95], [21.45, -2.85], [21.45, edgeC(21.45) - 0.05], [X0, edgeC(X0) - 0.05]], 0.043, '#9a948a');
+    kit.base = Pm.M(); for (let k = 0; k < 3; k++) { const x = 16.0 + k * 0.45, t = new THREE.TorusGeometry(0.3, 0.02, 5, 12, Math.PI); t.rotateY(Math.PI / 2); t.translate(x, 0.3, -1.8); kit.add('metal', t, '#9aa0a4'); } kit.box('metal', '#9aa0a4', 15.95, 17.0, 0.02, 0.05, -2.12, -2.08); I0();
+    { const d = Pm.D(13.3, 0.55), dir = [0.672, -0.741], rot = Math.atan2(dir[0], -dir[1]), m = makeCarModel('#8fa3b8'); // di muso verso la casa, come nella foto
+      m.position.set(d[0], 0, -d[1]); m.rotation.y = rot; addStaticCar(m); col.addPolygon(boxPolyRot(d[0], -d[1], 0.95, 2.1, rot), 1.4); }
+    { const W3 = (x, y, z) => { const p = Pm.D(x, z); return [p[0], y, -p[1]]; };
+      wireSpan(W3(11.4, 6.45, 0.12), W3(21.4, 6.95, -2.83), 0.25, 0.012); // linea fissata alle facciate, dalla palazzina rossa all'ottica
+      kit.base = Pm.M(); for (const [x, y, z] of [[11.4, 6.45, 0.0], [21.4, 6.95, -2.95]]) kit.box('metal', '#3a3a3a', x - 0.03, x + 0.03, y - 0.06, y + 0.02, z, z + 0.14); I0(); }
+    bdV.h = HEIGHTS[MC_VERDE]; if (bdV.collider) bdV.collider.height = bdV.h;
+  }
+
+  // ======================================================== casa rurale diroccata sul campo di fronte alla pizzeria (non mappata, rilievo Street View 2025):
+  //   due piani d'intonaco grigio scrostato coi mattoni a vista, finestre del primo piano a gelosia di mattoni, porte e finestre vuote con le inferriate,
+  //   tetto a capanna sfondato invaso dall'edera (con un alberello cresciuto sul colmo), metà ovest sommersa dall'edera; davanti la rete su paletti,
+  //   attorno il campo arato coi tutori; a ovest, verso la torre, il cancello in ferro nero accanto ai cancelli arancioni; a est la carrareccia
+  //   con il muretto e la ringhiera nera da una parte e lo steccato di legno dall'altra; pali della luce lungo il campo coi fili verso la pizzeria
+  const RA = [151.73, 130.69], RU = [0.751, 0.6603], RN = [-0.6603, 0.751];
+  const rd = (s, d) => [RA[0] + s * RU[0] + d * RN[0], RA[1] + s * RU[1] + d * RN[1]]; // asse di via Marconi spostato: s lungo, d verso nord
+  {
+    const Fr = frame(rd(53.5, -15), unit(rd(53.5, -15), rd(39.4, -15))), LR = 14.1, DR = 7.0, HR = 5.6; // x da est a ovest, z verso la strada
+    const PLR = '#b7b2a8', BRK = '#8c6352', IVY = ['#2f4a22', '#3b5a2a', '#46682f', '#34502a', '#55763a'];
+    const ivy = (M, x0, x1, y0, y1, z, n, s = 0.45) => { kit.base = M; for (let k = 0; k < n; k++) { const g = new THREE.IcosahedronGeometry(s * (0.6 + r() * 0.8), 0); g.scale(1, 0.85, 0.5); g.translate(x0 + r() * (x1 - x0), y0 + r() * (y1 - y0), z + r() * 0.12); kit.add('leaf', g, IVY[k % 5]); } I0(); };
+    const gelosia = (a, b, y0, y1) => { // finestra a gelosia: mattoni sfalsati con i vuoti, fondo buio
+      hole(a, b, y0, y1); kit.box('dark', '#1c1a18', a, b, y0, y1, -0.4, -0.38);
+      for (let j = 0, y = y0 + 0.03; y < y1 - 0.08; y += 0.12, j++) for (let x = a + (j % 2 ? 0.11 : 0.02); x < b - 0.1; x += 0.19) kit.box('oldbrick', ['#86604f', '#7b5646', '#8f6855'][(j + Math.round(x * 10)) % 3], x, x + 0.1, y, y + 0.055, -0.3, -0.12);
+      surround(a, b, y0, y1, '#a9a397', 0.08, 0.03); kit.box('matte', '#a39d91', a - 0.1, b + 0.1, y0 - 0.06, y0, 0, 0.1); };
+    const vano = (a, b, y0, y1, bars) => { hole(a, b, y0, y1); kit.box('dark', '#171615', a, b, y0, y1, -0.4, -0.38); surround(a, b, y0, y1, '#a9a397', 0.08, 0.03);
+      if (bars) for (let x = a + 0.1; x < b - 0.05; x += 0.13) kit.box('metal', '#3a2e26', x - 0.012, x + 0.012, y0, y1, -0.12, -0.09); if (y0 > 0.3) kit.box('matte', '#a39d91', a - 0.1, b + 0.1, y0 - 0.06, y0, 0, 0.1); };
+    bodyF(Fr, [[0.4, -0.4], [LR, -0.4], [LR, -DR], [0.4, -DR]], 0, HR, '#aaa59b');
+    hipRoof(kit, 'roof', '#8a5d4a', { M: Fr.M(4.8, -DR / 2), L: 9.6, W: DR }, HR, { eave: 0.35, pitch: 0.45, gable: true, gableMat: 'plaster', gableColor: PLR }); I0();
+    // facciata sulla strada
+    kit.base = Fr.M(); clearHoles();
+    gelosia(0.88, 1.53, 3.85, 5.15); gelosia(2.65, 3.35, 3.85, 5.15); gelosia(5.08, 5.93, 3.85, 5.15); gelosia(10.95, 11.65, 3.85, 5.15);
+    hole(8.2, 9.2, 3.7, 5.2); kit.box('dark', '#1c1a18', 8.2, 9.2, 3.7, 5.2, -0.4, -0.38); for (const x of [8.2, 8.66, 9.12]) kit.box('matte', '#4a3a2c', x, x + 0.08, 3.7, 5.2, -0.2, -0.12); for (const y of [3.7, 4.42, 5.12]) kit.box('matte', '#4a3a2c', 8.2, 9.2, y, y + 0.08, -0.2, -0.12);
+    { const g = new THREE.BoxGeometry(0.45, 1.3, 0.04); g.translate(-0.22, 0, 0); g.rotateY(0.7); g.translate(8.2, 4.45, 0.05); kit.add('matte', g, '#5a4634'); } // anta scardinata
+    kit.base = Fr.M(); kit.box('matte', '#a39d91', 8.1, 9.3, 3.64, 3.7, 0, 0.1);
+    vano(0.88, 1.53, 0.6, 2.3, true); vano(2.6, 3.4, 0, 2.3); vano(5.08, 5.93, 0.75, 2.3, true); vano(8.4, 9.0, 0.85, 2.2); vano(10.85, 11.75, 0, 2.3);
+    kit.base = Fr.M(); for (let k = 0; k < 7; k++) kit.box('matte', '#5d4532', 2.65, 3.35, 0.1 + k * 0.3, 0.25 + k * 0.3, -0.36, -0.33); // assi inchiodate nel vano
+    band(Fr.M(), 0, LR, -0.1, HR, PLR, -0.4, 0);
+    kit.base = Fr.M();
+    for (const [a, b, y0, y1] of [[1.8, 2.5, 2.6, 3.5], [3.6, 4.9, 0.2, 1.4], [6.3, 7.9, 2.5, 3.4], [9.6, 10.6, 0.3, 2.0], [0.0, 0.7, 4.4, 5.3], [6.6, 7.4, 4.7, 5.5]]) { kit.box('oldbrick', BRK, a, b, y0, y1, 0, 0.006); for (let y = y0 + 0.07; y < y1; y += 0.075) kit.box('matte', '#b9a99a', a, b, y, y + 0.012, 0.006, 0.008); } // intonaco caduto
+    for (const [a, b, y0, y1, c] of [[0, LR, 0, 0.75, '#8a877c'], [1.55, 1.75, 1.2, 5.4, '#9a958a'], [4.3, 4.5, 2.4, 5.5, '#9d988d'], [7.0, 7.3, 0.8, 5.5, '#938f84'], [0, LR, 5.3, HR, '#9e998e']]) patch(a, b, y0, y1, c, 0.01);
+    kit.box('matte', '#a8a296', -0.05, LR, HR - 0.25, HR, 0, 0.12); // cornicione semplice
+    // fianco est col timpano
+    const Fre = frame(Fr.D(0, -DR), unit(Fr.D(0, -DR), Fr.D(0, 0)));
+    kit.base = Fre.M(); clearHoles(); gelosia(3.0, 3.7, 4.0, 5.0); vano(1.6, 2.3, 0.9, 2.1, true);
+    band(Fre.M(), 0, DR - 0.4, -0.1, HR, PLR, -0.4, 0); kit.base = Fre.M(); kit.box('oldbrick', BRK, 4.6, 5.8, 1.1, 2.4, 0, 0.006); patch(0, DR - 0.4, 0, 0.7, '#8a877c', 0.01); I0();
+    // edera: metà ovest sommersa, tetto invaso, tralci sulla facciata; alberello sul colmo
+    ivy(Fr.M(), 9.6, LR, 0, HR, 0.0, 120, 0.5); ivy(Fr.M(), 6.9, 7.6, 0.3, HR, 0.0, 22, 0.3); ivy(Fr.M(), 12.0, LR + 0.3, 0, 3.0, 0.15, 25, 0.6);
+    kit.base = Fr.M();
+    for (let k = 0; k < 150; k++) { const x = 1.6 + r() * (LR - 1.4), z = -r() * DR, yr = HR - 0.16 + (DR / 2 + 0.35 - Math.abs(z + DR / 2)) * 0.45, s = 0.4 + r() * 0.55; const g = new THREE.IcosahedronGeometry(s, 0); g.scale(1, 0.7, 1); g.translate(x, (x > 9.6 ? HR + 0.4 + r() * 1.4 : yr) + s * 0.25, z); kit.add('leaf', g, IVY[k % 5]); }
+    for (const [x, y, z] of [[5.6, 7.05, -3.4], [9.8, 6.4, -2.6]]) { const t = new THREE.CylinderGeometry(0.05, 0.08, 1.8, 6); t.translate(x, y + 0.9, z); kit.add('matte', t, '#5a4a3a'); for (let k = 0; k < 14; k++) { const g = new THREE.IcosahedronGeometry(0.3 + r() * 0.25, 0); g.translate(x + (r() - 0.5) * 1.6, y + 1.5 + r() * 1.3, z + (r() - 0.5) * 1.4); kit.add('leaf', g, ['#5f8a3a', '#6f9a42', '#4f7a34'][k % 3]); } } // alberelli sul tetto
+    I0(); col.addPolygon(Fr.W([[0, 0], [LR, 0], [LR, -DR], [0, -DR]]), HR);
+    // rete su paletti di legno davanti alla facciata
+    meshFence([Fr.D(-0.8, 1.5), Fr.D(LR + 0.6, 1.5)], 1.2, '#6b5843', tx.wire);
+    // campo arato coi tutori, margine fiorito lungo la ciclabile
+    { const P = [rd(25.2, -9.4), rd(66.6, -9.4), rd(66.6, -32), rd(25.2, -32)], g = new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, y]) => new THREE.Vector2(x, y))));
+      const uv = g.attributes.uv, pos = g.attributes.position; for (let i = 0; i < uv.count; i++) { const x = pos.getX(i), y = pos.getY(i); uv.setXY(i, (x * RU[0] + y * RU[1]) / 3, (x * RN[0] + y * RN[1]) / 3); }
+      g.rotateX(-Math.PI / 2); g.translate(0, 0.025, 0); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tx.soil, roughness: 1 })); m.receiveShadow = true; scene.add(m); }
+    for (let k = 0; k < 34; k++) { const s = 26 + r() * 40, d = -11 - r() * 19; if (s > 38.5 && s < 55 && d < -12.5 && d > -23) continue; const p = rd(s, d), h = 0.8 + r() * 0.8, g = new THREE.CylinderGeometry(0.02, 0.025, h, 5); g.rotateZ((r() - 0.5) * 0.15); g.translate(p[0], h / 2, -p[1]); kit.add('matte', g, '#7a6248'); }
+    for (let k = 0; k < 90; k++) { const p = rd(26 + r() * 40, -8.0 - r() * 1.3), g = new THREE.IcosahedronGeometry(0.05 + r() * 0.03, 0); g.translate(p[0], 0.12, -p[1]); kit.add('leaf', g, r() < 0.75 ? '#f2f2ea' : '#e8d44a'); }
+    // cancello in ferro nero fra i cancelli arancioni e la casa, col palo di cemento
+    { const a = rd(40.9, -8.8), b = rd(38.65, -8.8), Fg2 = frame(a, unit(a, b)); kit.base = Fg2.M();
+      fk.railing(0.1, 2.15, 0.05, 1.3, 0, '#1d1d1d', { step: 0.11 }); kit.box('metal', '#1d1d1d', 0.1, 2.15, 0.65, 0.68, -0.02, 0.02);
+      kit.box('metal', '#1d1d1d', 0.0, 0.08, 0, 1.45, -0.04, 0.04); kit.box('matte', '#a9a59c', 2.15, 2.4, 0, 1.6, -0.12, 0.12); I0(); lineCol(a, b, 0.06, 1.4); }
+    // carrareccia verso il retro: muretto con la ringhiera nera a ovest, steccato di legno a est
+    { const P = [rd(68.0, -9.4), rd(71.6, -9.4), rd(71.6, -33), rd(68.0, -33)]; pavePoly({ D: (x, z) => [x, z] }, P, 0.03, '#5f5345', 'matte');
+      const a = rd(67.8, -9.8), b = rd(67.8, -30), Fw2 = frame(a, unit(a, b)), L = Math.hypot(b[0] - a[0], b[1] - a[1]); kit.base = Fw2.M();
+      kit.box('matte', '#b4afa5', 0, L, 0, 0.5, -0.1, 0.1); kit.box('matte', '#c2bdb3', 0, L, 0.5, 0.55, -0.12, 0.12); fk.railing(0, L, 0.55, 0.95, 0, '#1f1f1f', { step: 0.12 });
+      for (let x = 0; x < L; x += 2.5) kit.box('metal', '#1f1f1f', x - 0.03, x + 0.03, 0.55, 1.55, -0.03, 0.03); I0(); lineCol(a, b, 0.12, 1.5);
+      const c = rd(71.8, -9.8), e = rd(71.8, -26), Fw3 = frame(c, unit(c, e)), L3 = Math.hypot(e[0] - c[0], e[1] - c[1]); kit.base = Fw3.M();
+      for (const y of [0.3, 0.85]) kit.box('matte', '#7c6a52', 0, L3, y, y + 0.07, -0.05, -0.02);
+      for (let x = 0.05; x < L3; x += 0.13) kit.box('matte', ['#8a7860', '#7f6e57', '#93816a'][Math.round(x * 7) % 3], x - 0.04, x + 0.04, 0, 1.0 + (Math.round(x * 13) % 3) * 0.03, -0.02, 0.0);
+      for (let x = 0; x < L3; x += 2.0) kit.box('matte', '#6a5a46', x - 0.05, x + 0.05, 0, 1.15, -0.1, -0.02); I0(); lineCol(c, e, 0.08, 1.1); }
+  }
+
+  // ======================================================== villette a schiera beige a est della pizzeria (OSM 367670291, portico 367674929; rilievo Street View 2025):
+  //   tre alloggi sfalsati, intonaco beige, avvolgibili rosso scuro, tettoie in coppi sopra il piano terra e il primo piano, tetti a padiglione coi comignoli;
+  //   davanti i giardini (olivo, acero rosso, bosso) e il muretto di cemento coi fiori; cancelli (da ovest): passo carraio aperto col cancello grigio
+  //   scorrevole e il pilastro della posta, cancelletto rosso, cancello carraio rosso della rampa ai garage, cancelletto verde col pilastro bianco;
+  //   lungo il muretto la sosta in linea con due auto
+  const bdS = B.get(MC_SCHIERA);
+  if (bdS) {
+    const O = [184.3, 185.9], Fc = frame(O, unit(O, [190.4, 187.2])); // x da ovest a est, z verso la strada (sud)
+    const BEI = '#ead5b3', BEI2 = '#dcc5a2', ROL = '#7c3426', TIL = '#b45a3c', FR = '#f3eee4', WD = '#6b4029', ROOF = '#a85b42';
+    const ze = (x) => 19.17 - 0.558 * x, zw = (x) => 16.2 - 0.558 * x; // bordo di via Marconi e muretto nella terna
+    const HU = 8.4, HW = 6.0;
+    bodyF(Fc, [[0, -0.3], [6.3, -0.3], [6.3, -18.6], [0.06, -18.49]], 0, HW, BEI);
+    bodyF(Fc, [[6.3, -4.65], [11.07, -4.65], [11.07, -16.2], [14.29, -16.18], [14.38, -22.39], [9.87, -22.33], [9.63, -18.81], [6.3, -18.6]], 0, HU, BEI);
+    bodyF(Fc, [[11.07, -6.25], [17.85, -6.25], [17.7, -16.37], [11.07, -16.2]], 0, HU, BEI);
+    bodyF(Fc, [[-0.82, 2.4], [7.04, 2.4], [7.04, -0.3], [-0.82, -0.3]], 0, 2.75, BEI2); // portico chiuso davanti all'alloggio ovest
+    hipRoof(kit, 'roof', ROOF, { M: Fc.M(3.15, -9.3, Math.PI / 2), L: 18.6, W: 6.3 }, HW, { eave: 0.7, pitch: 0.4 }); I0();
+    hipRoof(kit, 'roof', ROOF, { M: Fc.M(8.68, -11.6, Math.PI / 2), L: 13.95, W: 4.77 }, HU, { eave: 0.7, pitch: 0.4 }); I0();
+    hipRoof(kit, 'roof', ROOF, { M: Fc.M(12.0, -19.3, Math.PI / 2), L: 6.2, W: 4.75 }, HU - 0.3, { eave: 0.6, pitch: 0.4 }); I0();
+    hipRoof(kit, 'roof', '#a55a40', { M: Fc.M(14.46, -11.3, Math.PI / 2), L: 10.1, W: 6.78 }, HU, { eave: 0.75, pitch: 0.4 }); I0();
+    kit.base = Fc.M();
+    for (const [x, z, t] of [[2.0, -12.0, 8.0], [4.6, -5.0, 7.4], [8.0, -9.5, 10.2], [10.2, -15.0, 10.0], [13.5, -9.2, 10.3], [16.3, -13.8, 10.0]]) { kit.box('plaster', BEI, x - 0.3, x + 0.3, t - 2.2, t, z - 0.3, z + 0.3); kit.box('matte', '#8e7b66', x - 0.42, x + 0.42, t, t + 0.08, z - 0.42, z + 0.42); kit.box('plaster', BEI, x - 0.1, x + 0.1, t + 0.08, t + 0.3, z - 0.1, z + 0.1); kit.box('matte', '#8e7b66', x - 0.3, x + 0.3, t + 0.3, t + 0.36, z - 0.3, z + 0.3); }
+    I0();
+    const winR = (xc, y0, y1, w, roll) => { win(xc, y0, y1, w, { n: 2, frame: FR, glass: '#36404a', roll, rollc: ROL, sillc: '#d7cdb9' }); kit.box('matte', '#d7cbb4', xc - w / 2 - 0.04, xc + w / 2 + 0.04, y1, y1 + 0.24, -0.02, 0.02); };
+    const canopy = (M, x0, x1, y, d) => { kit.base = M; const g = new THREE.BoxGeometry(x1 - x0, 0.1, d); g.rotateX(0.3); g.translate((x0 + x1) / 2, y - Math.sin(0.3) * d / 2, d / 2); kit.add('roof', g, TIL);
+      kit.box('matte', '#d9cdb6', x0, x1, y - Math.sin(0.3) * d - 0.18, y - Math.sin(0.3) * d + 0.02, d - 0.06, d + 0.02); for (const x of [x0 + 0.1, x1 - 0.2]) kit.box('matte', '#cdbd9f', x, x + 0.1, y - 0.25, y - 0.05, 0, d * 0.8); };
+    const parapet = (M, x0, x1, y, d) => { kit.base = M; kit.box('matte', '#d9c8a8', x0, x1, y - 0.18, y, 0, d); kit.box('plaster', BEI, x0, x1, y, y + 0.95, d - 0.14, d); for (const x of [x0, x1 - 0.14]) kit.box('plaster', BEI, x, x + 0.14, y, y + 0.95, 0, d); kit.box('matte', '#efe6d4', x0 - 0.02, x1 + 0.02, y + 0.95, y + 1.02, -0.02, d + 0.03); };
+    // alloggio ovest: portico con la finestrella, la vetrata con l'avvolgibile, la basculante di legno; sopra due finestre
+    { const Mp = Fc.M(0, 2.7); kit.base = Mp; clearHoles(); winR(0.05, 0.9, 2.1, 0.7, 0.3); winR(2.9, 0.75, 2.2, 2.0, 0.35); fk.roller(4.85, 6.7, 2.25, WD, { frame: '#d9cdb6' });
+      band(Mp, -0.82, 7.04, -0.1, 2.75, BEI2); kit.base = Mp; kit.box('matte', '#b9ad98', -0.82, 7.04, 0, 0.3, 0, 0.03); canopy(Mp, -1.05, 7.3, 3.2, 0.55);
+      const Fpw = frame(Fc.D(-0.82, -0.3), unit(Fc.D(-0.82, -0.3), Fc.D(-0.82, 2.7))); kit.base = Fpw.M(); clearHoles(); band(Fpw.M(), 0, 3.0, -0.1, 2.75, BEI2); kit.box('matte', '#b9ad98', 0, 3.0, 0, 0.3, 0, 0.03);
+      const Mw = Fc.M(); kit.base = Mw; clearHoles(); winR(1.4, 3.6, 5.0, 1.4, 0.35); winR(4.3, 3.6, 5.0, 1.6, 0.5); band(Mw, 0, 6.3, 2.75, HW, BEI); }
+    // alloggio centrale: piano terra con la porta e la vetrata, tettoia in coppi, primo piano col poggiolo pieno, seconda tettoia, finestre del sottotetto
+    { const Mm = Fc.M(0, -4.35); kit.base = Mm; clearHoles();
+      hole(6.95, 7.9, 0, 2.3); kit.box('matte', WD, 6.95, 7.9, 0, 2.3, -0.14, -0.1); kit.box('glass', '#2e3438', 7.15, 7.7, 1.2, 2.05, -0.1, -0.09); surround(6.95, 7.9, 0, 2.3, FR, 0.08, 0.03);
+      winR(9.6, 0.8, 2.25, 1.7, 0.4); winR(7.7, 3.4, 5.3, 1.3, 0.5); winR(9.9, 3.75, 5.2, 1.0, 0.3); winR(8.7, 6.5, 7.7, 1.2, 0.45);
+      band(Mm, 6.3, 11.07, -0.1, HU, BEI); canopy(Mm, 6.2, 11.15, 3.1, 1.05); parapet(Mm, 6.9, 10.6, 3.25, 0.95); canopy(Mm, 6.2, 11.15, 6.05, 0.75); I0(); }
+    // alloggio est: il più arretrato, vetrate col'avvolgibile, porta, tettoia; poggiolo pieno al primo piano; fianco est alto con le finestre strette
+    { const Me = Fc.M(0, -5.95); kit.base = Me; clearHoles();
+      winR(12.2, 0.8, 2.25, 1.6, 0.45); hole(13.55, 14.4, 0, 2.3); kit.box('matte', WD, 13.55, 14.4, 0, 2.3, -0.14, -0.1); surround(13.55, 14.4, 0, 2.3, FR, 0.08, 0.03); winR(15.6, 0.8, 2.25, 1.4, 0.4); winR(17.1, 0.9, 2.2, 0.6, 0.2);
+      winR(12.6, 3.4, 5.3, 1.3, 0.55); winR(15.2, 3.4, 5.3, 1.3, 0.5); winR(14.0, 6.45, 7.7, 1.2, 0.4);
+      band(Me, 11.07, 17.85, -0.1, HU, BEI); canopy(Me, 11.0, 17.95, 3.1, 1.15); parapet(Me, 11.7, 16.4, 3.25, 1.0); canopy(Me, 11.0, 17.95, 6.05, 0.8); I0();
+      const Fce = frame(Fc.D(17.85, -6.25), unit(Fc.D(17.85, -6.25), Fc.D(17.7, -16.37))); kit.base = Fce.M(); clearHoles();
+      for (const [x, y0, y1, w] of [[0.9, 3.4, 5.0, 0.5], [2.2, 3.4, 5.0, 0.5], [3.7, 6.3, 7.6, 0.5], [1.6, 0.9, 2.2, 0.8]]) win(x, y0, y1, w, { n: 1, frame: FR, glass: '#36404a', sillc: '#d7cdb9' });
+      band(Fce.M(), 0, 10.1, -0.1, HU, BEI); kit.base = Fce.M(); pipe(4.6, HU - 0.3, '#8a7f72', 0.1); I0();
+      const Fcw = frame(Fc.D(0.06, -18.49), unit(Fc.D(0.06, -18.49), Fc.D(0, -0.3))); kit.base = Fcw.M(); clearHoles();
+      for (const x of [6.0, 11.0, 15.5]) winR(x, 3.6, 5.0, 1.0, 0.4); winR(9.0, 0.9, 2.2, 1.0, 0.5); band(Fcw.M(), 0, 18.2, -0.1, HW, BEI); I0(); }
+    // ---- muretto, cancelli, giardini
+    const LW = 26.3 * 1.145, a0 = Fc.D(-0.3, zw(-0.3)), a1 = Fc.D(26, zw(26)), Fw = frame(a0, unit(a0, a1)), xw = (x) => (x + 0.3) * 1.145;
+    kit.base = Fw.M();
+    const wall = (p, q) => { kit.box('matte', '#b3ada2', p, q, 0, 0.62, -0.22, 0); kit.box('matte', '#c4bfb5', p, q, 0.62, 0.68, -0.25, 0.03); };
+    const pil = (p, q, c = '#b3ada2', h = 1.2) => { kit.box('matte', c, p, q, 0, h, -0.28, 0.02); kit.box('matte', '#c4bfb5', p - 0.03, q + 0.03, h, h + 0.06, -0.31, 0.05); };
+    const gate = (p, q, c, h = 1.15) => { fk.railing(p + 0.06, q - 0.06, 0.06, h, -0.12, c, { step: 0.1 }); for (const x of [p + 0.02, q - 0.08]) kit.box('metal', c, x, x + 0.06, 0.04, h + 0.04, -0.15, -0.09); kit.box('metal', c, p + 0.04, q - 0.04, h * 0.5, h * 0.5 + 0.04, -0.14, -0.1); };
+    const G1 = [xw(7.2), xw(8.3)], G2 = [xw(19.0), xw(21.3)], G3 = [xw(21.62), xw(22.7)];
+    wall(0, G1[0] - 0.3); pil(G1[0] - 0.3, G1[0]); gate(G1[0], G1[1], '#c0482f'); pil(G1[1], G1[1] + 0.3);
+    wall(G1[1] + 0.3, G2[0] - 0.3); pil(G2[0] - 0.3, G2[0]); gate(G2[0], G2[1], '#bd4a33', 1.2); kit.box('metal', '#bd4a33', G2[0], G2[1], 0.82, 0.85, -0.14, -0.1); pil(G2[1], G2[1] + 0.3);
+    gate(G2[1] + 0.32, G3[1], '#4f6c66'); pil(G3[1], G3[1] + 0.55, '#eeece6', 1.35); kit.box('metal', '#f4f4f0', G3[1] + 0.08, G3[1] + 0.47, 0.75, 1.15, 0.02, 0.08); kit.box('dark', '#333', G3[1] + 0.12, G3[1] + 0.43, 1.05, 1.07, 0.08, 0.085);
+    wall(G3[1] + 0.6, LW);
+    kit.box('metal', '#c7c9ca', G1[0] - 0.28, G1[0] - 0.05, 0.75, 1.1, 0.02, 0.1); // cassetta della posta sul pilastro
+    for (let x = 0.2; x < LW - 0.2; x += 0.22) { if ((x > G1[0] - 0.4 && x < G1[1] + 0.4) || (x > G2[0] - 0.4 && x < G3[1] + 0.7)) continue; const fl = r() < 0.2, g = new THREE.IcosahedronGeometry(fl ? 0.07 : 0.16 + r() * 0.12, 0); g.scale(1, 1.5, 1); g.translate(x, fl ? 0.95 + r() * 0.15 : 0.78 + r() * 0.2, -0.45 - r() * 0.3); kit.add('leaf', g, fl ? '#e8c43a' : r() < 0.5 ? '#6f8f48' : '#5a7e3c'); } // erbe e fiori dietro il muretto
+    I0();
+    for (const [p, q] of [[0, G1[0]], [G1[1], G2[0]], [G3[1], LW]]) lineCol(Fw.D(p, -0.1), Fw.D(q, -0.1), 0.15, 1.2);
+    // rampa ai garage dietro il cancello rosso, coi parapetti grigi; vialetto dal cancelletto rosso
+    pavePoly(Fc, [[19.0, zw(19.0)], [21.3, zw(21.3)], [21.3, -12], [19.0, -12]], 0.04, '#a7a29a', 'matte');
+    kit.base = Fc.M(); for (const x of [18.9, 21.4]) { kit.box('matte', '#b8b2a7', x - 0.1, x + 0.1, 0, 0.35, -12, zw(x) - 0.3); fk.railingZ(x, -12, zw(x) - 0.3, 0.35, 0.9, '#8b8f93', { step: 0.12 }); } I0();
+    pavePoly(Fc, [[7.1, zw(7.1)], [8.4, zw(8.4)], [8.4, -4.4], [7.1, -4.4]], 0.04, '#cfc6b6');
+    { const tree = (sp, x, z, h, w, c, l) => { const d = Fc.D(x, z); addTree(sp, d[0], -d[1], h, { w, tint: leafTint(c, l) }); col.addPolygon(Fc.W([[x - 0.3, z - 0.3], [x + 0.3, z - 0.3], [x + 0.3, z + 0.3], [x - 0.3, z + 0.3]]), 3); };
+      tree('broad', 10.6, 5.2, 6.2, 1.0, '#8a9a76', 0.55); tree('broad', 25.0, -4.0, 8.5, 0.9, '#6d9a48', 0.5); // olivo, albero a est
+      kit.base = Fc.M(); const t = new THREE.CylinderGeometry(0.06, 0.1, 1.0, 6); t.translate(16.6, 0.5, 1.8); kit.add('matte', t, '#4a3428'); // acero rosso
+      for (let k = 0; k < 60; k++) { const g = new THREE.IcosahedronGeometry(0.15 + r() * 0.12, 0); const a = r() * 6.28, rr = Math.sqrt(r()) * 1.1; g.translate(16.6 + Math.cos(a) * rr, 0.9 + r() * 1.0, 1.8 + Math.sin(a) * rr); kit.add('leaf', g, ['#7a1f2a', '#8e2632', '#6a1a24', '#9a2e3a'][k % 4]); }
+      for (const [x, z, s] of [[23.6, -1.0, 0.7], [2.0, 6.5, 0.4], [5.2, 6.0, 0.35]]) for (let k = 0; k < 3; k++) { const g = new THREE.IcosahedronGeometry(s * (0.85 + r() * 0.2), 1); g.translate(x + (r() - 0.5) * 0.1, s * 0.95, z + (r() - 0.5) * 0.1); kit.add('leaf', g, ['#3c5a2a', '#46652f', '#355226'][k]); }
+      I0(); }
+    // sosta in linea davanti al muretto, con due auto
+    pavePoly(Fc, [[-0.3, ze(-0.3) - 0.03], [26, ze(26) - 0.03], [26, zw(26) + 0.03], [-0.3, zw(-0.3) + 0.03]], 0.03, '#5d5c58', 'matte');
+    for (const [x, c] of [[3.0, '#1d2024'], [14.0, '#b9bcbe']]) { const d = Fc.D(x, ze(x) - 1.49), dir = [-0.751, -0.66], rot = Math.atan2(dir[0], -dir[1]), m = makeCarModel(c);
+      m.position.set(d[0], 0, -d[1]); m.rotation.y = rot; addStaticCar(m); col.addPolygon(boxPolyRot(d[0], -d[1], 0.95, 2.1, rot), 1.4); }
+    // passo carraio fra la pizzeria e le villette: aperto, con la recinzione grigia a pannelli verso la pizzeria, il pilastro della posta e il cancello grigio scorrevole
+    pavePoly(Fc, [[-8.5, 21.0], [-1.6, 17.5], [-1.6, -14], [-8.5, -14]], 0.035, '#8f8a82', 'matte');
+    { const a = Fc.D(-8.7, 20.6), b = Fc.D(-8.7, -12), Fd = frame(a, unit(a, b)), L = Math.hypot(b[0] - a[0], b[1] - a[1]), h = 1.15;
+      const g = new THREE.PlaneGeometry(L, h); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * L) / 0.24, uv.getY(i));
+      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tx.grate, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.6 })); m.matrixAutoUpdate = false; m.matrix.copy(Fd.M(L / 2, 0)).multiply(new THREE.Matrix4().makeTranslation(0, h / 2 + 0.35, 0)); scene.add(m);
+      kit.base = Fd.M(); kit.box('matte', '#b8b4ac', 0, L, 0, 0.35, -0.1, 0.1); for (const y of [0.4, h + 0.32]) kit.box('metal', '#8c9195', 0, L, y, y + 0.05, -0.025, 0.025);
+      for (let x = 0; x <= L + 0.01; x += L / Math.round(L / 2.5)) kit.box('metal', '#7e8387', x - 0.03, x + 0.03, 0.35, h + 0.4, -0.03, 0.03); I0(); lineCol(a, b, 0.08, h + 0.4); }
+    { kit.base = Fc.M(); const zp = zw(-1.9); kit.box('matte', '#a9a59d', -2.05, -1.65, 0, 1.45, zp - 0.2, zp + 0.2); kit.box('metal', '#f4f4f0', -2.0, -1.7, 0.85, 1.25, zp + 0.2, zp + 0.27); kit.box('dark', '#333', -1.97, -1.73, 1.15, 1.17, zp + 0.27, zp + 0.275);
+      const a = Fc.D(-1.6, zp), b = Fc.D(-0.3, zw(-0.3)), Fs2 = frame(a, unit(a, b)), L = Math.hypot(b[0] - a[0], b[1] - a[1]); kit.base = Fs2.M();
+      fk.railing(0.05, L - 0.05, 0.08, 1.3, 0, '#7d8287', { step: 0.1 }); kit.box('metal', '#6e7378', 0, L, 0, 0.08, -0.04, 0.04); I0(); lineCol(a, b, 0.06, 1.4); }
+    // palo della luce all'angolo della pizzeria: allacci alla villetta e alla torre della pizzeria, filo che attraversa la strada
+    { const pN = Fc.D(-8.9, 20.3); I0(); const g = new THREE.CylinderGeometry(0.07, 0.12, 8.6, 8); g.translate(pN[0], 4.3, -pN[1]); kit.add('matte', g, '#a6a39a'); I0();
+      col.addPolygon(boxPolyRot(pN[0], -pN[1], 0.2, 0.2, 0), 8.6);
+      const top = [pN[0], 8.4, -pN[1]], W3 = (F, x, y, z) => { const p = F.D(x, z); return [p[0], y, -p[1]]; };
+      kit.base = Fc.M(); kit.box('metal', '#5a5c5c', -9.3, -8.5, 8.2, 8.25, 20.25, 20.35); I0();
+      wireSpan(top, W3(Fc, 0.3, 5.4, 0.05), 0.5, 0.01); // allaccio alla villetta ovest
+      const Ap = [162.9 + 0.206 * PIZ_S, 166.7 - 0.9786 * PIZ_S], Pp = frame(Ap, unit(Ap, [174.3 + 0.206 * PIZ_S, 169.1 - 0.9786 * PIZ_S]));
+      wireSpan(top, W3(Pp, 11.4, 7.2, -6.0), 0.35, 0.01); // allaccio alla torre della pizzeria
+      const Tw = frame([176.7, 139.2], unit([176.7, 139.2], [173.3, 136.2])), pT = Tw.D(-6.4, 2.14 - 0.036 * 6.4 - 0.5);
+      wireSpan(top, [pT[0], 8.3, -pT[1]], 0.7, 0.011); // attraversa via Marconi fino al palo del campo
+      // pali lungo il campo a sud: dal palo vicino alla torre, all'angolo della casa diroccata (avvolto dall'edera), alla carrareccia e oltre
+      const chain = [pT, rd(40.6, -12.8), rd(67.4, -9.6), rd(95, -9.0)];
+      for (let i = 1; i < chain.length; i++) { const p = chain[i]; I0(); const gp = new THREE.CylinderGeometry(0.07, 0.12, 9.0, 8); gp.translate(p[0], 4.5, -p[1]); kit.add('matte', gp, '#a6a39a'); I0();
+        const Fp = frame(p, unit(p, rd(0, 0))); kit.base = Fp.M(); kit.box('metal', '#5a5c5c', -0.03, 0.03, 8.3, 8.36, -0.5, 0.5); I0();
+        col.addPolygon(boxPolyRot(p[0], -p[1], 0.2, 0.2, 0), 9); }
+      { const p = chain[1]; for (let k = 0; k < 40; k++) { const y = r() * 6.5, a = r() * 6.28, g = new THREE.IcosahedronGeometry(0.18 + r() * 0.14, 0); g.translate(p[0] + Math.cos(a) * 0.18, y + 0.2, -p[1] + Math.sin(a) * 0.18); kit.add('leaf', g, ['#2f4a22', '#3b5a2a', '#46682f'][k % 3]); } }
+      for (let i = 1; i < chain.length; i++) { const a = chain[i - 1], b = chain[i]; for (const dd of [-0.4, 0.4]) { const pa = [a[0] + RN[0] * dd, 8.4, -(a[1] + RN[1] * dd)]; wireSpan(pa, [b[0] + RN[0] * dd, 8.4, -(b[1] + RN[1] * dd)], 0.65); } }
+    }
+    bdS.h = HEIGHTS[MC_SCHIERA]; if (bdS.collider) bdS.collider.height = bdS.h;
+    const bp = B.get(MC_SCHIERA_P); if (bp) { bp.h = HEIGHTS[MC_SCHIERA_P]; if (bp.collider) bp.collider.height = bp.h; }
   }
   I0();
 }
