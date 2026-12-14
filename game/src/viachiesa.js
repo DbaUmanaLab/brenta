@@ -891,8 +891,6 @@ const RM_SPECS = {
   367676205: { h: 9.6, floors: 3, wall: '#e8b49c', trim: '#f2e2d6', shutter: '#7a4a3a', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
   367673847: { h: 9.6, floors: 3, wall: '#e8b49c', trim: '#f2e2d6', shutter: '#7a4a3a', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
   // lato nord (destra)
-  367675440: { h: 10.5, floors: 3, wall: '#a8a296', trim: '#b9b4a8', shutter: '#5a4a3a', closed: 0.7, roof: 'gable', roofCol: '#7e5e4c', eave: 0.4, pitch: 0.42, chimneys: 1, decorate: boardedFront },
-  367670174: { h: 10, floors: 3, wall: '#c9c2b4', trim: '#d8d2c6', shutter: '#6a4a30', closed: 0.6, roof: 'gable', roofCol: '#7e5e4c', eave: 0.5, pitch: 0.4, decorate: boardedFront },
   367675456: { h: 9.5, floors: 3, wall: '#ecebe6', trim: '#f4f3ee', shutter: '#6a4a30', closed: 0.5, roof: 'gable', roofCol: '#8a5e4c', eave: 0.5, pitch: 0.4 },
   367675142: { h: 10, floors: 3, wall: '#b9b2a4', trim: '#cfc9bc', shutter: '#5a4a3a', closed: 0.6, roof: 'gable', roofCol: '#7e5e4c', eave: 0.5, pitch: 0.4, chimneys: 1 },
 };
@@ -4754,29 +4752,6 @@ function redVeranda(kit, bd, ctx) { // corpo basso a vetrate coi telai rossi e l
   }
   kit.base = new THREE.Matrix4(); bd.h = H; if (bd.collider) bd.collider.height = H + 1;
 }
-function salmonPalace(kit, bd, ctx) { // palazzo color salmone all'angolo: fasce bianche, scuri blu notte, aperture profonde al piano terra
-  const WALL = '#f0c6a0', WH = '#f4f1ec', BLU = '#2c3340', H = 10.2;
-  palazzo(kit, ctx, bd, { h: H, floors: 3, groundH: 3.9, blank: true, noBand: true, wall: WALL, trim: WH, roof: 'hip', roofCol: '#7a5a4c', eave: 0.8, pitch: 0.28, chimneys: 1 });
-  for (const e of edgesOf(bd.poly.map(W))) {
-    if (e.len < 4 || ctx.isBlind(e, bd)) continue;
-    const F = facadeFrame(e.A, e.B, e.N), L = F.len, B = (...a) => kit.box(...a); kit.base = F.M;
-    B('matte', WH, -0.06, L + 0.06, 0, 0.45, 0, 0.06);
-    B('matte', WH, -0.1, L + 0.1, 3.9, 4.05, 0, 0.12); B('matte', WH, -0.06, L + 0.06, 7.35, 7.55, 0, 0.06);
-    const n = Math.max(1, Math.floor((L - 0.8) / 3.1)), m0 = (L - (n - 1) * 3.1) / 2;
-    for (let i = 0; i < n; i++) {
-      const x = m0 + i * 3.1, tall = i === 1 && L > 15; // portafinestra
-      B('matte', WH, x - 0.72, x + 0.72, 0, 3.3, 0.0, 0.09); B('dark', '#2a2e30', x - 0.52, x + 0.52, 0.1, 3.1, 0.09, 0.1);
-      B('glass', '#8fa39c', x - 0.44, x + 0.44, 0.18, 2.5, 0.1, 0.11); B('glass', '#8fa39c', x - 0.44, x + 0.44, 2.6, 3.02, 0.1, 0.11);
-      const y0 = tall ? 4.1 : 4.95;
-      B('matte', WH, x - 0.62, x + 0.62, y0 - 0.1, 6.65, 0, 0.06); B('dark', BLU, x - 0.5, x + 0.5, y0, 6.53, 0.06, 0.09);
-      B('matte', WH, x - 0.8, x + 0.8, 6.85, 7.0, 0, 0.22); if (!tall) B('matte', WH, x - 0.5, x + 0.5, 4.3, 4.62, 0, 0.04);
-      B('matte', WH, x - 0.62, x + 0.62, 8.15, 9.4, 0, 0.06); B('dark', BLU, x - 0.5, x + 0.5, 8.25, 9.3, 0.06, 0.09); B('matte', WH, x - 0.5, x + 0.5, 7.72, 7.98, 0, 0.04);
-      for (const [a, b] of [[y0, 6.53], [8.25, 9.3]]) B('dark', '#1c222c', x - 0.012, x + 0.012, a, b, 0.09, 0.1);
-    }
-    if (L > 8) { const x = m0 + 1.55; B('dark', '#4a3a32', x - 0.05, x + 0.05, 0.2, H - 0.3, 0.06, 0.16); }
-  }
-  kit.base = new THREE.Matrix4(); bd.h = H + 1.6; if (bd.collider) bd.collider.height = bd.h;
-}
 function bayBalconies(kit, d) { // balconi poligonali in cemento, uno sopra l'altro, sullo spigolo del residence
   const { L, groundH, floorH } = d, x = Math.min(L - 1.5, 1.7);
   for (let f = 0; f < 3; f++) {
@@ -4800,7 +4775,7 @@ const PZ_SPECS = {
   // corpi bassi fra la posta e la ferrovia: nella foto si vede solo un tetto di coppi, e dietro le fornaci
   367674455: PZ_LOW, 367675939: PZ_LOW, 367673714: PZ_LOW,
 };
-const PZ_CUSTOM = { 367676180: lamieraHouse, 367670593: redVeranda, 367670042: salmonPalace };
+const PZ_CUSTOM = { 367676180: lamieraHouse, 367670593: redVeranda }; // il palazzo d'angolo con via Maglio è in romanord.js
 // ringhiera grigia a croce su cordolo lungo il bordo della piazzetta: da via Roma gira verso via Maglio
 const PZ_EDGE = [[-302.6, -88.5], [-305.4, -89.2], [-307.6, -88.7], [-309.7, -86.5], [-324.0, -66.4], [-333.6, -50.8]];
 function piazzettaCavalleria({ kit, col, scene, pole, planeMesh, tryTree }) { // Street View 2025, da via Maglio e da via Roma

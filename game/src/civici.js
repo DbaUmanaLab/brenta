@@ -13,6 +13,7 @@ import { buildDante, danteWestEdge } from './dante.js';
 import { buildMarconi } from './marconi.js';
 import { buildNichele } from './nichele.js';
 import { buildFornaci } from './fornaci.js';
+import { buildRomaNord } from './romanord.js';
 
 const MUNICIPIO = 367669804;
 const MUN_ANNEX = [367671857, 367670718]; // corpi bassi sul retro
@@ -1625,6 +1626,7 @@ export function buildCivic(scene, world, T) {
   buildMarconi({ kit, scene, world, col, texPlane, canvasTex }); // via Marconi, tratto urbano (marconi.js)
   buildNichele({ kit, scene, world, col, texPlane, canvasTex }); // farmacia e centro medico su via Roma, accanto all'asilo (nichele.js)
   buildFornaci({ kit, scene, world, col, texPlane, canvasTex }); // via Roma sud fra via Fornaci e la posta (fornaci.js)
+  buildRomaNord({ kit, scene, world, col, texPlane, canvasTex }); // via Roma nord fra il municipio e via Maglio (romanord.js)
   for (const p of ctx.planes) texPlane(scene, ...p);
   const tbd = B.get(TABACCHI);
   if (tbd) {

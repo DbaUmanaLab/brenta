@@ -60,26 +60,7 @@ export function buildFornaci({ kit, scene, world, col, texPlane, canvasTex }) {
   const fk = facadeKit({ kit, scene, col, texPlane });
   const { I0, VERT, clearHoles, hole, band, surround, win, railing, ac, tp, lineCol } = fk;
   const tx = textures(canvasTex), r = mulberry(4417);
-  const tubeL = (a, b, rr, c, mat = 'metal') => { const v = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), Lt = v.length(), g = new THREE.CylinderGeometry(rr, rr, Lt, 5); g.translate(0, Lt / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize())); g.translate(...a); kit.add(mat, g, c); };
-  const pavePoly = (pts, y, color, mat = 'pavers', tile = 1.6) => { const g = new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, yy]) => new THREE.Vector2(x, yy)))); const uv = g.attributes.uv, pos = g.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / tile, pos.getY(i) / tile); g.rotateX(-Math.PI / 2); g.translate(0, y, 0); I0(); kit.add(mat, g, color); };
-  const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
-
-  // ---- corpo generico: pianta (dati) → corpo arretrato di 0,3 e una fascia per lato; i lati con un rilievo hanno la loro funzione
-  const ccw = (P) => { let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p[0] * q[1] - q[0] * p[1]; } return a > 0 ? P : [...P].reverse(); };
-  const inset = (P, d) => P.map((p, i) => { const n = P.length, a = P[(i - 1 + n) % n], b = P[(i + 1) % n], u1 = unit(a, p), u2 = unit(p, b), A = [p[0] - u1[1] * d, p[1] + u1[0] * d], C = [p[0] - u2[1] * d, p[1] + u2[0] * d], den = u1[0] * u2[1] - u1[1] * u2[0]; if (Math.abs(den) < 1e-6) return A; const t = ((C[0] - A[0]) * u2[1] - (C[1] - A[1]) * u2[0]) / den; return [A[0] + u1[0] * t, A[1] + u1[1] * t]; });
-  const mass = (P0, H, color, faces = [], { y0 = 0 } = {}) => {
-    const P = ccw(P0), n = P.length; kit.base = VERT; kit.prism('plaster', color, inset(P, 0.3), y0, H); I0();
-    for (let i = 0; i < n; i++) {
-      const A = P[i], Bq = P[(i + 1) % n], C = P[(i + 2) % n], L = dist(A, Bq); if (L < 0.05) continue;
-      const u = unit(A, Bq), v = unit(Bq, C), convex = u[0] * v[1] - u[1] * v[0] > 0, ext = convex ? 0.3 : 0, F = frame(A, u), M = F.M(), mid = [(A[0] + Bq[0]) / 2, (A[1] + Bq[1]) / 2];
-      const f = faces.find(([p]) => dist(p, mid) < 1.0); kit.base = M; clearHoles(); let o = {};
-      if (f) o = f[1](M, L, F) || {}; if (o.skip) { I0(); continue; }
-      band(M, 0, L + ext, (o.y0 ?? y0) - (y0 === 0 && o.y0 === undefined ? 0.1 : 0), H, o.color ?? color); I0();
-    }
-  };
-  // gronda: soffitto chiaro, frontalino e canale lungo un lato (in un riferimento di facciata)
-  const eave = (M, x0, x1, H, e, soffit = '#f2efe6', fascia = '#f2efe6', gut = '#4a3a30') => { kit.base = M; kit.box('matte', soffit, x0 - e, x1 + e, H, H + 0.06, 0, e); kit.box('matte', fascia, x0 - e, x1 + e, H + 0.02, H + 0.24, e - 0.05, e); tubeL([x0 - e, H + 0.2, e + 0.07], [x1 + e, H + 0.2, e + 0.07], 0.07, gut); };
-  const pipeD = (M, x, y1, c = '#5a4a40') => { kit.base = M; tubeL([x, 0.05, 0.09], [x, y1, 0.09], 0.045, c); kit.box('metal', c, x - 0.07, x + 0.07, y1 - 0.06, y1, 0.0, 0.16); };
+  const { tubeL, pavePoly, dist, mass, eave, pipeD, roofOn } = massKit(kit, fk);
   // grata estensibile a pantografo (vetrine e porte), argento o nera
   const grilleX = (x0, x1, y0, y1, z, c = '#9a9ea2', step = 0.26, row = 0.42) => {
     for (let x = x0; x <= x1 + 0.01; x += step) kit.box('metal', c, x - 0.016, x + 0.016, y0, y1, z - 0.018, z + 0.018);
@@ -88,7 +69,6 @@ export function buildFornaci({ kit, scene, world, col, texPlane, canvasTex }) {
   };
   const plankDoor = (a, b, y1, c = '#efece4', z = -0.12) => { hole(a, b, 0, y1); kit.box('matte', c, a, b, 0.02, y1, z - 0.03, z); for (let x = a + 0.12; x < b - 0.05; x += 0.12) kit.box('matte', '#c9c5bc', x - 0.008, x + 0.008, 0.05, y1 - 0.03, z, z + 0.004); kit.box('matte', '#dedad0', a - 0.06, a, 0, y1 + 0.06, -0.1, 0.02); kit.box('matte', '#dedad0', b, b + 0.06, 0, y1 + 0.06, -0.1, 0.02); kit.box('matte', '#dedad0', a - 0.06, b + 0.06, y1, y1 + 0.06, -0.1, 0.02); kit.box('metal', '#8a8a86', (a + b) / 2 - 0.07, (a + b) / 2 + 0.07, 1.0, 1.04, z, z + 0.03); };
   const plankShutters = (a, b, y0, y1, c = '#efece4') => { hole(a, b, y0, y1); kit.box('glass', '#3a4248', a, b, y0, y1, -0.14, -0.12); const m = (a + b) / 2; for (const [p, q] of [[a + 0.02, m - 0.01], [m + 0.01, b - 0.02]]) { kit.box('matte', c, p, q, y0 + 0.02, y1 - 0.02, -0.08, -0.04); for (let x = p + 0.11; x < q - 0.04; x += 0.11) kit.box('matte', '#cfcbc2', x - 0.007, x + 0.007, y0 + 0.04, y1 - 0.04, -0.04, -0.037); for (const y of [y0 + 0.3, y1 - 0.3]) kit.box('matte', '#dcd8ce', p + 0.04, q - 0.04, y - 0.05, y + 0.05, -0.04, -0.025); } kit.box('matte', '#ddd6c8', a - 0.08, b + 0.08, y0 - 0.06, y0, -0.02, 0.1); };
-  const roofOn = (F, x0, x1, z0, z1, H, color, e = 0.75, p = 0.3) => { const L = x1 - x0, W = z1 - z0; hipRoof(kit, 'roof', color, { M: F.M((x0 + x1) / 2, (z0 + z1) / 2), L, W }, H + 0.08 + e * p, { eave: e, pitch: p }); I0(); };
 
   // =========================================================== 1. casa rossa d'angolo
   const RED = '#c4473d', WSUR = '#f3eee4', CRE = '#efe3c8', SALM = '#e6a58e'; // il corpo dietro, su via Fornaci, è color salmone
@@ -224,4 +204,41 @@ export function buildFornaci({ kit, scene, world, col, texPlane, canvasTex }) {
     I0();
   }
   I0();
+}
+
+// Attrezzi comuni ai palazzi rilevati di via Roma (fornaci.js, romanord.js): corpo arretrato con una fascia per lato, gronde, pluviali, tetti.
+export function massKit(kit, fk) {
+  const { I0, VERT, clearHoles, band } = fk;
+  const tubeL = (a, b, rr, c, mat = 'metal') => { const v = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), Lt = v.length(), g = new THREE.CylinderGeometry(rr, rr, Lt, 5); g.translate(0, Lt / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize())); g.translate(...a); kit.add(mat, g, c); };
+  const pavePoly = (pts, y, color, mat = 'pavers', tile = 1.6) => { const g = new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, yy]) => new THREE.Vector2(x, yy)))); const uv = g.attributes.uv, pos = g.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / tile, pos.getY(i) / tile); g.rotateX(-Math.PI / 2); g.translate(0, y, 0); I0(); kit.add(mat, g, color); };
+  const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+
+  // ---- corpo generico: pianta (dati) → corpo arretrato di 0,3 e una fascia per lato; i lati con un rilievo hanno la loro funzione
+  const ccw = (P) => { let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p[0] * q[1] - q[0] * p[1]; } return a > 0 ? P : [...P].reverse(); };
+  const inset = (P, d) => P.map((p, i) => { const n = P.length, a = P[(i - 1 + n) % n], b = P[(i + 1) % n], u1 = unit(a, p), u2 = unit(p, b), A = [p[0] - u1[1] * d, p[1] + u1[0] * d], C = [p[0] - u2[1] * d, p[1] + u2[0] * d], den = u1[0] * u2[1] - u1[1] * u2[0]; if (Math.abs(den) < 1e-6) return A; const t = ((C[0] - A[0]) * u2[1] - (C[1] - A[1]) * u2[0]) / den; return [A[0] + u1[0] * t, A[1] + u1[1] * t]; });
+  const mass = (P0, H, color, faces = [], { y0 = 0 } = {}) => {
+    const P = ccw(P0), n = P.length; notches = [];
+    for (let i = 0; i < n; i++) {
+      const A = P[i], Bq = P[(i + 1) % n], C = P[(i + 2) % n], L = dist(A, Bq); if (L < 0.05) continue;
+      const u = unit(A, Bq), v = unit(Bq, C), convex = u[0] * v[1] - u[1] * v[0] > 0, ext = convex ? 0.3 : 0, F = frame(A, u), M = F.M(), mid = [(A[0] + Bq[0]) / 2, (A[1] + Bq[1]) / 2];
+      const f = faces.find(([p]) => dist(p, mid) < 1.0); kit.base = M; clearHoles(); let o = {}; curFace = { i, A, u };
+      if (f) o = f[1](M, L, F) || {}; if (o.skip) { I0(); continue; }
+      band(M, 0, L + ext, (o.y0 ?? y0) - (y0 === 0 && o.y0 === undefined ? 0.1 : 0), H, o.color ?? color); I0();
+    }
+    curFace = null; const IP = inset(P, 0.3);
+    if (!notches.length) { kit.base = VERT; kit.prism('plaster', color, IP, y0, H); I0(); return; }
+    // corpo scavato: sotto la rientranza più alta la pianta arretrata prende le tacche degli androni, sopra resta piena
+    const top = Math.min(H, Math.max(...notches.map((t) => t.y1))), lo = [];
+    for (let i = 0; i < n; i++) { lo.push(IP[i]); const ts = notches.filter((t) => t.i === i).sort((p, q) => p.x0 - q.x0);
+      for (const t of ts) { const at = (x, z) => [t.A[0] + t.u[0] * x + t.u[1] * z, t.A[1] + t.u[1] * x - t.u[0] * z]; lo.push(at(t.x0, -0.3), at(t.x0, -t.D), at(t.x1, -t.D), at(t.x1, -0.3)); } }
+    kit.base = VERT; kit.prism('plaster', color, lo, y0, top); if (top < H) kit.prism('plaster', color, IP, top, H); I0();
+  };
+  // tacca nel corpo (riferimento della facciata corrente): x0..x1 lungo la facciata, profonda D dal filo, alta fino a y1
+  let notches = [], curFace = null;
+  const notch = (x0, x1, D, y1) => { if (curFace && D > 0.3) notches.push({ ...curFace, x0, x1, D, y1 }); };
+  // gronda: soffitto chiaro, frontalino e canale lungo un lato (in un riferimento di facciata)
+  const eave = (M, x0, x1, H, e, soffit = '#f2efe6', fascia = '#f2efe6', gut = '#4a3a30') => { kit.base = M; kit.box('matte', soffit, x0 - e, x1 + e, H, H + 0.06, 0, e); kit.box('matte', fascia, x0 - e, x1 + e, H + 0.02, H + 0.24, e - 0.05, e); tubeL([x0 - e, H + 0.2, e + 0.07], [x1 + e, H + 0.2, e + 0.07], 0.07, gut); };
+  const pipeD = (M, x, y1, c = '#5a4a40') => { kit.base = M; tubeL([x, 0.05, 0.09], [x, y1, 0.09], 0.045, c); kit.box('metal', c, x - 0.07, x + 0.07, y1 - 0.06, y1, 0.0, 0.16); };
+  const roofOn = (F, x0, x1, z0, z1, H, color, e = 0.75, p = 0.3) => { const L = x1 - x0, W = z1 - z0; hipRoof(kit, 'roof', color, { M: F.M((x0 + x1) / 2, (z0 + z1) / 2), L, W }, H + 0.08 + e * p, { eave: e, pitch: p }); I0(); };
+  return { tubeL, pavePoly, dist, mass, eave, pipeD, roofOn, notch };
 }

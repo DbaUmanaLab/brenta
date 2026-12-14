@@ -26,6 +26,7 @@ import { prepareChiesa } from './pizzeria.js';
 import { prepareMarconi } from './marconi.js';
 import { prepareNichele } from './nichele.js';
 import { prepareFornaci } from './fornaci.js';
+import { prepareRomaNord } from './romanord.js';
 import { prepareEst } from './chiesaest.js';
 import { prepareVerdi } from './verdi.js';
 import { prepareBar } from './barpiazza.js';
@@ -319,6 +320,7 @@ export function buildWorld(scene, map) {
   prepareMarconi(map); // via Marconi: asse spostato a nord sulle panoramiche 2025 (fino a 4 m davanti al vecchio bar)
   prepareNichele(map); // via Roma: palazzo della macelleria spostato sul fronte rilevato (marciapiede di 2 m)
   prepareFornaci(map); // via Roma sud: casa rossa d'angolo e palazzo rosa allungati fino al marciapiede, tolti i due fronti bassi
+  prepareRomaNord(map); // via Roma nord: la casa gialla assorbe il pezzo basso di OSM in testata
   prepareStreets(map); // allarga via Chiesa e riserva le sue case alla ricostruzione dettagliata
   narrowSagrato(map);
   prepareUnderpasses(map); // trincee dei sottopassi ferroviari: buco nel terreno, strade incassate
