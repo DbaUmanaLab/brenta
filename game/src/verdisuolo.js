@@ -26,6 +26,12 @@ export function suoloVerdi(o, q) {
   const picchetti = (a, b, { c = '#f2f1ec', h = 0.95 } = {}) => { seg(a, b, (L) => { for (const y of [0.25, 0.7]) kit.box('matte', c, 0, L, y, y + 0.08, 0.02, 0.05); for (let x = 0.06; x < L; x += 0.15) { kit.box('matte', c, x - 0.04, x + 0.04, 0.02, h, -0.015, 0.015); const g = new THREE.ConeGeometry(0.056, 0.08, 4); g.rotateY(Math.PI / 4); g.translate(x, h + 0.04, 0); kit.add('matte', g, c); } }); lineCol(a, b, 0.08, h); };
   const ruggine = (a, b, h = 1.5) => cancello(a, b, { c: '#7c4a34', h, sp: 0.13, tip: true });
   const tarC = (x0, x1, d, side) => stripC(x0, x1, side * (HC - 0.1), side * d);
+  // pannelli antracite coi tagli chiari a trattini (via Verdi davanti al cinema), su zoccolo di cemento; track: binario del cancello scorrevole
+  const dash = (a, b, { h = 1.45, plinth = 0.45, track = false } = {}) => { seg(a, b, (L) => { if (plinth > 0.1) kit.box('conc', '#c9c5bc', 0, L, 0, plinth, -0.13, 0.13);
+    const n = Math.max(1, Math.round(L / 2.4)), w = L / n, y0 = plinth + 0.04, y1 = y0 + h; for (let i = 0; i < n; i++) { const x0 = i * w + 0.03, x1 = (i + 1) * w - 0.03;
+      kit.box('matte', '#3e4144', x0, x1, y0, y1, -0.02, 0.02); for (const x of [x0, x1 - 0.05]) kit.box('metal', '#33363a', x, x + 0.05, y0 - 0.02, y1 + 0.02, -0.035, 0.035); for (const y of [y0, y1 - 0.05]) kit.box('metal', '#33363a', x0, x1, y, y + 0.05, -0.035, 0.035);
+      for (let y = y0 + 0.2, k = 0; y < y1 - 0.15; y += 0.15, k++) { let x = x0 + 0.12 + (k % 2) * 0.22; while (x < x1 - 0.3) { const l = 0.16 + R() * 0.3; if (R() < 0.8) kit.box('matte', '#c9b98a', x, Math.min(x + l, x1 - 0.12), y, y + 0.018, -0.022, 0.022); x += l + 0.18 + R() * 0.25; } } }
+    if (track) kit.box('metal', '#6a6c6e', -0.2, L + 0.2, 0, 0.03, -0.03, 0.03); }); lineCol(a, b, 0.12, h + plinth); };
 
   // =================================================================== VIA CHIESA, LATO NORD (d < 0)
   tarC(284.4, 378.8, 4.1, -1);
@@ -110,13 +116,43 @@ export function suoloVerdi(o, q) {
     ringh(Wv(79.3), Wv(90.8), { h: 0.55, bars: '#8a8e90', H: 0.85, c: '#cfc9bc', cap: '#bdb7aa' }); poly('e_slab', '#cfcbc2', [Wv(91, 3.65), Wv(97, 3.65), [365.6, 96.4], [366.4, 91.2]], 0.075, 1.6); for (const y of [91, 97]) pila(Wv(y), vr(y), { c: '#d6d2c8', w: 0.2, h: 1.2 });
     curb(Wv(97.2), Wv(109), '#c4bfb4', 0.22); lawn([Wv(97.3, 3.8), Wv(109, 3.8), [363.4, 108.2], [364.8, 97.6]], 0.068); tree('broad', 368.6, 102.5, 3.6, 1.2, '#d8909c', 0.7, 0.2); cesp(367.6, 99, 0.7, 0.5, GRN, 20); cesp(366.6, 106.4, 0.9, 0.6, ['#e8e0c0', ...GRN], 22);
   }
-  { // 109–145: terreno aperto di ghiaia, il grande cedro, l'auto grigia, il box grigio
-    poly('gravel', '#9a927e', [...q.vstrip(109, 145, -(HV - 0.1)), [356.6, 145.2], [345.6, 143.8], [346, 120], [349, 109.6]], 0.063, 3); q.weeds([Wv(109.5, 3.2), Wv(126, 3.4), Wv(144.5, 3.2), [350, 140], [348, 118]], 120, R);
-    tree('deodar', 350, 130, 15, 1.2, '#3f5a34', 0.56, 0.5); car(358, 124, -0.98, -0.2, '#9aa0a6', 'wagon'); tree('broad', 357, 116.5, 3.0, 1.4, '#e3b5c4', 0.75, 0.2);
-    { const f = (y) => Wv(y, 5.2), A = f(136.5), Z = f(141.6), r = ang(A, Z); kit.base = M4(...A, r); kit.box('e_stain', '#a8acae', 0, 5.1, 0, 2.5, -6, 0); kit.box('conc', '#8c9092', -0.1, 5.2, 2.5, 2.62, -6.1, 0.1); kit.box('metal', '#3c3e40', 0.4, 4.7, 0, 2.15, 0.0, 0.04); for (let y = 0.2; y < 2.1; y += 0.15) kit.box('metal', '#2e3032', 0.4, 4.7, y, y + 0.02, 0.04, 0.05); I(); lineCol(A, Z, 0.1, 2.6); col4(A, Z, 6); }
+  { // 109–136: lo spiazzo di ghiaia davanti al cinema (rilievo SV 2025-04): sul fondo la rete verde scura con l'alloro, il graticcio vecchio fra gli arbusti rossi,
+    // il cedro piangente, il palo col cancelletto; a nord il muretto con l'alloro, la rete e il cartellone davanti al blocco crema dei box; a sud il muretto con la rete della casa rossa
+    poly('gravel', '#a59d8b', [...q.vstrip(111.3, 132.4, -(HV - 0.1)), [351.2, 132.4], [351.2, 135.0], [341.4, 135.0], [341.6, 110.0], [348.6, 109.75]], 0.063, 3);
+    lawn([Wv(132.4, HV - 0.1), Wv(135.15, HV - 0.1), [351.2, 135.1], [351.2, 132.4]], 0.066);
+    q.weeds([Wv(111.6, 2.9), Wv(122, 3.0), Wv(132, 2.9)], 50, R); q.weeds([[341.9, 110.4], [341.9, 122], [341.8, 134.6], [350.8, 134.8]], 90, R); q.weeds([[348.8, 110.0], [360, 110.9], Wv(111.2, 3.2)], 60, R); q.weeds([[351.4, 132.6], [358, 132.5], Wv(132.5, 2.9)], 30, R);
+    // fondo: rete ombreggiante scura e alloro (dalla casa rossa al graticcio), poi il graticcio di rami, il cancelletto grigio, il palo, la rete verde fino ai box
+    const SH = { mat: 'fabric', color: '#2a4636', post: '#4a4e4a', step: 2.2, wire: false };
+    netting([348.6, 109.45], [341.6, 109.85], 1.3, SH); netting([341.6, 109.9], [341.55, 118.3], 1.3, SH); hedge([348.4, 108.7], [340.8, 109.1], 'laurel', 2.3, 1.0); hedge([340.6, 109.6], [340.55, 118.2], 'laurel', 2.4, 1.2);
+    const grat = (a, b, h = 1.45) => { seg(a, b, (L) => { const C = ['#7a6a55', '#8c7e68', '#6a5d4c', '#9a8c74'];
+      for (let x = 0; x <= L + 0.01; x += 1.6) rod('matte', '#5e5446', [x, 0, 0], [x + (R() - 0.5) * 0.12, h + 0.15, 0], 0.035, 5);
+      for (let y = 0.12, k = 0; y < h; y += 0.085, k++) for (let x = 0; x < L - 0.05; x += 0.8) { const x1 = Math.min(L, x + 0.8 + R() * 0.2); rod('matte', C[(k + Math.floor(x)) % 4], [x, y + (R() - 0.5) * 0.04, (k % 2 ? 0.03 : -0.03)], [x1, y + (R() - 0.5) * 0.04, (k % 2 ? -0.03 : 0.03)], 0.014 + R() * 0.008, 3); }
+      for (let k = 0; k < 18; k++) { const x = R() * L, y = R() * h; rod('matte', C[k % 4], [x, y, 0.05], [x + (R() - 0.5) * 1.2, y + (R() - 0.3) * 0.7, 0.06], 0.01, 3); } }); lineCol(a, b, 0.1, h); };
+    grat([341.55, 118.4], [341.5, 128.2]);
+    for (const [x, y, H, w, c] of [[340.2, 116.6, 2.9, 1.0, ['#9fb446', '#8aa23e', '#b4c45a']], [339.8, 119.4, 3.6, 1.4, ['#7a3a32', '#8c4a3a', '#5c3a30', ...GRN]], [340.4, 121.6, 2.9, 1.2, ['#6a2e2a', '#8a3a30', '#4f6b36']], [339.6, 127.0, 2.8, 0.9, ['#3f5a2c', '#4f6b36', '#7a3a32']], [340.6, 129.8, 1.8, 0.7, GRN]]) cesp(x, y, H, w, c, 30);
+    cancello([341.5, 128.35], [341.48, 129.1], { ante: 1, c: '#7c8184', h: 1.2 });
+    netting([341.45, 129.6], [341.4, 135.0], 1.75, { ...SH, color: '#2f5a40' }); hedge([340.4, 129.8], [340.4, 135.0], 'laurel', 2.2, 1.0);
+    tree('atlas', 338.2, 124.2, 14.5, 1.75, '#86a040', 0.6, 0.5); for (const [x, y] of [[336.4, 121.4], [339.6, 126.6], [335.8, 126.2]]) cesp(x, y, 3.4, 1.6, ['#7a9a3a', '#8aa848', '#6a8a34'], 26);
+    // nord: blocco crema dei box (tetto piano, fascia marrone, due finestrelle a sud, la basculante marrone a est dietro il cancello scorrevole)
+    { const A = [339.5, 136.0], Z = [354.5, 136.0], CR = '#ece4d6', FB = '#7a5a44'; kit.base = M4(...A, 0);
+      kit.box('e_stain', CR, 0, 15, 0, 2.85, -5, 0); kit.box('matte', FB, -0.25, 15.25, 2.85, 3.15, -5.25, 0.25); kit.box('conc', '#9a968e', -0.05, 15.05, 3.15, 3.2, -5.05, 0.05);
+      for (const x of [3.0, 10.0]) { kit.box('matte', '#d8d0c2', x - 0.36, x + 0.36, 1.55, 2.25, 0, 0.05); kit.box('glass', '#2c3236', x - 0.28, x + 0.28, 1.63, 2.17, 0.05, 0.06); kit.box('matte', '#d0c8ba', x - 0.4, x + 0.4, 1.5, 1.56, 0, 0.12); }
+      kit.box('matte', '#6e4a32', 15, 15.04, 0, 2.15, -3.75, -1.25); for (let z = -3.6; z < -1.3; z += 0.16) kit.box('matte', '#5a3c28', 15.04, 15.05, 0.05, 2.1, z, z + 0.02); kit.box('matte', '#d8d0c2', 15, 15.08, 2.15, 2.25, -3.85, -1.15);
+      kit.box('metal', '#5a5650', 15.05, 15.09, 1.0, 1.06, -2.6, -2.4); q.pluv(15.15, 2.9, -0.2, '#6a5040'); I(); lineCol(A, Z, 0.1, 3.0); col4(A, Z, 5);
+      poly('conc', '#8e8b86', [[354.5, 136.4], Wv(136.4, HV - 0.1), Wv(141.2, HV - 0.1), [354.5, 141.2]], 0.066, 3); }
+    // muretto lungo il bordo nord: rete metallica davanti al blocco, poi l'alloro fino alla strada; il cartellone dei manifesti nell'erba
+    { const A = [349.0, 135.3], Z = Wv(135.9, 3.6), M = [356.5, 135.3]; muro(A, Z, { h: 0.5, c: '#c4bca6', cap: '#cfc8b4', t: 0.12 }); netting([349.1, 135.3], M, 1.6, { color: '#8a8e8a', post: '#6c7072', step: 2.6 }); hedge([356.7, 135.25], Z, 'laurel', 1.95, 0.95); }
+    { kit.base = M4(355.2, 132.75, 0.38); const G = '#3f6b4a'; for (const x of [-0.5, 0.5]) kit.box('metal', G, x - 0.035, x + 0.035, 0, 2.4, -0.035, 0.035); kit.box('metal', G, -0.55, 0.55, 0.8, 2.4, -0.05, 0.03); kit.box('matte', '#f0eee8', -0.48, 0.48, 0.87, 2.33, 0.03, 0.045); q.vt('poster', -0.02, 1.6, 0.05, 0.8, 1.18); kit.box('metal', G, -0.58, 0.58, 2.4, 2.46, -0.08, 0.06); I(); dot(355.2, 132.75, 0.5, 2.4); }
+    // sud: muretto e rete della casa rossa, cespugli dietro, gli armadi dei contatori sull'angolo
+    { const A = [348.6, 109.3], Z = Wv(110.9, 3.0); muro(A, Z, { h: 0.42, c: '#b8b2a6', cap: '#c4beb2', t: 0.11 }); netting(A, Z, 1.45, { color: '#8a8e8a', post: '#6c7072', step: 2.4 });
+      for (const [x, y, H, c] of [[352.4, 108.6, 0.9, ['#8a2a22', '#a83a2a', '#4f6b36']], [355.6, 108.9, 0.8, GRN], [359.4, 109.3, 1.0, ['#8a2a22', '#9c3a2a', ...GRN]], [362.6, 109.6, 0.7, GRN], [365.4, 110.0, 0.8, ['#4f6b36', '#6d8242']]]) cesp(x, y, H, 0.55, c, 20);
+      const cab = (p, rot, w, d, h, c, top) => { kit.base = M4(...p, rot); kit.box('matte', c, -w / 2, w / 2, 0, h, -d / 2, d / 2); if (top) kit.box('matte', top, -w / 2 - 0.02, w / 2 + 0.02, h, h + 0.08, -d / 2 - 0.02, d / 2 + 0.02); kit.box('metal', '#8a8c8c', w / 2 - 0.12, w / 2 - 0.08, h * 0.45, h * 0.55, d / 2, d / 2 + 0.02); I(); dot(...p, w / 2, h); };
+      cab([368.0, 111.55], 0.08, 0.62, 0.36, 1.65, '#b9bdbd', '#a8acac'); cab([367.2, 111.5], 0.08, 0.46, 0.3, 1.05, '#e8e6e0', '#c0302a'); }
+    car(350.6, 111.9, 0.99, 0.09, '#4a4e54', 'suv');
   }
   { // 145–165: lamelle antracite col filo dorato sullo zoccolo bianco; 165–178 sassi coi corsi di mattoni e cancello nero
-    lamelle(Wv(145.2), Wv(157.8), { h: 1.75, plinth: 0.35, stripe: '#b8984a' }); pila(Wv(158.1), vr(158.1), { c: '#efeee8', w: 0.22, h: 1.75 }); cancello(Wv(158.4), Wv(161.6), { c: '#3a3c3e', h: 1.5, sheet: 1.45 }); pila(Wv(161.9), vr(161.9), { c: '#efeee8', w: 0.22, h: 1.75 }); lamelle(Wv(162.1), Wv(164.8), { h: 1.75, plinth: 0.35, stripe: '#b8984a' });
+    for (const y of [136.1, 141.5, 144.55, 146.15]) pila(Wv(y), vr(y), { c: '#cfccc4', w: 0.21, h: 1.95, cap: '#bdb9b0' }); dash(Wv(136.35), Wv(141.25), { plinth: 0.06, h: 1.6, track: true }); dash(Wv(141.75), Wv(144.3)); dash(Wv(144.8), Wv(145.9), { plinth: 0.06, h: 1.6 }); dash(Wv(146.4), Wv(157.8));
+    { const p = Wv(146.15); kit.base = M4(...p, vr(146.15)); kit.box('metal', '#3a3c3e', -0.15, 0.15, 1.45, 1.62, 0.21, 0.23); kit.box('matte', '#e8e6de', -0.12, 0.12, 1.48, 1.59, 0.23, 0.235); I(); } poly('e_slab', '#d2cec6', [Wv(144.8, HV - 0.1), Wv(145.9, HV - 0.1), Wv(145.9, 3.7), Wv(144.8, 3.7)], 0.075, 1.6); pila(Wv(158.1), vr(158.1), { c: '#efeee8', w: 0.22, h: 1.75 }); dash(Wv(158.4), Wv(161.6), { plinth: 0.06, h: 1.6, track: true }); pila(Wv(161.9), vr(161.9), { c: '#efeee8', w: 0.22, h: 1.75 }); dash(Wv(162.1), Wv(164.8));
     poly('e_slab', '#d2cec6', [Wv(158.4, 3.7), Wv(161.6, 3.7), [354.2, 161.2], [354.6, 158.2]], 0.075, 1.6);
     const PB = { m: 'pebble', c: '#ebe2d2', h: 1.35, t: 0.15, cap: '#b98c76', capM: 'e_brick' }; muro(Wv(165), Wv(170.6), PB); muro(Wv(173.6), Wv(178), PB); for (const y of [170.8, 173.4]) pila(Wv(y), vr(y), { m: 'e_brick', c: '#c48a72', w: 0.24, h: 1.6, cap: '#9c7a68' }); cancello(Wv(171.05), Wv(173.15), { c: '#222426', h: 1.5, tip: true, ante: 1 });
     seg(Wv(165), Wv(178), (L) => { for (const y of [0.45, 0.9]) kit.box('e_brick', '#c48a72', 0, L, y, y + 0.12, -0.17, 0.17); }); lawn([Wv(165.2, 3.9), Wv(178, 3.9), [351, 177.4], [352.8, 166.4]], 0.066);
@@ -183,8 +219,8 @@ export function suoloVerdi(o, q) {
   // =================================================================== LAMPIONI, PALI COI CAVI, SPECCHI, LIMITE, TOMBINI
   { const L = (p, fx, fy, H = 8) => lampTall(...p, fx, fy, H, '#9aa2a6');
     { const k = kc(323.8); L(N(323.8, 3.5), k.ty, -k.tx); } for (const x of [318, 341, 363, 405]) { const k = kc(x); L(S(x, 3.45), -k.ty, k.tx); }
-    for (const [y, s] of [[62, 1], [96, -1], [132, -1], [168, 1], [206, 1], [240, -1], [262, 1], [288, -1]]) { const k = kv(y), p = q.vy(y, s * 3.25); L(p, -s * k.ty, s * k.tx); } }
-  { const PL = [N(302.5, 3.7), N(331.6, 3.7), N(352, 3.7), N(380.6, 3.7), Ev(95, 3.2), Wv(140, 3.2), Ev(197, 3.2), Wv(229, 3.2), Ev(262, 3.2)];
+    for (const [y, s] of [[62, 1], [96, -1], [135.9, -1], [168, 1], [206, 1], [240, -1], [262, 1], [288, -1]]) { const k = kv(y), p = q.vy(y, s * 3.25); L(p, -s * k.ty, s * k.tx); } }
+  { const PL = [N(302.5, 3.7), N(331.6, 3.7), N(352, 3.7), N(380.6, 3.7), Ev(95, 3.2), [341.5, 129.35], Ev(197, 3.2), Wv(229, 3.2), Ev(262, 3.2)];
     PL.forEach((p, i) => { if (i === 6) { I(); cyl('matte', '#5a4630', p[0], -p[1], 0.14, 0.1, 0, 8.2, 8); kit.box('dark', '#4a4844', p[0] - 0.4, p[0] + 0.4, 7.6, 7.68, -p[1] - 0.04, -p[1] + 0.04); dot(...p, 0.15, 8); } else q.palo(p); });
     for (let i = 1; i < PL.length; i++) { const a = PL[i - 1], b = PL[i], L2 = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / L2 * 0.3, ny = (b[0] - a[0]) / L2 * 0.3; for (const s of [-1, 1]) q.filo([a[0] + s * nx, a[1] + s * ny], [b[0] + s * nx, b[1] + s * ny]); } }
   const specchio = (p, fx, fy) => { kit.base = M4(...p, Math.atan2(fx, -fy)); kit.box('metal', '#a0a4a8', -0.05, 0.05, 0, 3.1, -0.05, 0.05); kit.disk('glass', '#b9c4cc', 0, 3.3, 0.42, 0.06, 0.12, 20); kit.arc('matte', '#d8602a', 0, 3.3, 0.45, 0.06, 0.1, Math.PI * 2, 6, 24); I(); dot(...p, 0.1, 3.3); };
