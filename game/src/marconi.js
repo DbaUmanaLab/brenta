@@ -51,7 +51,11 @@ export const mcShift = (x) => {
   return 0;
 };
 /** prima di prepareStreets */
+// pizzeria (sala, torre e triangolo del piazzale) spostata verso la strada lungo la sua terna: davanti resta il piazzale
+// con la sosta in linea per cinque auto lungo via Marconi (rilievo Street View 2025)
+const PIZ_S = 6.5, PIZ_D = [0.206 * PIZ_S, -0.9786 * PIZ_S];
 export function prepareMarconi(map) {
+  for (const b of map.buildings) if (b.id === MC_PIZZA || b.id === MC_PIZZA_T || b.id === MC_PIZZA_X) b.poly = b.poly.map(([x, y]) => [x + PIZ_D[0], y + PIZ_D[1]]);
   const NO = [-0.64, 0.77], moved = new Map(); // a nord della strada; nodi originali spostati (per le laterali)
   // infittisce la polilinea nel tratto corretto e sposta ogni punto lungo la normale locale verso nord
   const redo = (pts) => {
@@ -273,7 +277,12 @@ function textures(canvasTex) {
     g.fillStyle = '#efeee8'; g.font = 'italic bold 112px "Segoe Script", "Brush Script MT", cursive'; g.textBaseline = 'alphabetic'; g.fillText('Ipnes', 22, 112);
     for (const [x, l] of [[70, 26], [168, 18], [262, 34], [355, 14]]) g.fillRect(x, 104, 4, l);
   });
-  return { netBlk, netGrn, tag, snack, barSign, vendesi, shop, door, studio, vicolo, net, autoBand, autoSign, showroom, wOttica, wVista, wFoto, ottica, fotoWin, vistaDoor, blade, lion, trattoria, portico, pylon, grate, wire, wireG, dirSign, fiori, fiori2, fioreria, barScritta };
+  const herrG = canvasTex(256, 256, (g) => { // masselli grigi a spina di pesce (10x20 cm): la texture si ripete ogni 1,6 m
+    g.fillStyle = '#6f6c67'; g.fillRect(0, 0, 256, 256); const u = 16, rr = mulberry(77);
+    const brick = (x, y, w, h) => { for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { const v = 128 + Math.floor(rr() * 30); g.fillStyle = `rgb(${v},${v - 2},${v - 6})`; g.fillRect(x * u + ox + 1, y * u + oy + 1, w * u - 2, h * u - 2); } };
+    for (let t = -20; t < 36; t++) for (let k = -12; k < 12; k++) { const x = t + 2 * k, y = t - 2 * k; if (x < -3 || x > 18 || y < -3 || y > 18) continue; brick(x, y, 2, 1); brick(x, y + 1, 1, 2); }
+  }, true);
+  return { herrG, netBlk, netGrn, tag, snack, barSign, vendesi, shop, door, studio, vicolo, net, autoBand, autoSign, showroom, wOttica, wVista, wFoto, ottica, fotoWin, vistaDoor, blade, lion, trattoria, portico, pylon, grate, wire, wireG, dirSign, fiori, fiori2, fioreria, barScritta };
 }
 
 export function buildMarconi({ kit, scene, world, col, texPlane, canvasTex }) {
@@ -792,7 +801,7 @@ export function buildMarconi({ kit, scene, world, col, texPlane, canvasTex }) {
   //     torre dietro con terrazza e pergolato, insegna su due pali a bordo strada, piazzale e recinzione del passo carraio
   const bdP = B.get(MC_PIZZA);
   if (bdP) {
-    const A = [162.9, 166.7], P = frame(A, unit(A, [174.3, 169.1])), LP = 11.65, G1 = 3.0, V0 = 3.35, F1 = 6.3, X0 = -0.8; // x da ovest (0) a est, z verso la strada (sud)
+    const A = [162.9 + PIZ_D[0], 166.7 + PIZ_D[1]], P = frame(A, unit(A, [174.3 + PIZ_D[0], 169.1 + PIZ_D[1]])), S = PIZ_S, LP = 11.65, G1 = 3.0, V0 = 3.35, F1 = 6.3, X0 = -0.8; // x da ovest (0) a est, z verso la strada (sud)
     const CON = '#c9c5bc', CRM = '#ece7dc', BRZ = '#3d3027', RED = '#c22a2e', WH = '#f1eee6';
     // sala al piano terra arretrata, solaio del portico, pilastri quadrati
     bodyF(P, [[X0, -2.3], [LP, -2.3], [LP, -4.7], [X0, -4.7]], 0, G1, CRM);
@@ -873,16 +882,35 @@ export function buildMarconi({ kit, scene, world, col, texPlane, canvasTex }) {
       for (const [x, z] of [[1.0, -6.0], [4.5, -5.6], [8.0, -6.2], [10.2, -8.5]]) { kit.base = P.M(); kit.box('matte', '#8a6a4a', x - 0.3, x + 0.3, HT, HT + 0.5, z - 0.3, z + 0.3); I0(); shrub({ M: (xx, zz) => P.M(xx, zz).multiply(new THREE.Matrix4().makeTranslation(0, HT + 0.4, 0)) }, x, z, 0.7, ['#4e7a38', '#5f8a40']); }
       bdR.h = HEIGHTS[MC_PIZZA_T]; if (bdR.collider) bdR.collider.height = bdR.h;
     }
-    // piazzale in autobloccanti fino alla strada, passo carraio a ovest con la recinzione a pannelli grigi
-    // autobloccanti fino a 4,8 m dal bordo di via Marconi (foto aerea e Street View); poi la fascia d'asfalto dove si parcheggia
-    pavePoly(P, [[-4.3, 0.3], [16, 0.3], [16, 5.9], [-4.3, 16.95]], 0.04, '#aaa59b');
-    pavePoly(P, [[16, 5.9], [16, 10.75], [-4.3, 21.8], [-4.3, 16.95]], 0.035, '#5f5e5a', 'matte');
-    { const a = P.D(-4.3, 16.95), b = P.D(16, 5.9), Fk = frame(a, unit(a, b)), L = Math.hypot(b[0] - a[0], b[1] - a[1]); kit.base = Fk.M(); kit.box('plaster', '#c2bdb2', 0, L, 0, 0.07, -0.12, 0.0); // cordolo basso
-      for (const x of [4.5, 12.8, 19.5]) { kit.box('dark', '#2d2e2e', x - 0.3, x + 0.3, 0.036, 0.05, 1.3, 1.9); for (let k = 0; k < 6; k++) kit.box('metal', '#55585a', x - 0.28 + k * 0.11, x - 0.25 + k * 0.11, 0.05, 0.055, 1.32, 1.88); } I0(); }
-    for (const [x, z, c] of [[1.5, 16.2, '#c4c7c9'], [10.0, 11.6, '#1b1d21']]) { const d = P.D(x, z), dir = [-0.749, -0.663], rot = Math.atan2(dir[0], -dir[1]), m = makeCarModel(c);
+    // piazzale della pizzeria, passo carraio a ovest con la recinzione a pannelli grigi
+    // autobloccanti a spina di pesce dalla sala fino a via Marconi; lungo la strada la sosta in linea per cinque auto;
+    // il passo carraio lungo la recinzione e, accanto alla sala, il posto per un'auto
+    const zr = (x) => 10.75 - S + (16 - x) * 0.544; // bordo di via Marconi nella terna
+    const herrMat = new THREE.MeshStandardMaterial({ map: tx.herrG, roughness: 0.92 });
+    const paveH = (pts, y) => { const Q = pts.map(([x, z]) => P.D(x, z)), g = new THREE.ShapeGeometry(new THREE.Shape(Q.map(([x, yy]) => new THREE.Vector2(x, yy))));
+      const uv = g.attributes.uv, pos = g.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / 1.6, pos.getY(i) / 1.6);
+      g.rotateX(-Math.PI / 2); g.translate(0, y, 0); const m = new THREE.Mesh(g, herrMat); m.receiveShadow = true; scene.add(m); };
+    paveH([[X0, 0.3], [21.5, 0.3], [21.5, zr(21.5) - 0.05], [X0, zr(X0) - 0.05]], 0.04);
+    paveH([[-4.3, -21 - S], [X0, -21 - S], [X0, zr(X0) - 0.05], [-4.3, zr(-4.3) - 0.05]], 0.041);
+    paveH([[X0, -19.6], [11.3, -19.6], [11.3, -19.7 - S], [X0, -19.7 - S]], 0.04); // cortile dietro la torre
+    { const a = P.D(0.2, zr(0.2)), b = P.D(21.2, zr(21.2)), R = frame(a, unit(a, b)), L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = 5, w = L / n; // stalli in linea, strisce bianche
+      kit.base = R.M(); kit.box('matte', '#e9e8e2', 0, L, 0.041, 0.05, -2.3, -2.18);
+      for (let k = 0; k <= n; k++) kit.box('matte', '#e9e8e2', k * w - 0.06, k * w + 0.06, 0.041, 0.05, -2.3, -0.1); I0(); }
+    { const d = P.D(-2.65, -4.0), dir = [-0.206, 0.978], rot = Math.atan2(dir[0], -dir[1]), m = makeCarModel('#c4c7c9'); // l'auto parcheggiata accanto alla sala
       m.position.set(d[0], 0, -d[1]); m.rotation.y = rot; addStaticCar(m); col.addPolygon(boxPolyRot(d[0], -d[1], 0.95, 2.1, rot), 1.4); }
-    pavePoly(P, [[-4.3, 0.3], [X0, 0.3], [X0, -21], [-4.3, -21]], 0.04, '#a39e94');
-    { const a = P.D(-4.5, 21.5), b = P.D(-4.5, -21), Fd = frame(a, unit(a, b)), L = Math.hypot(b[0] - a[0], b[1] - a[1]), h = 1.15;
+    // alberi oltre la recinzione a ovest: chiome fitte che sporgono sul passo carraio, uno fiorito, cespugli verso la strada, cipressi dietro
+    { const tree = (sp, x, z0, h, w, c, l) => { const z = z0 - S, d = P.D(x, z); addTree(sp, d[0], -d[1], h, { w, tint: leafTint(c, l) }); col.addPolygon(P.W([[x - 0.25, z - 0.25], [x + 0.25, z - 0.25], [x + 0.25, z + 0.25], [x - 0.25, z + 0.25]]), 3); };
+      for (const [x, z, h, w, c, l] of [[-6.0, 13.2, 7.2, 0.85, '#7fa850', 0.5], [-6.6, 7.4, 7.8, 0.9, '#76a04a', 0.48], [-6.0, 1.8, 7.0, 0.85, '#82aa52', 0.5], [-6.3, -4.0, 6.8, 0.8, '#7aa44e', 0.48], [-6.5, 18.2, 5.6, 0.75, '#7aa44e', 0.5],
+        [-7.8, 10.2, 6.2, 0.75, '#eceee4', 0.78], [-6.4, -10.0, 6.6, 0.8, '#6f9a46', 0.45], [-8.6, 4.6, 8.4, 0.85, '#6b9444', 0.44], [-8.2, -7.0, 7.6, 0.8, '#719a48', 0.46]]) tree('broad', x, z, h, w, c, l);
+      for (const [x, z] of [[-5.2, 20.3], [-5.3, 16.0], [-5.1, 10.4], [-5.2, 4.6], [-5.1, -1.0], [-5.3, -7.0], [-5.2, -13.0]]) tree('bush', x, z, 2.6, 0.7, '#5f8a3c', 0.45);
+      for (let z = -15 - S; z < 21 - S; z += 1.3) shrub(P, -5.1 - r() * 0.5, z, 0.65 + r() * 0.35, ['#45692e', '#527a34', '#3d5e2a', '#5c8238']); // siepe incolta e rami che sporgono sulla recinzione
+      const C = ['#26381f', '#2d4325', '#33492a', '#22331c'];
+      for (const [x, z0, h] of [[-10.2, -7.5, 12.5], [-10.6, -2.0, 13.5], [-11.0, 3.6, 11.8], [-10.4, 9.0, 12.8], [-11.2, 14.2, 10.5]]) { const z = z0 - S; kit.base = P.M(); const R = 0.85 + r() * 0.35, N = Math.round(h / 0.5);
+        const t0 = new THREE.CylinderGeometry(0.1, 0.16, h * 0.35, 6); t0.translate(x, h * 0.175, z); kit.add('matte', t0, '#4a3c30');
+        for (let k = 0; k < N; k++) { const t = k / (N - 1), y = h * (0.14 + 0.82 * t), rr = R * Math.pow(Math.sin(Math.PI * Math.min(0.97, 0.12 + 0.88 * t)), 0.8) * (t > 0.7 ? 1 - (t - 0.7) * 1.6 : 1);
+          for (let j = 0; j < 3; j++) { const a = j * 2.1 + r(), g = new THREE.IcosahedronGeometry(Math.max(0.15, rr * (0.55 + r() * 0.2)), 0); g.scale(1, 1.6, 1); g.rotateY(r() * 3); g.translate(x + Math.cos(a) * rr * 0.42, y + (r() - 0.5) * 0.3, z + Math.sin(a) * rr * 0.42); kit.add('leaf', g, C[(k + j) % 4]); } }
+        I0(); col.addPolygon(P.W([[x - 0.25, z - 0.25], [x + 0.25, z - 0.25], [x + 0.25, z + 0.25], [x - 0.25, z + 0.25]]), 3); } }
+    { const a = P.D(-4.5, 21.5 - S), b = P.D(-4.5, -21 - S), Fd = frame(a, unit(a, b)), L = Math.hypot(b[0] - a[0], b[1] - a[1]), h = 1.15;
       const g = new THREE.PlaneGeometry(L, h); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * L) / 0.24, uv.getY(i));
       const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tx.grate, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.6 }));
       m.matrixAutoUpdate = false; m.matrix.copy(Fd.M(L / 2, 0)).multiply(new THREE.Matrix4().makeTranslation(0, h / 2 + 0.25, 0)); scene.add(m);
@@ -890,11 +918,11 @@ export function buildMarconi({ kit, scene, world, col, texPlane, canvasTex }) {
       for (let x = 0; x <= L + 0.01; x += L / Math.round(L / 2.5)) kit.box('metal', '#7e8387', x - 0.03, x + 0.03, 0.25, h + 0.3, -0.03, 0.03);
       I0(); lineCol(a, b, 0.08, h + 0.3); }
     // insegna su due pali a bordo strada, girata verso chi arriva lungo via Marconi
-    { const th = Math.atan2(0.869, -0.495), M0 = P.M(-3.4, 20.0, th); kit.base = M0;
+    { const th = Math.atan2(0.869, -0.495), M0 = P.M(-3.4, 20.0 - S, th); kit.base = M0;
       for (const x of [-0.62, 0.62]) { const g = new THREE.CylinderGeometry(0.06, 0.07, 4.4, 10); g.translate(x, 2.2, 0); kit.add('metal', g, '#7a3426'); }
       kit.box('matte', '#fbfaf6', -0.58, 0.58, 2.55, 4.3, -0.05, 0.05);
       tp(M0, 0, 3.42, 0.056, 1.1, 1.65, tx.pylon); tp(M0, 0, 3.42, -0.056, 1.1, 1.65, tx.pylon, { rotY: Math.PI });
-      I0(); for (const x of [-0.62, 0.62]) { const d = P.D(-3.4 + Math.cos(th) * x, 20.0 - Math.sin(th) * x); col.addPolygon([[d[0] - 0.1, -d[1] - 0.1], [d[0] + 0.1, -d[1] - 0.1], [d[0] + 0.1, -d[1] + 0.1], [d[0] - 0.1, -d[1] + 0.1]], 4.4); } }
+      I0(); for (const x of [-0.62, 0.62]) { const d = P.D(-3.4 + Math.cos(th) * x, 20.0 - S - Math.sin(th) * x); col.addPolygon([[d[0] - 0.1, -d[1] - 0.1], [d[0] + 0.1, -d[1] - 0.1], [d[0] + 0.1, -d[1] + 0.1], [d[0] - 0.1, -d[1] + 0.1]], 4.4); } }
     // bidone blu e lampione del piazzale
     { kit.base = P.M(12.6, -1.6); kit.box('matte', '#2b5fa8', -0.3, 0.3, 0.05, 1.0, -0.33, 0.33); kit.box('matte', '#244f8c', -0.32, 0.32, 1.0, 1.08, -0.36, 0.36); I0(); }
     // collisioni: la sala e i pilastri (il portico si attraversa), niente sul piazzale
