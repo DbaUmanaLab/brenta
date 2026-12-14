@@ -24,6 +24,7 @@ import { prepareRoggia, buildRoggia } from './roggia.js';
 import { prepareAlpini, buildAlpini } from './alpini.js';
 import { prepareChiesa } from './pizzeria.js';
 import { prepareMarconi } from './marconi.js';
+import { prepareNichele } from './nichele.js';
 import { prepareEst } from './chiesaest.js';
 import { prepareVerdi } from './verdi.js';
 import { prepareBar } from './barpiazza.js';
@@ -315,6 +316,7 @@ export function buildWorld(scene, map) {
   prepareEst(map); // via Chiesa dalla pizzeria alla casa di Marco: asse, piante corrette, porta di casa
   prepareVerdi(map); // via Chiesa fino a via Verdi e via Verdi: assi rilevati, cinema
   prepareMarconi(map); // via Marconi: asse spostato a nord sulle panoramiche 2025 (fino a 4 m davanti al vecchio bar)
+  prepareNichele(map); // via Roma: palazzo della macelleria spostato sul fronte rilevato (marciapiede di 2 m)
   prepareStreets(map); // allarga via Chiesa e riserva le sue case alla ricostruzione dettagliata
   narrowSagrato(map);
   prepareUnderpasses(map); // trincee dei sottopassi ferroviari: buco nel terreno, strade incassate

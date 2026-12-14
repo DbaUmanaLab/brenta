@@ -899,7 +899,6 @@ const RM_SPECS = {
   367670208: { h: 8.8, floors: 2, groundH: 3.8, ground: 'portico', wall: '#e9b08c', trim: '#f2e0cc', shutter: '#d9cbb8', shutterType: 'roller', winW: 1.5, roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.25, decorate: bankFront },
   367676205: { h: 9.6, floors: 3, wall: '#e8b49c', trim: '#f2e2d6', shutter: '#7a4a3a', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
   367673847: { h: 9.6, floors: 3, wall: '#e8b49c', trim: '#f2e2d6', shutter: '#7a4a3a', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
-  367673052: { h: 10, floors: 3, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#eed9a6', trim: '#f4ead2', shutter: '#6a4a30', longBalcony: [1, 2], railCol: '#2e2e2c', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
   367673760: { h: 3.6, floors: 1, groundH: 3.6, ground: 'shops', noShopSigns: true, wall: '#e8cfb0', trim: '#f2e6d4', roof: 'flat', decorate: shopSign('ALIMENTARI', '#2f5d3a', '#f4f0e0') },
   367676158: { h: 10, floors: 3, groundH: 3.4, wall: '#efe2c6', rustic: '#f2d6c8', trim: '#d9b98a', shutter: '#7a2a2a', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.3, decorate: ornateFront },
   367676012: { h: 10, floors: 3, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#efe2c6', rustic: '#f2d6c8', trim: '#d9b98a', shutter: '#7a2a2a', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.3, decorate: ornateFront },
@@ -949,7 +948,7 @@ function romaExtras({ kit, ctx, col, rand, pole, tryTree, inBuilding, planeMesh,
     for (let s = 6; s < chain.len - 2; s += step) {
       const a = chain.at(s), b = chain.at(Math.min(chain.len, s + step));
       for (const sd of [-1, 1]) {
-        if (sd === -1 && s > 58 && s < 157) continue; // giardino di piazza Mons. Nichele; piazzale della farmacia e del centro medico (nichele.js)
+        if (sd === -1 && s > 58 && s < 162) continue; // giardino di piazza Mons. Nichele; piazzale della farmacia, del centro medico e passaggio della macelleria (nichele.js)
         if (sd === 1 && s > 91 && s < 126) continue; // villa della pasticceria: asfalto del parcheggio in pasticceria.js
         if (sd === -1 ? a.x < -272 && a.x > -303 : a.x < -300) continue; // piazzale della posta e piazzetta Arma di Cavalleria: pavimentazione propria
         const r0 = W2 + 1.4, r1 = W2 + 1.4 + (sd === 1 && s > 58 && s < 92 ? 0 : 10);
@@ -4238,8 +4237,7 @@ function brownClad(kit, d) { // villa anni '70 tutta in listelli bruni: loggia b
   kit.box('plaster', '#f4f2ec', x0, x1, groundH + 0.85, groundH + 0.95, -0.05, 0.08);
 }
 const FN_SPECS = {
-  // moncone nord
-  367675553: { h: 8.0, floors: 2, groundH: 3.0, ground: 'garage', garage: '#d8a090', garages: 1, wall: '#eadcc8', trim: '#f2eee6', plinth: '#e8a890', shutter: '#9a6a4a', shutterType: 'roller', balcony: true, railCol: '#f2eee6', roof: 'hip', roofCol: '#8a5a48', eave: 0.6, pitch: 0.24, decorate: floorBands('#f2c8b4') },
+  // (moncone nord: il palazzo della macelleria e il corpo dietro sono in nichele.js)
   // oltre la ferrovia: case viste solo da lontano
   367675194: { h: 2.9, floors: 1, wall: '#d8cbb8', trim: '#d8cbb8', shutter: null, blank: true, roof: 'gable', roofCol: '#8a5a48', eave: 0.3, pitch: 0.2 },
   367675067: { h: 7.2, floors: 2, wall: '#eee6d6', trim: '#f4efe6', shutter: '#6a4a30', shutterType: 'roller', balcony: true, roof: 'hip', roofCol: '#9a5c44', eave: 0.7, pitch: 0.3 },
