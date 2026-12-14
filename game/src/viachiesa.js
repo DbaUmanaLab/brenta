@@ -632,33 +632,6 @@ function chapelGS(kit, bd) {
   bd.h = yb + 6; if (bd.collider) bd.collider.height = bd.h;
 }
 
-// ---- rudere coperto d'edera (foto 7)
-function ivyRuin(kit, bd) {
-  const poly = bd.poly.map(W);
-  const r = mulberry(bd.id);
-  const H = 5.4;
-  for (const e of edgesOf(poly)) {
-    const F = facadeFrame(e.A, e.B, e.N);
-    kit.base = F.M;
-    kit.box('plaster', '#b9b1a2', 0, F.len, 0, H, -0.35, 0);
-    if (F.len > 4) { kit.box('dark', '#1e1c1a', F.len * 0.3, F.len * 0.3 + 0.9, 2.9, 4.2, 0, 0.03); kit.box('dark', '#1e1c1a', F.len * 0.65, F.len * 0.65 + 0.9, 0.8, 2.8, 0, 0.03); }
-    for (let k = 0; k < F.len * 3; k++) {
-      const x = r() * F.len, y = r() * H * (r() < 0.6 ? 1 : 0.6);
-      const b = new THREE.IcosahedronGeometry(0.45 + r() * 0.55, 0); b.scale(1, 1, 0.45); b.translate(x, y, 0.1);
-      kit.add('leaf', b, ['#3d5e2a', '#4a6c30', '#56763a', '#355226'][k % 4]);
-    }
-  }
-  kit.base = new THREE.Matrix4();
-  const ob = obb(poly);
-  hipRoof(kit, 'roof', '#8a6a58', ob, H, { eave: 0.4, pitch: 0.45, gable: true, gableMat: 'plaster', gableColor: '#b9b1a2' });
-  kit.base = new THREE.Matrix4();
-  for (let k = 0; k < 14; k++) { // edera anche sul tetto
-    const b = new THREE.IcosahedronGeometry(0.6 + r() * 0.6, 0); b.translate(ob.cx + (r() - 0.5) * ob.L, H + 0.5 + r() * 1.2, ob.cz + (r() - 0.5) * ob.W);
-    kit.add('leaf', b, ['#3d5e2a', '#4a6c30'][k % 2]);
-  }
-  bd.h = H + 2; if (bd.collider) bd.collider.height = bd.h;
-}
-
 // ---- decorazioni di facciata
 function showroomFront(kit, d) { // showroom arancione con tettoia in coppi (foto 4-5)
   const { L, groundH, ctx, F } = d;
@@ -687,7 +660,7 @@ const MC_SPECS = {
   367672773: { h: 9.6, floors: 3, wall: '#ecd27a', trim: '#f2ead2', shutter: '#5c4632', shutterType: 'roller', longBalcony: [1, 2], railCol: '#8c8f90', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
   367671337: { h: 7, floors: 2, wall: '#e6c45e', rustic: '#c95b40', trim: '#efe4c6', shutter: '#6a4a30', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.32 },
   367675104: { h: 6.5, floors: 2, wall: '#e6c45e', rustic: '#c95b40', trim: '#efe4c6', shutter: '#6a4a30', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.32 },
-  367675788: { h: 9.5, floors: 3, wall: '#9d988e', trim: '#b9b4a8', shutter: '#5a4a3a', closed: 0.6, roof: 'gable', roofCol: '#7e5e4c', eave: 0.5, pitch: 0.4, chimneys: 2 },
+  // 367675788 (palazzina rossa a est dell'ottica con la casetta gialla), 367672464 (torre col ponteggio): marconi.js
   367670160: { h: 8.5, floors: 2, wall: '#e8913c', trim: '#f2e2c6', shutter: '#5a4632', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.32 },
   // 367670968, 367673400, 367675720, 367675410, 367669890: palazzine di fronte al bar, in dettaglio in marconi.js
   367675493: { h: 8.5, floors: 3, wall: '#e8d7b4', trim: '#f2ead8', shutter: '#6a4a30', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.32 },
@@ -704,10 +677,10 @@ const MC_SPECS = {
   367676212: { h: 9, floors: 3, wall: '#e6d2a6', trim: '#f2e6c8', shutter: '#6a4a30', longBalcony: [1], railCol: '#7a3a20', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.32 },
   367668818: { h: 9.5, floors: 2, groundH: 4.2, wall: '#f3f0e9', trim: '#fbfaf5', shutter: '#d9d2c2', closed: 0.4, roof: 'hip', roofCol: '#a65f43', eave: 1.0, pitch: 0.36, chimneys: 3, decorate: farVilla, mainDir: [0.54, -0.84] },
 };
-const MC_CUSTOM = { [VGS.center]: villaCenter, [VGS.west]: villaWing, [VGS.east]: villaWing, [VGS.chapel]: chapelGS, 367672464: ivyRuin };
+const MC_CUSTOM = { [VGS.center]: villaCenter, [VGS.west]: villaWing, [VGS.east]: villaWing, [VGS.chapel]: chapelGS };
 const MC_FENCE = {
   367670973: 'concrete', 367673852: 'hedge', 367670768: 'hedge', 367670520: 'brickRail', 367672773: 'brickRail',
-  367671337: 'modern', 367675104: 'modern', 367672464: 'construction', 367675788: 'railing',
+  367671337: 'modern', 367675104: 'modern',
   367675589: 'none', 367670291: 'concrete', 367675601: 'none', 367675949: 'none', 367670575: 'none', 367675620: 'none', 367675258: 'none', 367675186: 'none', 367675922: 'none', 367673123: 'none',
 };
 
