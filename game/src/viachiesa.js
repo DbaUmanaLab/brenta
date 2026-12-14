@@ -872,22 +872,6 @@ function bankFront(kit, d) { // edificio salmone con portico, banca (insegna gen
   const { L, groundH, ctx, F } = d;
   ctx.sign(F, L / 2, groundH + 0.28, 0.12, Math.min(3.2, L * 0.4), 0.42, 'BANCA', { bg: null, fg: '#24406e', font: 'bold 72px Arial', h: 70 });
 }
-function pharmacyFront(kit, d) { // edificio in mattoni: farmacia, croce verde a bandiera, logge vetrate (E_172, W_124)
-  const { L, groundH, floorH, ctx, F } = d;
-  kit.box('matte', '#2f6a3a', 0.3, L * 0.65, groundH - 0.55, groundH - 0.1, 0, 0.12);
-  ctx.sign(F, L * 0.33, groundH - 0.32, 0.13, Math.min(4, L * 0.55), 0.38, 'FARMACIA', { bg: null, fg: '#eaf4e6', font: 'bold 70px Arial', h: 64 });
-  // croce verde a bandiera
-  kit.box('dark', '#3a3a3a', L * 0.7 - 0.03, L * 0.7 + 0.03, groundH + 0.3, groundH + 0.36, 0, 0.9);
-  for (const [w, h] of [[0.9, 0.3], [0.3, 0.9]]) kit.box('matte', '#3ee06a', L * 0.7 - 0.06, L * 0.7 + 0.06, groundH + 0.33 - h / 2 + 0.0, groundH + 0.33 + h / 2, 0.9 - w / 2, 0.9 + w / 2);
-  // logge vetrate sporgenti sui piani superiori (lato destro della facciata)
-  for (const k of [0, 1]) {
-    const y = groundH + k * floorH + 0.1;
-    kit.box('matte', '#d8d2c6', L * 0.62, L - 0.2, y - 0.12, y, 0, 1.1);
-    kit.box('glass', '#6f8494', L * 0.62 + 0.05, L - 0.25, y, y + floorH - 0.35, 0.95, 1.05);
-    for (let x = L * 0.62 + 0.05; x <= L - 0.24; x += (L * 0.38 - 0.3) / 3) kit.box('matte', '#e8e4dc', x - 0.04, x + 0.04, y, y + floorH - 0.35, 0.94, 1.08);
-    kit.box('matte', '#d8d2c6', L * 0.62, L - 0.2, y + floorH - 0.35, y + floorH - 0.25, 0, 1.1);
-  }
-}
 function boardedFront(kit, d) { // casa vecchia scrostata: aperture del piano terra chiuse con pannelli di legno, balcone in ferro (W_161, W_174)
   const { L, groundH, ctx } = d;
   const r = mulberry(Math.round(L * 100));
@@ -915,8 +899,6 @@ const RM_SPECS = {
   367670208: { h: 8.8, floors: 2, groundH: 3.8, ground: 'portico', wall: '#e9b08c', trim: '#f2e0cc', shutter: '#d9cbb8', shutterType: 'roller', winW: 1.5, roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.25, decorate: bankFront },
   367676205: { h: 9.6, floors: 3, wall: '#e8b49c', trim: '#f2e2d6', shutter: '#7a4a3a', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
   367673847: { h: 9.6, floors: 3, wall: '#e8b49c', trim: '#f2e2d6', shutter: '#7a4a3a', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
-  367672280: { h: 9, floors: 3, wall: '#e6c2a8', trim: '#f2e4d8', shutter: '#6a4a30', shutterType: 'roller', longBalcony: [1, 2], railCol: '#3a3a38', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
-  367671507: { h: 10.5, floors: 3, groundH: 3.8, ground: 'showroom', frame: '#3a3f44', wall: '#9a5a44', trim: '#d8d2c6', shutter: '#8a8d90', shutterType: 'roller', roof: 'hip', roofCol: '#7e5040', eave: 0.9, pitch: 0.28, decorate: pharmacyFront },
   367673052: { h: 10, floors: 3, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#eed9a6', trim: '#f4ead2', shutter: '#6a4a30', longBalcony: [1, 2], railCol: '#2e2e2c', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
   367673760: { h: 3.6, floors: 1, groundH: 3.6, ground: 'shops', noShopSigns: true, wall: '#e8cfb0', trim: '#f2e6d4', roof: 'flat', decorate: shopSign('ALIMENTARI', '#2f5d3a', '#f4f0e0') },
   367676158: { h: 10, floors: 3, groundH: 3.4, wall: '#efe2c6', rustic: '#f2d6c8', trim: '#d9b98a', shutter: '#7a2a2a', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.3, decorate: ornateFront },
@@ -967,7 +949,7 @@ function romaExtras({ kit, ctx, col, rand, pole, tryTree, inBuilding, planeMesh,
     for (let s = 6; s < chain.len - 2; s += step) {
       const a = chain.at(s), b = chain.at(Math.min(chain.len, s + step));
       for (const sd of [-1, 1]) {
-        if (sd === -1 && s > 58 && s < 120) continue; // giardino di piazza Mons. Nichele
+        if (sd === -1 && s > 58 && s < 157) continue; // giardino di piazza Mons. Nichele; piazzale della farmacia e del centro medico (nichele.js)
         if (sd === 1 && s > 91 && s < 126) continue; // villa della pasticceria: asfalto del parcheggio in pasticceria.js
         if (sd === -1 ? a.x < -272 && a.x > -303 : a.x < -300) continue; // piazzale della posta e piazzetta Arma di Cavalleria: pavimentazione propria
         const r0 = W2 + 1.4, r1 = W2 + 1.4 + (sd === 1 && s > 58 && s < 92 ? 0 : 10);
@@ -987,7 +969,7 @@ function romaExtras({ kit, ctx, col, rand, pole, tryTree, inBuilding, planeMesh,
   let k = 0;
   for (let s = 14; s < chain.len - 6; s += 30) {
     const sd = k++ % 2 ? 1 : -1;
-    const { q, x, y } = at(s, sd, W2 + 1.1);
+    const { q, x, y } = at(s === 134 ? 149 : s, sd, W2 + 1.1); // quello del lato sud sta davanti al bow-window del centro medico (Street View 2025)
     if (sd === 1 && s > 90 && s < 126) continue; // parcheggio della villa della pasticceria
     if (inBuilding(x, y) || otherDist(x, y) < 1.5 || roadDepth(x, y) > 0.1) continue;
     twinLamp(kit, x, y, q.tx, q.ty);
@@ -1014,28 +996,11 @@ function romaExtras({ kit, ctx, col, rand, pole, tryTree, inBuilding, planeMesh,
   // (il lotto col muretto rosa, la bacheca e i cartelli dei negozi sono in civici.js, col complesso)
 
   // --- segnaletica
-  for (const s of [22, 56, 100, 168]) { // passaggi pedonali con cartelli
+  for (const s of [22, 56, 100, 152.3]) { // passaggi pedonali con cartelli (152,3: davanti al centro medico)
     const z = chain.at(s);
     pole(z.x + z.rx * (W2 + 0.7) - z.tx * 2, z.y + z.ry * (W2 + 0.7) - z.ty * 2, -z.tx, -z.ty, ['pedestrian']);
     pole(z.x - z.rx * (W2 + 0.7) + z.tx * 2, z.y - z.ry * (W2 + 0.7) + z.ty * 2, z.tx, z.ty, ['pedestrian']);
   }
-  // cartello pedonale su palo curvo sopra la carreggiata (E_172)
-  {
-    const { q, x, y } = at(165, -1, W2 + 0.8);
-    kit.base = new THREE.Matrix4().makeRotationY(Math.atan2(q.ty, q.tx)).setPosition(x, 0, -y);
-    kit.box('metal', '#9aa0a6', -0.07, 0.07, 0, 5.6, -0.07, 0.07);
-    kit.box('metal', '#9aa0a6', -0.06, 0.06, 5.5, 5.62, 0, 2.6);
-    kit.box('metal', '#24589a', -0.4, 0.4, 4.6, 5.4, 2.55, 2.6);
-    kit.base = new THREE.Matrix4();
-    const px = x + q.rx * 2.58, py = y + q.ry * 2.58;
-    for (const k of [0, 1]) {
-      const m = planeMesh(0.72, 0.72, signTex('pedestrian'));
-      const f = Math.atan2(q.tx, -q.ty) + k * Math.PI;
-      m.matrix.makeRotationY(f).setPosition(px + Math.sin(f) * 0.03, 5.0, -py + Math.cos(f) * 0.03);
-      scene.add(m);
-    }
-  }
-  pole(...(() => { const { q, x, y } = at(126, -1, W2 + 0.8); return [x, y, -q.tx, -q.ty]; })(), ['limit30']);
   pole(...(() => { const { q, x, y } = at(62, 1, W2 + 0.9); return [x, y, -q.tx, -q.ty]; })(), ['dir:CENTRO', 'dir:MUNICIPIO', 'dir:ZONA ARTIGIANALE'], 1.6);
   pole(...(() => { const { q, x, y } = at(118, 1, W2 + 0.9); return [x, y, q.tx, q.ty]; })(), ['parking']);
   viaFornaci({ kit, col, pole, scene, ctx });
@@ -6582,7 +6547,10 @@ const STREETS = [
     sidewalk: (q, s) => s > 7 && (s > 91 && s < 125.5 ? -1 : true), // davanti alla villa della pasticceria gli stalli a spina di pesce arrivano al bordo (pasticceria.js)
     fence: () => false,
     zones: [], // il muretto rosa del lotto davanti al complesso è in civici.js
-    zebraS: [22, 56, 100, 168],
+    zebraS: [22, 56, 100],
+    // davanti al centro medico (Street View 2025): le strisce bianche e, accostate a ovest, quelle gialle più corte e sfasate
+    zebraPaint: { '#e9e8e2': [{ s: 151.2, len: 2.5 }], '#e0b23a': [{ s: 153.5, sh: 0.5, len: 1.8 }] },
+    noJunctionZebra: ['Piazza Umberto I'], // all'imbocco della piazza c'è solo la linea d'arresto
     junctionFrom: 12,
     polesFrom: false,
     gardenTrees: 0,
@@ -7655,9 +7623,9 @@ function buildStreet(scene, world, def, P, kit, ctx) {
     // mezzeria tratteggiata 3 m pieno / 3 m vuoto; noCenter: stradina con le sole linee di bordo
     if (!def.noCenter && !(def.key === 'chiesa' && q.x > 40 && q.x < 285) && Math.floor(s / 1.5) % 4 < 2) quad(q.x, q.y, q.tx, q.ty, 1.53, 0.12);
   }
-  const zebra = (x, y, tx, ty, w) => { // strisce parallele all'asse della strada attraversata
+  const zebra = (x, y, tx, ty, w, sh = 0, len = 3.0) => { // strisce parallele all'asse della strada attraversata (sh: sfasate di lato, len: lunghezza)
     const nx = -ty, ny = tx;
-    for (let o = -w / 2 + 0.5; o <= w / 2 - 0.4; o += 1.0) quad(x + nx * o, y + ny * o, tx, ty, 3.0, 0.5);
+    for (let o = -w / 2 + 0.5; o <= w / 2 - 0.4; o += 1.0) quad(x + nx * (o + sh), y + ny * (o + sh), tx, ty, len, 0.5);
   };
   const stopAt = (x, y, tx, ty, w, text = true) => { // linea d'arresto + scritta STOP (verso di marcia tx,ty)
     const nx = -ty, ny = tx;
@@ -7675,7 +7643,7 @@ function buildStreet(scene, world, def, P, kit, ctx) {
   // strisce dipinte di altro colore: gialle (rifatte di recente) o bianche sbiadite; [x, y] in dati o s lungo la via
   for (const [c, list] of Object.entries(def.zebraPaint || {})) {
     paint = paints[c] ||= [[], []];
-    for (const p of list) { const q = Array.isArray(p) ? onChain(p) : chain.at(p); zebra(q.x, q.y, q.tx, q.ty, W2 * 2); }
+    for (const p of list) { const q = Array.isArray(p) ? onChain(p) : chain.at(p.s ?? p); zebra(q.x, q.y, q.tx, q.ty, W2 * 2, p.sh ?? 0, p.len ?? 3.0); } // { s, sh, len }: posizione, sfasamento, lunghezza
     paint = paints['#e9e8e2'];
   }
   if (def.endStop) { // stop in fondo alla via
@@ -7693,7 +7661,7 @@ function buildStreet(scene, world, def, P, kit, ctx) {
       const tx = (q[0] - p[0]) / l, ty = (q[1] - p[1]) / l; // verso l'esterno della laterale
       junctions.push({ p, tx, ty, r });
       const zx = p[0] + tx * (W2 + 2.2), zy = p[1] + ty * (W2 + 2.2);
-      if (!r.name?.includes('Donatore')) zebra(zx, zy, tx, ty, r.w); // qui c'è solo lo stop
+      if (!r.name?.includes('Donatore') && !(def.noJunctionZebra || []).includes(r.name)) zebra(zx, zy, tx, ty, r.w); // qui c'è solo lo stop
       if (l > W2 + 5.5) stopAt(p[0] + tx * (W2 + 4.7), p[1] + ty * (W2 + 4.7), -tx, -ty, r.w, l > W2 + 8.5); // la linea d'arresto sta prima delle strisce
     }
   }
