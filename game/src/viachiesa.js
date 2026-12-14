@@ -812,8 +812,7 @@ function marconiExtras({ kit, ctx, col, rand, pole, tryTree, inBuilding, planeMe
   cedarAt(186, 1, 14); cedarAt(302, 1, 19, 15);
   { const p = at(118, 1, 13); tryTree(p.x, p.y, (x, z) => blobTree(kit, x, z, rand, { h: 4.5, r: 3, cols: ['#7a3a2e', '#8a4632', '#6c3428'] })); } // faggio rosso dietro il muro (foto 4)
   { const p = at(140, 1, 15); tryTree(p.x, p.y, (x, z) => blobTree(kit, x, z, rand, { h: 4, r: 2.6, cols: ['#eeeae0', '#e2e6d8', '#dfe8cf'] })); } // albero in fiore
-  for (let s = 258; s <= 278; s += 4) { const p = at(s, 1, W2 + 3.6); tryTree(p.x, p.y, (x, z) => cypress(kit, x, z, 9 + rand() * 2)); } // cipressi (foto 17)
-  { const p = at(286, 1, W2 + 6); tryTree(p.x, p.y, (x, z) => blobTree(kit, x, z, rand, { h: 3, r: 2.2, cols: ['#c98a3a', '#d9a04a', '#b97a32'] })); }
+  // (cipressi, acero e parco fra il vecchio bar e la pizzeria, s 236-306: marconi.js)
 
   // --- portali segnaletici con il cartello del passaggio pedonale sopra la carreggiata (foto 3, 17)
   for (const s of [84, 282]) {
@@ -6599,6 +6598,7 @@ const STREETS = [
       { sd: 1, s0: 2, s1: 69, style: 'tallHedge', gate: false },   // siepe del parco della villa (foto 1-2)
       { sd: 1, s0: 69, s1: 99, style: 'none' },                    // cancello con le statue
       { sd: 1, s0: 101, s1: 168, style: 'brickPebbleTall', gate: false }, // muro in mattoni e sassi (foto 4)
+      { sd: 1, s0: 234, s1: 308, style: 'none' },                    // prato, casa bianca e parco dei cipressi fino alla pizzeria (marconi.js)
       // (il muro con la cancellata del parco della villa bianca, s 384-478, è in civici.js)
     ],
     zebraS: [84, 282],
