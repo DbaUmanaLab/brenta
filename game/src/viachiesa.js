@@ -6448,7 +6448,8 @@ const STREETS = [
     zones: [
       { sd: 1, s0: 2, s1: 69, style: 'tallHedge', gate: false },   // siepe del parco della villa (foto 1-2)
       { sd: 1, s0: 69, s1: 99, style: 'none' },                    // cancello con le statue
-      { sd: 1, s0: 101, s1: 168, style: 'brickPebbleTall', gate: false }, // muro in mattoni e sassi (foto 4)
+      { sd: 1, s0: 99, s1: 128, style: 'none' },                    // casa d'angolo col muro in ciottoli (casamarconi.js)
+      { sd: 1, s0: 128, s1: 168, style: 'brickPebbleTall', gate: false }, // muro in mattoni e sassi (foto 4)
       { sd: 1, s0: 174, s1: 234, style: 'none' },                    // villette a schiera col muretto e i cancelli (marconi.js)
       { sd: -1, s0: 106, s1: 180, style: 'none' },                   // casa col poggiolo, stradina e blocco dei negozi (marconi.js)
       { sd: -1, s0: 180, s1: 232, style: 'none' },                   // campo con la casa diroccata, cancelli e carrareccia (marconi.js)
@@ -6879,7 +6880,7 @@ const STREETS = [
       { sd: 1, s0: 3, s1: 22, style: 'hedge' },
       { sd: 1, s0: 128, s1: 180, style: 'hedge' },
       { sd: 1, s0: 180, s1: 240, style: 'hedge' },
-      { sd: 1, s0: 240, s1: 292, style: 'brickPebbleTall' },           // muro in ciottoli e mattoni
+      { sd: 1, s0: 240, s1: 300, style: 'none' },                      // muro in ciottoli e mattoni della casa d'angolo (casamarconi.js)
     ],
     gardenTrees: 0.05,
     extras: cittadellaExtras,
