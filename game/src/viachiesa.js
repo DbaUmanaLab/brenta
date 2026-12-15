@@ -646,7 +646,7 @@ function farVilla(kit, d) { // villa bianca in fondo al viale (foto 15): loggia 
 const MC_SPECS = {
   // lato sinistro, da via Verdi
   367670973: { h: 7, floors: 2, wall: '#ebe3d2', trim: '#f4efe4', shutter: '#9a8a70', shutterType: 'roller', longBalcony: [1], railCol: '#d8dcdc', roof: 'hip', roofCol: '#8f5a46', eave: 1.0, pitch: 0.3 },
-  367673852: { h: 7, floors: 2, wall: '#e9dcc2', trim: '#f2ebdc', shutter: '#7a5a3a', roof: 'hip', roofCol: '#9a5c44', eave: 1.0, pitch: 0.32 },
+  367673852: { h: 7, floors: 2, wall: '#efe8da', trim: '#f6f2ea', shutter: '#7a5a3a', shutterType: 'roller', roof: 'hip', roofCol: '#9a5c44', eave: 1.0, pitch: 0.32, longBalcony: [1], balconyDepth: 1.1, railCol: '#ecebe6' },
   367670768: { h: 7.5, floors: 2, wall: '#e3a35e', trim: '#efe3cc', shutter: '#6a4a30', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.32 },
   367672773: { h: 9.6, floors: 3, wall: '#ecd27a', trim: '#f2ead2', shutter: '#5c4632', shutterType: 'roller', longBalcony: [1, 2], railCol: '#8c8f90', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
   // 367675788 (palazzina rossa a est dell'ottica con la casetta gialla), 367672464 (torre col ponteggio): marconi.js
@@ -734,19 +734,16 @@ function marconiExtras({ kit, ctx, col, rand, pole, tryTree, inBuilding, planeMe
     kit.base = new THREE.Matrix4();
     for (const px of [-2.2, 2.2]) { const v = new THREE.Vector3(px, 0, 0).applyMatrix4(base); statue(kit, v.x, 3.25, v.z, 1.05); }
     col.addPolygon(boxPolyRot(x, -y, 4.8, 0.4, Math.atan2(q.ty, q.tx)), 3);
-    // ghiaia davanti al cancello
-    const g = new THREE.PlaneGeometry(5, 5); g.rotateX(-Math.PI / 2); g.translate(0, 0.09, -2.5); g.applyMatrix4(base);
-    scene.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#c9c2b2', roughness: 1, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -6 })));
+    // (la ghiaia davanti al cancello è in scotti.js, con la strada bianca)
   }
-  // viale di ghiaia nel parco fino alla villa
+  // piazzale di ghiaia davanti alla villa (la strada bianca dal cancello è in scotti.js)
   {
     const gate = at(75, 1, W2 + 7);
     const vb = world.map.buildings.find((b) => b.id === VGS.center);
     if (vb) {
       let cx = 0, cy = 0; for (const p of vb.poly) { cx += p[0]; cy += p[1]; } cx /= vb.poly.length; cy /= vb.poly.length;
       const F = 14 * VGS_PLAN, dx = cx - gate.x, dy = cy - F - gate.y, L = Math.hypot(dx, dy);
-      const g = new THREE.PlaneGeometry(3.6, L); g.rotateX(-Math.PI / 2); g.rotateY(Math.atan2(dx, dy)); g.translate((gate.x + cx) / 2, 0.08, -(gate.y + cy - F) / 2);
-      scene.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#cbc4b3', roughness: 1, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -6 })));
+      void dx; void L; // la strada bianca dal cancello al piazzale è in scotti.js
       // piazzale di ghiaia davanti alla villa
       const pz = new THREE.CircleGeometry(13 * VGS_PLAN, 36); pz.rotateX(-Math.PI / 2); pz.translate(cx, 0.085, -(cy - F));
       scene.add(new THREE.Mesh(pz, new THREE.MeshStandardMaterial({ color: '#cbc4b3', roughness: 1, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -6 })));
@@ -755,17 +752,14 @@ function marconiExtras({ kit, ctx, col, rand, pole, tryTree, inBuilding, planeMe
   // cipressi lungo via Cittadella Vigodarzere (lato parco) e alberi del parco
   {
     const vig = [[272, 236], [265, 275], [261, 304], [258, 326], [255, 347]];
-    for (let i = 1; i < vig.length; i++) {
-      const [ax, ay] = vig[i - 1], [bx, by] = vig[i];
-      for (let t = 0; t < 1; t += 6 / Math.hypot(bx - ax, by - ay)) tryTree(ax + (bx - ax) * t + 5.5, ay + (by - ay) * t, (x, z) => cypress(kit, x, z, 9 + rand() * 3));
-    }
+    void vig; // il filare di cipressi lungo via Cittadella è in scotti.js
     const big = (x, y, cols = ['#456e32', '#4f7a38', '#3c6229']) => tryTree(x, y, (px, pz) => blobTree(kit, px, pz, rand, { h: 6 + rand() * 3, r: 3.8 + rand() * 1.8, cols }));
     const cedar = (x, y) => tryTree(x, y, (px, pz) => conifer(kit, px, pz, rand, 18 + rand() * 4, ['#3f5f3a', '#47693f', '#385633']));
-    for (const [x, y] of [[262, 560], [268, 528], [258, 585], [345, 540], [352, 570], [338, 595], [300, 600], [318, 612], [282, 612], [372, 512], [396, 548], [399, 515]]) big(x, y);
+    for (const [x, y] of [[262, 560], [262, 537], [258, 585], [345, 540], [352, 570], [338, 595], [300, 600], [318, 612], [282, 612], [372, 512], [396, 548], [399, 515]]) big(x, y);
     for (const [x, y] of [[275, 505], [352, 515], [290, 585], [380, 560]]) cedar(x, y);
     big(330, 588, ['#7a3a2e', '#8a4632', '#6c3428']); // faggio rosso
-    big(255, 520, ['#7a3a2e', '#8a4632']);
-    for (const [x, y] of [[300, 330], [320, 380], [262, 410], [395, 420], [410, 470]]) big(x, y); // alberi isolati nel prato
+    big(236, 526, ['#7a3a2e', '#8a4632']); // a ovest della curva della strada bianca
+    for (const [x, y] of [[400, 450]]) big(x, y); // alberi isolati nel prato (gli altri, dall'ortofoto, in scotti.js)
   }
 
   // --- il parco della villa bianca (cancello, muro con cancellata, viale, alberi) è in civici.js (villaPark)
@@ -4849,7 +4843,7 @@ function verdiExtras({ kit, ctx, col, rand, pole, tryTree, inBuilding, planeMesh
   for (const [x, y, h] of [[352.5, 186, 6], [353.5, 191, 5.2], [351.8, 196, 6.5]]) tryTree(x, y, (px, pz) => palm(kit, px, pz, rand, h)); // palme della villa rosa (foto 5)
   tryTree(363, 220, (x, z) => blobTree(kit, x, z, rand, { h: 1.6, r: 1.1, cols: ['#8a2c2a', '#9c3a30'] })); // acero rosso (foto 5)
   tryTree(333, 274, (x, z) => conifer(kit, x, z, rand, 17, ['#4f6e3c', '#5a7a44', '#466636'])); // cedro (foto 8)
-  for (let x = 318; x <= 340; x += 3.5) tryTree(x, 292, (px, pz) => cypress(kit, px, pz, 8 + rand() * 3));  // cipressi
+  // (la vecchia fila di cipressi a y 292 tagliava via Marconi in diagonale: il lato del parco è in scotti.js)
   tryTree(357, 268, (x, z) => umbrellaPine(kit, x, z, rand));                // pino domestico (foto 8)
   tryTree(359, 248, (x, z) => blobTree(kit, x, z, rand, { h: 5, r: 2.6, cols: ['#4a7a34', '#558a3a'] }));
 
@@ -6083,8 +6077,8 @@ function cittadellaExtras(o) { // via Cittadella Vigodarzere: vigneto e capannon
   flat(30, 72, -1, W2 + 1.5, W2 + 22, '#a8a294', 0.03);   // piazzale in ghiaia dei capannoni
   flat(22, 128, 1, W2 + 1.5, W2 + 110, '#8f9a5a', 0.035); // campi aperti
   blob(72, 1, W2 + 3, { h: 3.8, r: 1.6, cols: ['#5a8a34', '#6a9a3c'] });
-  for (let s = 150; s < 285; s += 9) { const { x, y } = at(s + r() * 3, -1, W2 + 3 + r() * 2); tryTree(x, y, (px, pz) => cypress(kit, px, pz, 8 + r() * 4)); }
-  for (let s = 168; s < 280; s += 5) blob(s, -1, W2 + 1.8, { h: 1.6, r: 1.3, cols: ['#4f7a2c', '#5a8a34'] }); // siepi potate a palla
+  for (let s = 150; s < 160; s += 9) { const { x, y } = at(s + r() * 3, -1, W2 + 3 + r() * 2); tryTree(x, y, (px, pz) => cypress(kit, px, pz, 8 + r() * 4)); }
+  // (le siepi potate a nuvola e i cipressi del parco della villa, s 166-292, sono in scotti.js)
   for (const s of [150, 176, 192, 230]) blob(s, 1, W2 + 7, { h: 3.2, r: 1.8, cols: ['#7a2424', '#8a2c2a', '#6a1e1e'] }); // aceri rossi
   { const { x, y } = at(206, 1, W2 + 9); tryTree(x, y, (px, pz) => palm(kit, px, pz, r, 7)); }
   for (const s of [186, 196]) { const { x, y } = at(s, 1, W2 + 10); tryTree(x, y, (px, pz) => cypress(kit, px, pz, 10)); }
@@ -6446,17 +6440,19 @@ const STREETS = [
     fence: (q, s) => s < 326,
     cycleFence: true,
     zones: [
-      { sd: 1, s0: 2, s1: 69, style: 'tallHedge', gate: false },   // siepe del parco della villa (foto 1-2)
+      { sd: 1, s0: 2, s1: 69, style: 'none' },                      // siepe rasata del parco della villa (scotti.js)
       { sd: 1, s0: 69, s1: 99, style: 'none' },                    // cancello con le statue
       { sd: 1, s0: 99, s1: 128, style: 'none' },                    // casa d'angolo col muro in ciottoli (casamarconi.js)
       { sd: 1, s0: 128, s1: 174, style: 'none' },                   // villa e casa dietro i tigli: staccionata, cancelli e muretto (casamarconi.js)
       { sd: 1, s0: 174, s1: 234, style: 'none' },                    // villette a schiera col muretto e i cancelli (marconi.js)
+      { sd: -1, s0: 44, s1: 99, style: 'none' },                    // villa gialla, cancello e prato col muretto fino a via Canova (marconisud.js)
       { sd: -1, s0: 106, s1: 180, style: 'none' },                   // casa col poggiolo, stradina e blocco dei negozi (marconi.js)
       { sd: -1, s0: 180, s1: 232, style: 'none' },                   // campo con la casa diroccata, cancelli e carrareccia (marconi.js)
       { sd: 1, s0: 234, s1: 308, style: 'none' },                    // prato, casa bianca e parco dei cipressi fino alla pizzeria (marconi.js)
       // (il muro con la cancellata del parco della villa bianca, s 384-478, è in civici.js)
     ],
-    zebraS: [84, 282],
+    zebraS: [73, 282], // quello del parco è subito a est del cancello
+    noJunctionZebra: ['Via A. Canova'], // all'incrocio con via Canova c'è solo lo stop
     zebras: [[52.1, 53.6]], // davanti allo snack bar
     zebraPaint: { '#e0b23a': [444, [-30.7, 6.0]], '#c9c8c0': [447.6] }, // gialle davanti al cancello del parco e verso la piazza; accanto, la vecchia bianca sbiadita
     junctionFrom: 10,
@@ -6634,7 +6630,7 @@ const STREETS = [
     cycleFence: true,
     zones: [
       // lato nord-ovest
-      { sd: -1, s0: 2, s1: 135, style: 'tallHedge', gate: false },     // siepe di lauro davanti al campo della villa
+      { sd: -1, s0: 2, s1: 135, style: 'none' },                        // siepe rasata davanti al parco della villa (scotti.js)
       { sd: -1, s0: 135, s1: 150, style: 'none' },                     // vialetto col cedro
       { sd: -1, s0: 150, s1: 188, style: 'pebbleLow', gate: false },   // muro in sassi sotto i cedri
       { sd: -1, s0: 190, s1: 216, style: 'hedge' },
@@ -6874,9 +6870,7 @@ const STREETS = [
       { sd: -1, s0: 30, s1: 72, style: 'none' },                       // piazzale dei capannoni
       { sd: -1, s0: 72, s1: 150, style: 'greenSheet', gate: false },
       { sd: -1, s0: 150, s1: 166, style: 'rustRail' },                 // cancello rosso
-      { sd: -1, s0: 166, s1: 268, style: 'tallHedge', gate: false },
-      { sd: -1, s0: 268, s1: 282, style: 'plasterPillar' },             // cancello con le statue
-      { sd: -1, s0: 282, s1: 292, style: 'hedge', gate: false },
+      { sd: -1, s0: 166, s1: 292, style: 'none' },                      // cupole di bosso e cipressi del parco della villa (scotti.js)
       { sd: 1, s0: 3, s1: 22, style: 'hedge' },
       { sd: 1, s0: 128, s1: 180, style: 'hedge' },
       { sd: 1, s0: 180, s1: 240, style: 'hedge' },
@@ -6923,7 +6917,7 @@ const STREETS = [
     match: (r) => r.name === 'Via Regia Postale',
     sidewalk: null, fence: (q, s) => s > 4 && s < 412, junctionFrom: 6, endStop: true,
     zones: [
-      { sd: -1, s0: 3, s1: 32, style: 'tallHedge', gate: false },     // carpini davanti al campo
+      { sd: -1, s0: 3, s1: 32, style: 'none' },                       // carpini giovani coi tutori (scotti.js)
       { sd: -1, s0: 34, s1: 140, style: 'wildHedge', gate: false },   // bosco
       { sd: -1, s0: 150, s1: 170, style: 'hedge' },
       { sd: -1, s0: 385, s1: 412, style: 'greyWall', gate: false },    // vecchio muro in sasso
