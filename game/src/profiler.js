@@ -40,7 +40,11 @@ class Profiler {
   _setup() {
     const eng = new EngineInstrumentation(E.engine), sc = new SceneInstrumentation(E.scene);
     sc.captureActiveMeshesEvaluationTime = true; // serve anche ad azzerare per frame il contatore delle draw call
+    sc.captureRenderTargetsRenderTime = true; sc.captureCameraRenderTime = true;
     this.inst = { eng, sc };
+    // dove finisce il tempo "fuori da frame()": chiusura del frame di Babylon (flush, query GPU) o attesa del browser
+    E.engine.onEndFrameObservable.add(() => { if (this.on) this._engEnd = performance.now(); });
+    E.engine.onBeginFrameObservable.add(() => { if (this.on) this._engBegin = performance.now(); });
     const P = this, render = RenderTargetTexture.prototype.render;
     RenderTargetTexture.prototype.render = function (...a) {
       if (!P.on) return render.apply(this, a);
@@ -77,7 +81,15 @@ class Profiler {
     if (!this.on) return;
     this._t = performance.now();
     // fra un frame e l'altro: callback (IndexedDB, timer), garbage collector, lavoro del browser
-    if (this._endAt) this._add('fuori da frame() (browser, GC, callback)', this._t - this._endAt);
+    if (this._endAt) {
+      this._add('fuori da frame() (browser, GC, callback)', this._t - this._endAt);
+      const a = this._engEnd, b = this._engBegin;
+      if (a >= this._endAt && b >= a && b <= this._t) {
+        this._add('  ↳ fine frame di Babylon (flush, query GPU)', a - this._endAt);
+        this._add('  ↳ attesa del browser fino al frame successivo', b - a);
+        this._add('  ↳ inizio frame di Babylon', this._t - b);
+      }
+    }
   }
 
   /** fine di una fase di frame() */
@@ -130,7 +142,10 @@ class Profiler {
     L.push(`${f(cpu)}         totale CPU frame()`);
     const gpu = this.inst.eng.gpuFrameTimeCounter;
     L.push(gpu && gpu.lastSecAverage > 0 ? `${(gpu.lastSecAverage * 1e-6).toFixed(1).padStart(5)}  GPU frame` : '  n/d  GPU frame (timer query non disponibile)');
-    L.push(`${(this.inst.sc.activeMeshesEvaluationTimeCounter.lastSecAverage).toFixed(1).padStart(5)}  scelta mesh attive`);
+    const sc = this.inst.sc;
+    L.push(`${(sc.activeMeshesEvaluationTimeCounter.lastSecAverage).toFixed(1).padStart(5)}  scelta mesh attive`);
+    L.push(`${(sc.renderTargetsRenderTimeCounter.lastSecAverage).toFixed(1).padStart(5)}  render target (ombre, specchi, maschere)`);
+    L.push(`${(sc.cameraRenderTimeCounter.lastSecAverage).toFixed(1).padStart(5)}  disegno della camera principale`);
     if (this.rtt.size) {
       L.push('render target (CPU ms · draw call per frame · volte):');
       const list = [...this.rtt].sort((a, b) => b[1].ms - a[1].ms);

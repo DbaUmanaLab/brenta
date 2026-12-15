@@ -20,6 +20,7 @@ import { puddleHook, puddleable } from './puddles.js';
 import { roadHook } from './asphalt.js';
 import { E, pbr, Hook, geometryFrom, packAttributes, addCaster, removeCaster, addShadowGenerator, FAR_FOG } from './engine.js';
 import { GeoStore } from './geostore.js';
+import { prof } from './profiler.js';
 
 // riquadri delle mesh statiche fuse e distanze massime di disegno: oltre FAR_FOG.far (engine.js) la nebbia lontana copre già tutto
 // (il riquadro si scarta quando il suo centro è oltre CHUNK_FAR: il bordo più vicino è a CHUNK_FAR - CHUNK·0.71)
@@ -34,7 +35,7 @@ const FOG_PAD = 15;
 // RES_UPLOAD_BYTES per frame (almeno uno), perché un pezzo di centro paese può pesare parecchi MB
 // frame di quiete dopo i quali un materiale modificato torna congelato (vedi freezeMaterials)
 const FREEZE_QUIET = 30;
-const RES_PRE = 60, RES_HYST = 120, SHADOW_PAD = 100, RES_BATCH = 16, RES_READS = 2, RES_UPLOAD_BYTES = 6 << 20;
+const RES_PRE = 60, RES_HYST = 120, SHADOW_PAD = 100, RES_BATCH = 16, RES_READS = 2, RES_UPLOAD_BYTES = 3 << 20;
 
 const WRAP = { [THREE.RepeatWrapping]: Texture.WRAP_ADDRESSMODE, [THREE.ClampToEdgeWrapping]: Texture.CLAMP_ADDRESSMODE, [THREE.MirroredRepeatWrapping]: Texture.MIRROR_ADDRESSMODE };
 // le leggi di decadimento diverse da 2 (lampioni 1.6, torcia 1.4) sono riportate all'inverso del quadrato
@@ -387,9 +388,13 @@ export class Bridge {
     this.frame++;
     if (this.pendMerge.length) this._flushMerge();
     if (this.cpuFree && this.toFree.length) this._freeCpu();
+    let t = performance.now();
     this._visit(root, true);
     this._cullInstances();
+    prof.async('bridge.sync: visita della scena', performance.now() - t);
+    t = performance.now();
     this._residency();
+    prof.async('bridge.sync: residenza (upload in GPU)', performance.now() - t);
     for (const [o, rec] of this.recs) if (rec.seen !== this.frame) { this._dispose(rec); this.recs.delete(o); }
     for (const rec of this.mats.values()) {
       if (rec.native) continue;

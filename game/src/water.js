@@ -75,3 +75,36 @@ export function makeWater(geo, reflect = [], o = {}) {
   mesh.setEnabled(false);
   return mesh;
 }
+
+/**
+ * Compila in caricamento le varianti di shader dei riflessi d'acqua (piano di taglio nei passaggi di riflesso e
+ * rifrazione di WaterMaterial): senza, la prima volta che ci si avvicina all'acqua si pagano decine di compilazioni
+ * in un frame (scatti di 1 s). waters: le mesh d'acqua (anche spente).
+ */
+export async function prewarmWaters(waters, maxMs = 6000) {
+  const scene = E.scene, eng = E.engine;
+  if (!scene.activeCamera) return;
+  const count = () => Object.keys(eng._compiledEffects || {}).length;
+  const t0 = performance.now(), n0 = count(), lod = scene.customLODSelector;
+  scene.customLODSelector = (m) => m; // anche le mesh oltre la loro distanza di disegno
+  let last = -1, still = 0;
+  try {
+    for (const mesh of waters) {
+      const m = mesh.material;
+      if (!m) continue;
+      await m.forceCompilationAsync(mesh).catch(() => {}); // fissa anche la mesh di riferimento del piano d'acqua
+      const rtts = [m.reflectionTexture, m.refractionTexture].filter(Boolean);
+      still = 0;
+      while (performance.now() - t0 < maxMs) {
+        for (const r of rtts) r.render(false);
+        await new Promise((r) => setTimeout(r, 30));
+        const n = count();
+        still = n === last ? still + 1 : 0; last = n;
+        if (still >= 3) break;
+      }
+    }
+  } finally {
+    scene.customLODSelector = lod;
+  }
+  console.info(`water: varianti dei riflessi pronte, ${count() - n0} shader in ${Math.round(performance.now() - t0)} ms (${waters.length} specchi d'acqua)`);
+}

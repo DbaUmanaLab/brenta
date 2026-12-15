@@ -72,6 +72,15 @@ export function createEngine(canvas) {
   // doNotHandleContextLost: Babylon non tiene in RAM le copie delle sorgenti (RawTexture, buffer) per ricostruirle dopo
   // una perdita del contesto WebGL; le geometrie statiche liberate dal bridge (freeCpuData) non sarebbero comunque ricostruibili
   const engine = new Engine(canvas, false, { stencil: true, powerPreference: 'high-performance', premultipliedAlpha: false, doNotHandleContextLost: true }, true);
+  // Ogni programma di shader resta vivo per tutta la sessione: Babylon cancella un effetto quando l'ultima submesh che
+  // lo usa viene liberata, e la residenza del bridge (scarico/ricarico dei riquadri) lo farebbe ricompilare a ogni
+  // ritorno della mesh (decine di compilazioni, scatti da centinaia di ms). Sono qualche centinaio: costano poco.
+  const createEffect = engine.createEffect;
+  engine.createEffect = function (...a) {
+    const fx = createEffect.apply(this, a);
+    if (fx && !fx._pinned) { fx._pinned = true; fx._refCount++; }
+    return fx;
+  };
   engine.setHardwareScalingLevel(1 / Math.min(devicePixelRatio, 1.5));
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true;

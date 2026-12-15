@@ -10,6 +10,7 @@ import { Env } from './env.js';
 import { UI } from './ui.js';
 import { Stage } from './stage.js';
 import { Puddles } from './puddles.js';
+import { prewarmWaters } from './water.js';
 import { Input } from './input.js';
 import { Audio } from './audio.js';
 import { Story } from './story.js';
@@ -103,6 +104,7 @@ const trees = new NearTrees();
 await trees.ready;
 await step('mirror');
 await puddles.prewarm(); // varianti di shader dello specchio, finché tutte le statiche sono in GPU (vedi puddles.js)
+await prewarmWaters(world.waters.map(([w]) => w)); // idem per riflesso e rifrazione dell'acqua (vedi water.js)
 await bridge.store.ready; // archivio su disco dei riquadri lontani (vedi geostore.js)
 bridge.freeCpuData(); // le maschere di erba e foglie sono nate: le geometrie statiche possono restare solo in GPU
 bridge.freezeMaterials(); // i materiali del bridge saltano i controlli per draw call finché non cambiano (vedi bridge.js)
@@ -285,6 +287,7 @@ function updateWater() {
 
 // --- loop -------------------------------------------------------------------
 let lastT = performance.now();
+let driveDt = 1 / 30; // passo medio in auto (vedi frame())
 let started = false;
 startBtn.addEventListener('click', () => (started = true));
 
@@ -330,7 +333,9 @@ function frame() {
   const now = performance.now();
   countFps(now, now - lastT);
   prof.start();
-  const dt = Math.min(0.05, (now - lastT) / 1000), realDt = Math.min(0.25, (now - lastT) / 1000); // l'intro va a tempo reale anche se i frame rallentano
+  // dt fino a 0,1 s: con un tetto più basso, sotto i 20 fps il mondo rallentava e ogni frame avanzava dello stesso
+  // passo anche se durava il doppio (moto a singhiozzo). L'auto divide già il moto in passi da 35 cm.
+  const dt = Math.min(0.1, (now - lastT) / 1000), realDt = Math.min(0.25, (now - lastT) / 1000); // l'intro va a tempo reale anche se i frame rallentano
   lastT = now;
   if (game.arcade) { input.endFrame(); return; } // si gioca al cabinato del patronato: il mondo aspetta
   if (intro.active) {
@@ -364,19 +369,24 @@ function frame() {
         }
       }
       if (vehicle.driving) {
-        vehicle.update(dt, input, env, busy);
+        // in auto il passo è la media mobile della durata dei frame: con la camera agganciata all'auto, frame da
+        // 60 e 120 ms alternati facevano avanzare lo sfondo a strappi; a passo costante il moto resta regolare
+        // (la media coincide con il tempo reale, quindi la velocità non cambia)
+        driveDt += (dt - driveDt) * 0.15;
+        const dt2 = driveDt;
+        vehicle.update(dt2, input, env, busy);
         // telecamera da inseguimento: il mouse orbita, poi torna dietro l'auto
         player.camYaw -= input.mouse.dx * 0.0024;
         player.camPitch = THREE.MathUtils.clamp(player.camPitch - input.mouse.dy * 0.0024, -0.7, 0.3);
-        if (Math.abs(input.mouse.dx) > 0.5) camHold = 1.5; else camHold -= dt;
+        if (Math.abs(input.mouse.dx) > 0.5) camHold = 1.5; else camHold -= dt2;
         if (camHold <= 0 && Math.abs(vehicle.speed) > 0.5) {
           const want = vehicle.heading + (vehicle.speed < -1 ? 0 : Math.PI);
           let d = want - player.camYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-          player.camYaw += d * Math.min(1, dt * 2.5);
-          player.camPitch += (-0.2 - player.camPitch) * Math.min(1, dt * 1.5);
+          player.camYaw += d * (1 - Math.exp(-dt2 * 2.5));
+          player.camPitch += (-0.2 - player.camPitch) * (1 - Math.exp(-dt2 * 1.5));
         }
         player.torch.intensity = 0;
-        player.updateCamera(dt, camera, { height: 1.9, dist: 6.8 + Math.abs(vehicle.speed) * 0.08, right: 0, lerp: 10 });
+        player.updateCamera(dt2, camera, { height: 1.9, dist: 6.8 + Math.abs(vehicle.speed) * 0.08, right: 0, lerp: 10 });
       } else {
         player.update(dt, input, camera, { masking: machine * 0.85, flicker: story.phase === 'atto2' });
       }

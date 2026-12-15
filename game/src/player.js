@@ -158,9 +158,16 @@ export class Player {
       desired = head.clone().lerp(desired, tt);
     }
     desired.y = Math.max(this.pos.y + 0.3, desired.y);
-    // camera Babylon (LookCamera): posizione inseguita con lo smorzamento, bersaglio davanti al perno
-    const cam = camera.position, k = Math.min(1, dt * (o.lerp ?? 14));
-    cam.set(cam.x + (desired.x - cam.x) * k, cam.y + (desired.y - cam.y) * k, cam.z + (desired.z - cam.z) * k);
+    // camera Babylon (LookCamera): la camera segue il perno rigidamente e si smorza solo lo scostamento dal perno
+    // (orbita, distanza, collisioni). Smorzare la posizione assoluta lasciava la camera indietro di un tratto che
+    // dipende dalla durata del frame: con frame irregolari il personaggio (e l'auto) saltellava sullo schermo.
+    // Fattore esponenziale: lo stesso smorzamento a qualunque frame rate.
+    const cam = camera.position, k = 1 - Math.exp(-dt * (o.lerp ?? 14));
+    let off = this._camOff;
+    // la camera è stata spostata da altri (intro, teletrasporto): si riparte da dov'è, così ci arriva planando
+    if (!off || Math.hypot(pivot.x + off.x - cam.x, pivot.y + off.y - cam.y, pivot.z + off.z - cam.z) > 1) off = this._camOff = new THREE.Vector3(cam.x - pivot.x, cam.y - pivot.y, cam.z - pivot.z);
+    off.x += (desired.x - pivot.x - off.x) * k; off.y += (desired.y - pivot.y - off.y) * k; off.z += (desired.z - pivot.z - off.z) * k;
+    cam.set(pivot.x + off.x, Math.max(this.pos.y + 0.3, pivot.y + off.y), pivot.z + off.z);
     const look = pivot.clone().addScaledVector(back, -10);
     camera.lookAt(look.x, look.y, look.z);
 
