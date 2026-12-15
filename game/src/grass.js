@@ -14,7 +14,7 @@ const TILE = 16, RES = 32, RADIUS = 38;
 // altezza (m) e tinta per tipo di terreno
 const KIND = {
   base: { h: 0.32, tint: 0 }, grass: { h: 0.38, tint: 0 }, park: { h: 0.26, tint: 0 }, cemetery: { h: 0.22, tint: 0.1 },
-  forest: { h: 0.5, tint: 0.25 }, scrub: { h: 0.6, tint: 0.35 }, farmland: { h: 0.75, tint: 0.85 },
+  forest: { h: 0.5, tint: 0.25 }, wood: { h: 0.3, tint: 0.12 }, scrub: { h: 0.6, tint: 0.35 }, farmland: { h: 0.75, tint: 0.85 },
   wheat: { h: 1, tint: 1 }, // tinta piena = spighe dorate (vedi _fill)
 };
 

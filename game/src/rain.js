@@ -76,16 +76,24 @@ export class Precipitation {
     this.ash.noiseTexture = noise;
     this.ash.noiseStrength = new Vector3(1.6, 0.6, 1.6);
     this.ashMax = 2500 / 7.5;
-    this.level = 0; this.ashLevel = 0;
+    // neve: fiocchi più grandi e lenti, che ondeggiano nello stesso campo di rumore della cenere
+    this.snow = makeSystem('snow', 9000, {
+      kind: 'ash', box: [26, 14, 26], vel: [[-0.3, -1.3, -0.3], [0.3, -0.8, 0.3]], life: [9, 13],
+      size: [0.05, 0.11],
+    });
+    this.snow.noiseTexture = noise;
+    this.snow.noiseStrength = new Vector3(1.1, 0.3, 1.1);
+    this.snowMax = 8000 / 11;
+    this.level = 0; this.ashLevel = 0; this.snowLevel = 0;
     this._c = new THREE.Color(); this._mix = new THREE.Color('#c8d0d8');
   }
 
   /** rain, ash: intensità 0..1; fogColor: colore della nebbia (per intonare le gocce) */
-  update(dt, camera, rain, ash, fogColor) {
+  update(dt, camera, rain, ash, fogColor, snow = 0, wind = 0.2) {
     this.level += (rain - this.level) * Math.min(1, dt * 0.8);
     this.ashLevel += (ash - this.ashLevel) * Math.min(1, dt * 0.8);
     const p = camera.position;
-    this.rain.emitter.set(p.x, p.y + 4, p.z);
+    this.rain.emitter.set(p.x - Math.max(0, (this._wind ?? 0.2) - 0.2) * 4, p.y + 4, p.z); // controvento
     this.ash.emitter.set(p.x, p.y + 2, p.z);
     this.rain.emitRate = this.level > 0.01 ? this.rainMax * this.level : 0;
     this.ash.emitRate = this.ashLevel > 0.01 ? this.ashMax * this.ashLevel : 0;
@@ -93,5 +101,16 @@ export class Precipitation {
     // il gradiente dà solo la dissolvenza: tinta e opacità passano dalla maschera della texture
     this.rain.textureMask.set(c.r, c.g, c.b, 0.5);
     this.ash.textureMask.set(0.36, 0.32, 0.3, 0.8);
+    this.snowLevel += (snow - this.snowLevel) * Math.min(1, dt * 0.8);
+    this.snow.emitter.set(p.x - wind * 8, p.y + 2, p.z - wind * 3);
+    this.snow.emitRate = this.snowLevel > 0.01 ? this.snowMax * this.snowLevel : 0;
+    this.snow.textureMask.set(0.95, 0.96, 0.98, 0.9);
+    // vento: inclina pioggia e neve (verso est-sud-est); il volume risale controvento perché arrivino sul giocatore
+    if (wind !== this._wind) {
+      this._wind = wind;
+      const w = Math.max(0.4, 1.0 + (wind - 0.2) * 6), re = this.rain.particleEmitterType, se = this.snow.particleEmitterType;
+      re.direction1.set(w, -16, 0.4); re.direction2.set(w + 0.4, -17.5, 0.8);
+      se.direction1.set(wind * 2.4 - 0.3, -1.3, wind * 0.8 - 0.3); se.direction2.set(wind * 2.4 + 0.3, -0.8, wind * 0.8 + 0.3);
+    }
   }
 }

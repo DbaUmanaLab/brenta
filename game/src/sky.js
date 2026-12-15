@@ -6,7 +6,7 @@
 // da CloudProceduralTexture (due strati che scorrono col vento, copertura a soglia); la stessa cupola
 // stende la fascia di foschia all'orizzonte, che coincide con la nebbia delle geometrie lontane.
 import * as THREE from 'three';
-import { MeshBuilder, ShaderMaterial, Vector3, Texture, Constants } from '@babylonjs/core';
+import { MeshBuilder, ShaderMaterial, Vector3, Texture, Constants, StandardMaterial, DynamicTexture, Mesh, Color3 } from '@babylonjs/core';
 import { SkyMaterial } from '@babylonjs/materials';
 import { CloudProceduralTexture } from '@babylonjs/procedural-textures';
 import { E } from './engine.js';
@@ -101,6 +101,23 @@ export class SkySystem {
     dome.alphaIndex = -100; // prima di ogni altra superficie trasparente
     dome.layerMask = E.MAIN_LAYER;
 
+    // --- il sole come corpo: un disco luminoso con alone, sulla sfera del cielo ma dietro la cupola delle nuvole
+    // (che lo copre dove è nuvoloso e lo sbiadisce nella foschia all'orizzonte)
+    const tex = new DynamicTexture('sunTex', { width: 256, height: 256 }, scene, true);
+    { const g = tex.getContext(), r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+      r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.07, 'rgba(255,255,255,1)'); r.addColorStop(0.078, 'rgba(255,255,255,0.4)');
+      r.addColorStop(0.18, 'rgba(255,255,255,0.13)'); r.addColorStop(0.45, 'rgba(255,255,255,0.04)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = r; g.fillRect(0, 0, 256, 256); tex.update(true, false); tex.hasAlpha = true; }
+    const sm = (this.sunMat = new StandardMaterial('sunMat', scene));
+    sm.disableLighting = true; sm.emissiveTexture = tex; sm.opacityTexture = tex;
+    sm.emissiveColor = new Color3(1, 1, 1); sm.backFaceCulling = false; sm.disableDepthWrite = true;
+    sm.alphaMode = Constants.ALPHA_ADD; sm.fogEnabled = false;
+    const sun = (this.sunMesh = MeshBuilder.CreatePlane('sunBody', { size: 130 }, scene)); // disco di ~1,3° (un po' più grande del vero, per leggerlo) a 800 m
+    sun.material = sm; sun.billboardMode = Mesh.BILLBOARDMODE_ALL;
+    sun.infiniteDistance = true; sun.applyFog = false; sun.isPickable = false;
+    sun.alphaIndex = -200; // prima della cupola delle nuvole
+    sun.alwaysSelectAsActiveMesh = true; // a distanza infinita il controllo sul riquadro lo scarterebbe
+    sun.layerMask = E.MAIN_LAYER;
     this.sunDir = new THREE.Vector3(0, 1, 0);
     this._sun = new Vector3();
     this._lit = new THREE.Color(); this._dark = new THREE.Color();
@@ -118,6 +135,8 @@ export class SkySystem {
     m.turbidity = c.turb;
     m.rayleigh = c.ray;
     m.luminance = c.skyGain;
+    m.mieDirectionalG = c.mieG ?? 0.8; // alone attorno al sole: più stretto col cielo limpido (modalità meteo)
+    m.mieCoefficient = c.mie ?? 0.005;
     // nuvole: tinte ricavate dalla nebbia (stessa atmosfera) e dal sole
     const sunUp = Math.max(0, Math.sin(el + 0.05));
     this._lit.copy(fogHDR).multiplyScalar(1.15).lerp(c.sunC, 0.18 * sunUp);
@@ -127,12 +146,21 @@ export class SkySystem {
     u.setFloat('uHaze', c.haze);
     u.setFloat('uBand', 0.06 + c.haze * 0.35 + c.density * 12);
     u.setFloat('uCover', c.cloud);
-    this.speed += ((0.0006 + c.rain * 0.0012) - this.speed) * Math.min(1, dt);
+    this.speed += ((0.0006 + c.rain * 0.0012 + Math.max(0, (c.wind ?? 0.2) - 0.2) * 0.0025) - this.speed) * Math.min(1, dt);
     this.offset = (this.offset || 0) + dt * this.speed; // scorrimento integrato: niente salti quando cambia il vento
     u.setFloat('uTime', this.offset);
     u.setFloat('uSpeed', 1);
     u.setColor3('uLit', this._lit);
     u.setColor3('uDark', this._dark);
     u.setVector3('uSunDir', this._sun.set(this.sunDir.x, this.sunDir.y, this.sunDir.z));
+    // disco del sole: sorge e tramonta con c.elev, più fioco nella foschia; colore della luce del sole, in HDR
+    const vis = THREE.MathUtils.smoothstep(c.elev, -1.2, 0.8) * (1 - 0.75 * c.haze) * (c.sunBody ?? 1);
+    this.sunMesh.setEnabled(vis > 0.01);
+    if (vis > 0.01) {
+      this.sunMesh.position.set(this.sunDir.x * 800, this.sunDir.y * 800, this.sunDir.z * 800);
+      const warm = 1 - THREE.MathUtils.smoothstep(c.elev, 2, 20); // basso sull'orizzonte: più rosso e meno abbagliante
+      const k = vis * (6 - 3.5 * warm);
+      this.sunMat.emissiveColor.set((1 - 0.05 * warm) * k, (0.97 - 0.3 * warm) * k, (0.92 - 0.55 * warm) * k);
+    }
   }
 }

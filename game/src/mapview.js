@@ -5,7 +5,7 @@
 const TILE = 200;
 const FONT = "Georgia, 'Times New Roman', serif";
 const AREA_COL = {
-  farmland: '#10232a', wheat: '#11252a', farmyard: '#13272e', forest: '#0e2e28', scrub: '#10302b', park: '#11372f', cemetery: '#143730',
+  farmland: '#10232a', wheat: '#11252a', farmyard: '#13272e', forest: '#0e2e28', wood: '#0e2e28', scrub: '#10302b', park: '#11372f', cemetery: '#143730',
   pitch: '#143f37', plaza: '#1a394a', parking: '#163142', industrial: '#142a37', commercial: '#142a37', quarry: '#172a30', whiteGravel: '#1a3240',
 };
 const SOFT = new Set(['path', 'track', 'footway', 'steps', 'cycleway', 'bridleway']);

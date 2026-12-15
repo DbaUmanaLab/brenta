@@ -68,6 +68,7 @@ export class Env {
     this.cur = this._clone(PRESETS.tramonto);
     this.from = null; this.to = null; this.t = 1; this.dur = 1;
     this.extraFog = 0; // per effetti locali (blocco nord, greto)
+    this.override = null; // funzione (dt) => stato, impostata dalla modalità debug del meteo
     this.apply();
   }
 
@@ -84,6 +85,12 @@ export class Env {
   }
 
   update(dt, playerPos) {
+    if (this.override) { // modalità debug del meteo (weather.js): lo stato arriva già pronto a ogni fotogramma
+      this.cur = this.override(dt);
+      this.t = 1; this.to = null;
+      this.apply(playerPos);
+      return;
+    }
     if (this.t < 1 && this.to) {
       this.t = Math.min(1, this.t + dt / this.dur);
       const k = this.t * this.t * (3 - 2 * this.t);

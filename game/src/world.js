@@ -30,6 +30,7 @@ import { prepareRomaNord } from './romanord.js';
 import { prepareRomaSud } from './romasud.js';
 import { prepareCasaMarconi } from './casamarconi.js';
 import { prepareMarconiSud } from './marconisud.js';
+import { prepareScotti } from './scotti.js';
 import { prepareEst } from './chiesaest.js';
 import { prepareVerdi } from './verdi.js';
 import { prepareBar } from './barpiazza.js';
@@ -331,6 +332,7 @@ export async function buildWorld(scene, map, step = async () => {}) { // step(ch
   prepareBrenta(map); // valle del fiume: buco nel terreno, aree ritagliate, acqua del letto, strade adagiate, ponti
   prepareRoggia(map); // roggia di via Maglio: alveo scavato, parcheggio di via degli Alpini
   prepareCasaMarconi(map); // casa d'angolo via Marconi / via M. Cittadella Vigodarzere (casamarconi.js)
+  prepareScotti(map); // la stradina parte a est della cappella; bosco e radura del parco di villa Scotti (scotti.js)
   prepareMarconiSud(map); // villa gialla davanti al parco, casa bianca dietro, ciclabile scostata dalla facciata (marconisud.js)
   prepareRomaSud(map); // via Roma sud fra la posta e il canale; il canale scavato fino alla ferrovia (dopo la roggia: ne riprende il corso d'acqua)
   prepareAlpini(map); // via degli Alpini, vicolo Kolbe, parcheggi e giardino delle scuole
@@ -360,6 +362,7 @@ export async function buildWorld(scene, map, step = async () => {}) { // step(ch
     commercial: ['#6f6c66', T.asphalt, 0.03], quarry: ['#8a806c', T.gravel, 0.03], cemetery: ['#4c5a3d', T.ground, 0.03],
     residential: null, park: ['#4b6a36', T.ground, 0.035], pitch: ['#3e6a33', T.ground, 0.04], parking: ['#4a4a4c', T.asphalt, 0.045],
     plaza: ['#ffffff', T.porfido, 0.05], gravel: ['#958d7a', T.gravel, 0.03],
+    wood: ['#3c4a2a', T.ground, 0.021], // bosco del parco di villa Scotti, senza alberi casuali (scotti.js)
     wheat: ['#9c8446', T.field, 0.022], whiteGravel: ['#d9d3c4', T.gravel, 0.04], // campi di grano e piazzale bianco (viachiesa.js)
   };
   const areaGeoms = {};
@@ -376,7 +379,7 @@ export async function buildWorld(scene, map, step = async () => {}) { // step(ch
     const m = new THREE.Mesh(mergeGeometries(list), tex === T.asphalt ? asRoad(am, 'tar') : am);
     m.receiveShadow = true;
     bake(m);
-    if (['grass', 'park', 'forest', 'scrub', 'cemetery', 'farmland', 'wheat'].includes(k)) world.grassSources.push({ mesh: m, kind: k });
+    if (['grass', 'park', 'forest', 'scrub', 'cemetery', 'farmland', 'wheat', 'wood'].includes(k)) world.grassSources.push({ mesh: m, kind: k });
   }
 
   // Acqua

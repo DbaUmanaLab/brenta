@@ -167,13 +167,11 @@ export function suoloVerdi(o, q) {
     netting(Wv(199.3), Wv(216.8), 1.5, { color: '#5a7a5c', post: '#6a6e6a', step: 2.5 }); q.weeds([Wv(200, 4), Wv(208, 6), Wv(216, 4.5)], 80, R); tree('broad', 350.4, 208, 4, 1.4, '#8c9a7c', 0.7, 0.3); lawn([Wv(199.4, 3.8), Wv(216.8, 3.8), [344, 215.6], [346.2, 199.4]], 0.064);
     pannelli(Wv(217.2), Wv(222.6)); scorr(Wv(222.8), Wv(228.6), { c: '#8c9294', h: 1.6 }); pannelli(Wv(228.8), Wv(232)); poly('conc', '#b8b4ac', [Wv(222.8, HV - 0.1), Wv(228.6, HV - 0.1), [348, 228.8], [348.8, 222.6]], 0.068, 3);
   }
-  { // 232–244: piazzale aperto dell'officina; 244–259 staccionata di legno e siepe; 259–291 balaustra, cortile, cedro, croce di legno
+  { // 232–244: piazzale aperto dell'officina; 244–259 siepe dietro la staccionata a doghe; 259–276 cortile; staccionata, cancello scorrevole a losanghe, cedro, tiglio e croce: marconisud.js
     poly('conc', '#a8a49c', [Wv(232.2, HV - 0.1), Wv(244, HV - 0.1), [341.8, 244], [343.4, 232.8]], 0.066, 3); q.weeds([Wv(232.5, 3), Wv(243.5, 3)], 30, R); for (const y of [232.2, 244]) pila(Wv(y), vr(y), { c: '#9aa0a2', w: 0.14, h: 1.2, cap: null });
-    legno(Wv(244.3), Wv(258.8)); hedge(Wv(244.5, 4.5), Wv(258.6, 4.5), 'leyland', 2.4, 1.0);
-    const BW = '#efede6'; seg(Wv(259.2), Wv(290), (L) => { kit.box('conc', BW, 0, L, 0, 0.25, -0.16, 0.16); kit.box('conc', BW, 0, L, 0.95, 1.07, -0.17, 0.17); for (let x = 0.2; x < L - 0.1; x += 0.24) { if (Math.abs(x % 4) < 0.24) { kit.box('conc', BW, x - 0.14, x + 0.14, 0.25, 0.95, -0.14, 0.14); continue; } cyl('conc', BW, x, 0, 0.05, 0.075, 0.25, 0.45, 8); cyl('conc', BW, x, 0, 0.075, 0.045, 0.45, 0.75, 8); cyl('conc', BW, x, 0, 0.045, 0.07, 0.75, 0.95, 8); } }); lineCol(Wv(259.2), Wv(290), 0.16, 1.1);
-    poly('setts', '#b4a898', [Wv(259.4, 3.8), Wv(289.5, 3.8), [334, 284.5], [331, 260]], 0.066, 2); tree('cedar', 333, 274, 17, 1.3, '#4f6e3c', 0.55, 0.55);
+    hedge(Wv(244.5, 4.5), Wv(258.6, 4.5), 'leyland', 2.4, 1.0);
+    poly('setts', '#b4a898', [Wv(259.4, 3.8), Wv(275.6, 3.8), [334.5, 275.2], [331, 260]], 0.066, 2);
     { const p = [341.2, 279]; kit.base = M4(...p, vr(279)); kit.box('matte', '#d0cbc0', -0.5, 0.5, 0, 0.4, -0.5, 0.5); kit.box('matte', '#5a3e28', -0.09, 0.09, 0.4, 3.6, -0.09, 0.09); kit.box('matte', '#5a3e28', -0.7, 0.7, 2.7, 2.88, -0.09, 0.09); I(); dot(...p, 0.5, 3.6); }
-    for (let x = 318; x <= 340; x += 3.5) { const y = 292.5, dm = (x - 271) * 0.666 - (y - 233.2) * 0.746; if (Math.abs(dm) > 4.6) tree('fir', x, y, 8 + R() * 3, 0.32, '#2f4a2a', 0.5, 0.3); } // non sulla carreggiata di via Marconi
   }
 
   // =================================================================== VIA VERDI, LATO EST (d > 0)
@@ -207,8 +205,8 @@ export function suoloVerdi(o, q) {
     for (const y of [225.1, 230.9]) { const p = Ev(y, 3.1), k = kv(y); sign(...p, -k.ty, k.tx, ['noEntry'], 2.2); } picchetti(Ev(231.3), Ev(234.6));
   }
   { // 232–291: siepe alta d'alloro con gli alberi dietro, pino domestico, cancello bianco
-    hedge(Ev(234.8, 3.8), Ev(268.6, 3.8), 'laurel', 3.2, 1.3); hedge(Ev(271.6, 3.8), Ev(291, 3.8), 'laurel', 3.2, 1.3); for (const y of [268.8, 271.4]) pila(Ev(y), kv(y).rot, { m: 'e_stain', c: '#f2f0ea', w: 0.24, h: 1.9, cap: '#e2ded4' }); cancello(Ev(269.05), Ev(271.15), { c: '#f2f1ec', h: 1.6, tip: true, ante: 1 });
-    tree('stone', 357, 268, 12, 1.2, '#3f5a2c', 0.55, 0.4); tree('broad', 359, 248, 7, 2.2, '#4a7a34', 0.55, 0.3); tree('broad', 356, 285, 6.4, 1.8, '#557a3a', 0.58, 0.3); poly('path', '#b8b2a6', [Ev(269.05, 3.6), Ev(271.15, 3.6), Ev(271.15, 8), Ev(269.05, 8)], 0.07, 2);
+    hedge(Ev(234.8, 3.8), Ev(268.6, 3.8), 'laurel', 3.2, 1.3); hedge(Ev(271.6, 3.8), Ev(283.6, 3.8), 'laurel', 3.2, 1.3); for (const y of [268.8, 271.4]) pila(Ev(y), kv(y).rot, { m: 'e_stain', c: '#f2f0ea', w: 0.24, h: 1.9, cap: '#e2ded4' }); cancello(Ev(269.05), Ev(271.15), { c: '#f2f1ec', h: 1.6, tip: true, ante: 1 });
+    tree('broad', 359, 248, 7, 2.2, '#4a7a34', 0.55, 0.3); // pino domestico, cipressi e acero giapponese dell'angolo: marconisud.js poly('path', '#b8b2a6', [Ev(269.05, 3.6), Ev(271.15, 3.6), Ev(271.15, 8), Ev(269.05, 8)], 0.07, 2);
   }
 
   // =================================================================== ALBERI DEI GIARDINI DI VIA CHIESA

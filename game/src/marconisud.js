@@ -24,6 +24,8 @@ const E_SPEC = { h: 6.4, floors: 2, wall: '#f1efe8', trim: '#e4e1d8', shutter: '
   chimneys: 1, winW: 1.0, winH: 1.3, spacing: 2.8, mainDir: [-0.12, 0.99], ground: 'garage', garages: 1, garage: '#d7d3c8' };
 DETAILED.add(MS_A); SPEC_H.set(MS_A, A_H + 0.1 + A_E * A_P + 3.94 * A_P);
 DETAILED.add(MS_E); SPEC_H.set(MS_E, E_SPEC.h);
+export const VB_IDS = { 367669974: 4.7, 367674679: 4.7, 367676115: 4.3 }; // villa bassa a tetto piano all'angolo di via Verdi
+for (const [id, h] of Object.entries(VB_IDS)) { DETAILED.add(Number(id)); SPEC_H.set(Number(id), h + 0.1); }
 
 export function prepareMarconiSud(map) {
   for (const b of map.buildings) if (b.id === MS_A) b.poly = A_P4.map((p) => [...p]);
@@ -156,5 +158,150 @@ export function buildMarconiSud({ kit, scene, world, col, texPlane, canvasTex })
   { const bd = Bm.get(MS_E); if (bd) { const ctx = makeCtx(world, 400); palazzo(kit, ctx, bd, E_SPEC); I0(); for (const p of ctx.planes || []) texPlane(scene, ...p); }
   }
 
+  // =========================================================== angolo di via Verdi
+  verdiCorner({ kit, scene, world, col, tubeL, pavePoly, mass, hole, I0, M4, MS, lineCol, r });
+
   kit.noRoad = noRoad; I0();
 }
+
+// ---------------------------------------------------------------- angolo via Verdi / via Marconi (lato sud), rilievo Street View 2025-04
+// 1) casa della torre di vetro (verdi3.js) a ovest di via Verdi: staccionata scura a doghe verticali sul cordolo con i pilastrini in cemento
+//    davanti alla casa, poi la ringhiera grigia a losanghe e il cancello scorrevole uguale sul cortile, di nuovo la staccionata dal prato
+//    fino all'angolo (smussato) e lungo via Marconi; dentro il cedro deodara, il tiglio, l'acero rosso, la siepe bassa;
+// 2) villa bassa a tetto piano a est: fascia bianca a lastre sopra le pareti in legno scuro coi nastri di finestre; lungo via Marconi la
+//    ringhiera bianca a bacchette sul cordolo che gira l'angolo in curva, su via Verdi la stessa ringhiera dentro la siepe di lauro;
+//    acero giapponese rosso sull'angolo, i cipressi, il pino domestico, il cedro grande, i cipressi in gruppo, i pennacchi, la lagerstroemia.
+const VERDI = [[354.8, 227.4], [345.0, 284.9], [344.4, 287.5], [342.3, 297.0]];
+const VP = (y, d) => { // d > 0 a ovest, d < 0 a est
+  let i = 1; while (i < VERDI.length - 1 && y > VERDI[i][1]) i++;
+  const a = VERDI[i - 1], b = VERDI[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / L, ty = (b[1] - a[1]) / L, u = (y - a[1]) / (b[1] - a[1]);
+  return [a[0] + (b[0] - a[0]) * u - ty * d, a[1] + (b[1] - a[1]) * u + tx * d];
+};
+const bez = (P, C, Q, n = 6) => Array.from({ length: n + 1 }, (_, k) => { const t = k / n, a = (1 - t) * (1 - t), b = 2 * t * (1 - t), c = t * t; return [a * P[0] + b * C[0] + c * Q[0], a * P[1] + b * C[1] + c * Q[1]]; });
+const inPoly = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; };
+
+function verdiCorner({ kit, world, col, tubeL, pavePoly, mass, hole, I0, M4, MS, lineCol, r }) {
+  const tOf = (p) => (p[0] - O[0]) * U[0] + (p[1] - O[1]) * U[1];
+  // percorre una polilinea: fn(M, L, i) col riferimento del tratto (x lungo il tratto, z a destra)
+  const run = (pts, fn) => { for (let i = 1; i < pts.length; i++) { const P = pts[i - 1], Q = pts[i], L = Math.hypot(Q[0] - P[0], Q[1] - P[1]); if (L < 0.05) continue; const M = M4(P[0], P[1], Math.atan2(Q[1] - P[1], Q[0] - P[0])); kit.base = M; fn(M, L, i); I0(); } };
+  const post = (p, { c = '#a9a6a0', w = 0.14, h = 1.3, cap = '#b8b5ae' } = {}) => { kit.base = M4(p[0], p[1], 0); kit.box('matte', c, -w / 2, w / 2, -0.05, h, -w / 2, w / 2); if (cap) kit.box('matte', cap, -w / 2 - 0.03, w / 2 + 0.03, h, h + 0.05, -w / 2 - 0.03, w / 2 + 0.03); I0(); };
+
+  // ---- staccionata a doghe verticali scure sul cordolo, pilastrini in cemento ogni ~2 m
+  const doghe = (pts) => { const D = ['#4a3426', '#553c2c', '#3f2d21'];
+    run(pts, (M, L) => { kit.box('matte', '#bcb8ae', -0.06, L + 0.06, -0.1, 0.2, -0.12, 0.12);
+      const n = Math.max(1, Math.round(L / 2.0)); for (let k = 0; k < n; k++) { const x0 = L * k / n + 0.09, x1 = L * (k + 1) / n - 0.09;
+        for (let x = x0; x < x1 - 0.05; x += 0.135) kit.box('matte', D[Math.floor(x * 7.3) % 3], x, Math.min(x + 0.095, x1), 0.24, 1.1 + ((Math.round(x / 0.135) % 2) ? 0 : 0.03), -0.014, 0.014);
+        for (const y of [0.38, 0.92]) kit.box('matte', '#3a2a1e', x0, x1, y, y + 0.08, 0.014, 0.05); }
+      for (let k = 0; k <= n; k++) kit.box('matte', '#a9a6a0', L * k / n - 0.07, L * k / n + 0.07, 0.2, 1.24, -0.07, 0.07); });
+    for (let i = 1; i < pts.length; i++) lineCol(pts[i - 1], pts[i], 0.12, 1.2); };
+  // ---- ringhiera grigia a losanghe (aste diagonali incrociate fra due correnti), anche per il cancello scorrevole
+  const GRY = '#8b9094';
+  const losanghe = (P, Q, { gate = false } = {}) => run([P, Q], (M, L) => {
+    if (!gate) kit.box('matte', '#c2beb4', 0, L, -0.1, 0.28, -0.13, 0.13); else kit.box('metal', '#6e7072', -0.3, L + 2.5, 0, 0.03, -0.03, 0.03); // binario
+    const y0 = gate ? 0.1 : 0.32, y1 = gate ? 1.62 : 1.5;
+    for (const y of [y0, y1 - 0.06]) kit.box('metal', GRY, 0, L, y, y + 0.06, -0.025, 0.025);
+    for (const x of [0, L - 0.05]) kit.box('metal', GRY, x, x + 0.05, y0, y1, -0.025, 0.025);
+    const w = 0.3, n = Math.max(2, Math.round((L - 0.1) / w)), st = (L - 0.1) / n;
+    for (let k = 0; k < n; k++) { const a = 0.05 + k * st; tubeL([a, y0 + 0.06, 0], [a + st, y1 - 0.06, 0], 0.013, GRY, 'metal'); tubeL([a + st, y0 + 0.06, 0], [a, y1 - 0.06, 0], 0.013, GRY, 'metal'); }
+    if (gate) { kit.box('metal', '#3a3c3e', L - 0.25, L - 0.05, 1.0, 1.2, 0.025, 0.06); for (const x of [0.3, L - 0.3]) { const g = new THREE.CylinderGeometry(0.07, 0.07, 0.04, 10); g.rotateX(Math.PI / 2); g.translate(x, 0.08, 0); kit.add('metal', g, '#3a3c3e'); } }
+    lineCol(P, Q, 0.06, y1); });
+  const pilastro = (p, h = 1.7) => { post(p, { c: '#b0ada6', w: 0.34, h, cap: '#c6c3bb' }); col.addPolygon(boxPolyRot(p[0], -p[1], 0.17, 0.17, 0), h); };
+  // ---- ringhiera bianca a bacchette col riccio in cima, corrente sotto le punte, sul cordolo
+  const WR = '#f1f0ea';
+  const bianca = (pts, { curb = true, H = 1.15 } = {}) => { run(pts, (M, L) => {
+      if (curb) kit.box('matte', '#cfcbc2', -0.05, L + 0.05, -0.1, 0.22, -0.11, 0.11);
+      for (const y of [0.32, H - 0.12]) kit.box('metal', WR, 0, L, y, y + 0.04, -0.02, 0.02);
+      for (let x = 0.06; x < L - 0.03; x += 0.12) { kit.box('metal', WR, x - 0.009, x + 0.009, 0.22, H, -0.009, 0.009); kit.box('metal', WR, x - 0.009, x + 0.05, H, H + 0.022, -0.009, 0.009); kit.box('metal', WR, x + 0.035, x + 0.05, H - 0.07, H + 0.02, -0.009, 0.009); }
+      const n = Math.max(1, Math.round(L / 2.3)); for (let k = 0; k <= n; k++) kit.box('metal', WR, L * k / n - 0.025, L * k / n + 0.025, 0.22, H + 0.08, -0.025, 0.025); });
+    for (let i = 1; i < pts.length; i++) lineCol(pts[i - 1], pts[i], 0.06, H); };
+
+  // =========================================================== 1) casa della torre di vetro
+  const DM = 10.2; // filo delle recinzioni su via Marconi (oltre la ciclabile)
+  {
+    const W = (y) => VP(y, 3.6);
+    doghe([W(244.3), W(258.9)]); // davanti alla casa (dietro: la siepe di leyland di verdisuolo.js)
+    pilastro(W(259.25)); losanghe(W(259.5), W(261.6)); pilastro(W(261.85));
+    losanghe(W(262.05), W(268.95), { gate: true }); pilastro(W(269.2));
+    losanghe(W(269.45), W(275.6)); pilastro(W(275.85));
+    // dal prato all'angolo smussato e lungo via Marconi fino al confine con la villa gialla
+    const yA = 281.4, A = W(yA), tA = tOf(A), C = MS(tA + 0.4, DM), B = MS(tA - 3.2, DM);
+    doghe([W(276.1), W(279.6), ...bez(W(279.6), C, B, 4).slice(1), MS(57, DM), MS(44.2, DM)]);
+    post(MS(44.0, DM), { c: '#b0ada6', w: 0.3, h: 1.4, cap: '#c6c3bb' });
+    // prato, alberi, siepe bassa dentro la staccionata su via Marconi, la croce (verdisuolo.js)
+    deodara(kit, r, 338.6, 279.2, 18, 4.6); col.addPolygon(boxPolyRot(338.6, -279.2, 0.45, 0.45, 0), 6);
+    tree('broad', [332.0, 277.6], 13, 1.0, '#7a9a44', 0.66); col.addPolygon(boxPolyRot(332.0, -277.6, 0.3, 0.3, 0), 5);
+    tree('broad', [323.0, 263.2], 8, 1.0, '#8a3a2a', 0.5); col.addPolygon(boxPolyRot(323.0, -263.2, 0.25, 0.25, 0), 4); // acero rosso
+    for (let t = 46; t < 56; t += 2.5) { kit.base = MS_M(t + 1.25, DM + 1.4); hedgeBox(kit, -1.3, 1.3, 0, 1.35, -0.45, 0.45, 'box', { ends: [t === 46, t + 2.5 >= 56] }); I0(); }
+    lineCol(MS(46, DM + 1.4), MS(56, DM + 1.4), 0.45, 1.3);
+    for (const [t, d] of [[56, 14], [49, 14.5]]) { kit.base = MS_M(t, d); hedgeBox(kit, -0.8, 0.8, 0, 1.4, -0.8, 0.8, 'box', { ends: [true, true] }); I0(); }
+  }
+
+  // =========================================================== 2) villa bassa a tetto piano
+  {
+    const E = (y) => VP(y, -3.25);
+    const yE = 282.8, A = E(yE), tA = tOf(A), Bq = MS(tA + 4.2, DM), Cq = MS(tA + 0.3, DM);
+    bianca([E(234.9), E(268.6)], { curb: true }); bianca([E(271.6), E(yE), ...bez(E(yE), Cq, Bq, 6).slice(1), MS(150, DM)]);
+    { const p = MS(tA + 2.4, DM - 0.5); kit.base = M4(p[0], p[1], Math.atan2(U[1], U[0])); kit.box('matte', '#b9bcb8', -0.45, 0.45, 0, 1.35, -0.2, 0.2); kit.box('matte', '#a9aca8', -0.48, 0.48, 1.35, 1.42, -0.23, 0.23); kit.box('dark', '#8e918e', -0.02, 0.02, 0.15, 1.25, -0.205, -0.2); I0(); col.addPolygon(boxPolyRot(p[0], -p[1], 0.45, 0.2, Math.atan2(U[1], U[0])), 1.4); } // armadio della linea elettrica
+    // la villa
+    const polys = Object.keys(VB_IDS).map((id) => world.map.buildings.find((b) => b.id === Number(id))).filter(Boolean);
+    const BRN = '#5e4231', FAS = '#eeede7';
+    for (const bd of polys) {
+      const H = VB_IDS[bd.id], P0 = bd.poly; let a2 = 0; for (let i = 0; i < P0.length; i++) { const p = P0[i], q = P0[(i + 1) % P0.length]; a2 += p[0] * q[1] - q[0] * p[1]; }
+      const P = a2 > 0 ? P0 : [...P0].reverse(), others = polys.filter((o) => o !== bd).map((o) => o.poly);
+      const faces = P.map((A, i) => { const B = P[(i + 1) % P.length], L = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], n = [u[1], -u[0]], mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+        const inner = others.some((o) => inPoly(o, mid[0] + n[0] * 0.6, mid[1] + n[1] * 0.6));
+        return [mid, (M, Lf) => { kit.base = M; const ops = [];
+          const win = (x0, x1, y0, y1) => { if (x1 - x0 < 0.4) return; hole(x0, x1, y0, y1); ops.push([x0, x1]); kit.box('glass', '#28323a', x0, x1, y0, y1, -0.2, -0.18);
+            for (const x of [x0, x1 - 0.06]) kit.box('matte', '#2e2620', x, x + 0.06, y0, y1, -0.2, -0.13); for (const y of [y0, y1 - 0.06]) kit.box('matte', '#2e2620', x0, x1, y, y + 0.06, -0.2, -0.13);
+            for (let x = x0 + 1.1; x < x1 - 0.5; x += 1.1) kit.box('matte', '#2e2620', x - 0.03, x + 0.03, y0, y1, -0.2, -0.14);
+            kit.box('matte', '#bdb3a3', x0 - 0.04, x1 + 0.04, y0 - 0.05, y0, -0.04, 0.06); };
+          if (!inner && Lf > 2.2) {
+            if (n[1] > 0.6) for (let x = 1.0; x < Lf - 2.0; x += 4.6) win(x, Math.min(x + 3.4, Lf - 0.8), 0.45, 2.55); // verso il prato: vetrate
+            else if (n[1] < -0.6) for (let x = 1.0; x < Lf - 1.6; x += 3.2) win(x, x + 1.8, 1.0, 2.3);
+            else for (let x = 1.2; x < Lf - 1.4; x += 4.2) win(x, x + 1.2, 1.0, 2.3);
+          }
+          // doghe orizzontali fra le aperture, zoccolo in pietra, fascia bianca a lastre col coprimuro
+          const gaps = [[-0.3, 0], ...ops.sort((p, q) => p[0] - q[0]), [Lf, Lf + 0.3]];
+          for (let k = 1; k < gaps.length; k++) { const x0 = gaps[k - 1][1], x1 = gaps[k][0]; if (x1 - x0 < 0.1) continue; for (let y = 0.6; y < 3.2; y += 0.26) kit.box('dark', '#3e2c20', x0, x1, y, y + 0.025, 0, 0.012); }
+          kit.box('matte', '#a39a8b', -0.02, Lf + 0.02, -0.1, 0.4, 0, 0.05);
+          kit.box('matte', FAS, -0.05, Lf + 0.05, 3.25, H, 0, 0.1); for (let x = 1.25; x < Lf - 0.3; x += 1.25) kit.box('dark', '#b9b8b0', x - 0.01, x + 0.01, 3.27, H - 0.02, 0.1, 0.106);
+          kit.box('matte', '#d6d5cf', -0.06, Lf + 0.06, H, H + 0.07, -0.35, 0.13); kit.box('dark', '#4a4038', -0.04, Lf + 0.04, 3.2, 3.26, 0, 0.11); I0(); }];
+      });
+      mass(P, H, BRN, faces);
+      pavePoly(P, H + 0.03, '#8f8b84', 'matte', 1); // ghiaia del tetto piano
+    }
+    // pietre nel prato dal cancelletto di via Verdi alla villa
+    { const a = VP(270.1, -4.4), b = [369.6, 270.6]; for (let k = 0; k <= 13; k++) { const t = k / 13, x = a[0] + (b[0] - a[0]) * t + (k % 2 ? 0.15 : -0.15), y = a[1] + (b[1] - a[1]) * t; const g = new THREE.CylinderGeometry(0.33, 0.35, 0.06, 7); g.rotateY(k); g.translate(x, 0.04, -y); kit.add('matte', g, '#bdb6aa'); } }
+    // alberi e arbusti
+    tree('magnolia', [350.0, 290.6], 3.4, 1.5, '#7a1a26', 0.42); col.addPolygon(boxPolyRot(350.0, -290.6, 0.25, 0.25, 0), 2.5); // acero giapponese rosso
+    for (const [x, y, h] of [[355.6, 286.0, 13], [357.2, 283.4, 14], [358.8, 280.8, 12.5], [393.0, 307.4, 12], [395.4, 305.8, 13.5], [397.6, 304.2, 11.5]]) cypress(kit, col, r, x, y, h);
+    tree('stone', [362.5, 276.0], 15, 1.5, '#3f5a2c', 0.5); col.addPolygon(boxPolyRot(362.5, -276.0, 0.4, 0.4, 0), 6);
+    deodara(kit, r, 403.0, 312.0, 21, 5.6); col.addPolygon(boxPolyRot(403, -312, 0.5, 0.5, 0), 6);
+    tree('broad', MS(86, 12.8), 5.2, 1.4, '#5f8a3a', 0.6, true);
+    tree('broad', MS(142, 12.0), 4.2, 0.9, '#c86a92', 0.72, true); // lagerstroemia fiorita
+    for (const [t, d, s] of [[96, 14, 1.1], [104, 18, 1.3], [112, 22, 1.0], [118, 26, 1.4], [132, 30, 1.2], [126, 16, 0.9]]) { const p = MS(t, d); kit.base = M4(p[0], p[1], r() * 3); hedgeBox(kit, -s, s, 0, s * 1.4, -s, s, r() < 0.5 ? 'box' : 'leyland', { ends: [true, true] }); I0(); } // ginepri e tassi potati
+    for (const [t, d] of [[124, 11.6], [128.5, 11.8], [136, 11.9]]) pampas(kit, r, MS(t, d));
+  }
+
+  function MS_M(t, d) { const p = MS(t, d); return M4(p[0], p[1], Math.atan2(U[1], U[0])); }
+  function tree(sp, p, H, w, c, light, coll = false) { addTree(sp, p[0], -p[1], H, { w, tint: leafTint(c, light) }); if (coll) col.addPolygon(boxPolyRot(p[0], -p[1], 0.25, 0.25, 0), 3); }
+}
+// cipresso: colonna stretta e fitta (come in scotti.js)
+function cypress(kit, col, r, x, y, h) { const z = -y, R = 0.62 + r() * 0.22, N = Math.round(h / 0.55), C = ['#26381f', '#2d4325', '#33492a', '#22331c'];
+  const t0 = new THREE.CylinderGeometry(0.09, 0.15, h * 0.3, 6); t0.translate(x, h * 0.15, z); kit.add('matte', t0, '#4a3c30');
+  for (let k = 0; k < N; k++) { const t = k / (N - 1), yy = h * (0.08 + 0.88 * t), rr = R * Math.pow(Math.sin(Math.PI * Math.min(0.97, 0.14 + 0.86 * t)), 0.75) * (t > 0.68 ? 1 - (t - 0.68) * 1.7 : 1);
+    for (let j = 0; j < 3; j++) { const a = j * 2.1 + r(), g = new THREE.IcosahedronGeometry(Math.max(0.14, rr * (0.6 + r() * 0.2)), 0); g.scale(1, 1.7, 1); g.rotateY(r() * 3); g.translate(x + Math.cos(a) * rr * 0.4, yy + (r() - 0.5) * 0.3, z + Math.sin(a) * rr * 0.4); kit.add('leaf', g, C[(k + j) % 4]); } }
+  col.addPolygon(boxPolyRot(x, -y, 0.3, 0.3, 0), 3); }
+// erba delle pampas: ciuffo di foglie arcuate e i pennacchi chiari
+function pampas(kit, r, p) { const [x, y] = p;
+  for (let k = 0; k < 26; k++) { const a = r() * 6.283, tl = 0.25 + r() * 0.5, h = 0.9 + r() * 0.6, g = new THREE.ConeGeometry(0.035, h, 3); g.translate(0, h / 2, 0); g.rotateZ(tl); g.rotateY(a); g.translate(x, 0, -y); kit.add('leaf', g, ['#8a9468', '#9aa274', '#7e8a5c'][k % 3]); }
+  for (let k = 0; k < 9; k++) { const a = r() * 6.283, rr = r() * 0.35, h = 1.5 + r() * 0.7; const s = new THREE.CylinderGeometry(0.008, 0.01, h, 3); s.translate(x + Math.cos(a) * rr * 0.5, h / 2, -y + Math.sin(a) * rr * 0.5); kit.add('matte', s, '#b8b090');
+    const g = new THREE.ConeGeometry(0.07, 0.55, 5); g.rotateX(Math.PI); g.translate(x + Math.cos(a) * rr * 0.5, h + 0.2, -y + Math.sin(a) * rr * 0.5); kit.add('leaf', g, '#e6ddc6'); } }
+// cedro deodara: tronco, palchi di rami cadenti sempre più corti verso la cima ricurva, ciuffi verde-azzurri
+function deodara(kit, r, x, y, H, R0) { const z = -y, C = ['#4c6448', '#56704f', '#445c40', '#5e7856', '#3f563c'];
+  const t0 = new THREE.CylinderGeometry(0.16, 0.4, H * 0.92, 7); t0.translate(x, H * 0.46, z); kit.add('matte', t0, '#5a4a3c');
+  const N = Math.round(H / 0.75);
+  for (let k = 0; k < N; k++) { const t = k / (N - 1), yy = H * (0.2 + 0.78 * t), R = (0.4 + (R0 - 0.4) * Math.pow(1 - t, 0.9)) * (0.8 + r() * 0.35), m = Math.max(3, Math.round(R * 1.8));
+    for (let j = 0; j < m; j++) { if (r() < 0.18) continue; const a = (j + r() * 0.8) / m * 6.283 + k * 1.3, Rj = R * (0.75 + r() * 0.4);
+      for (const f of [0.3, 0.55, 0.78, 1.0]) { const rr = Rj * f, s = 0.32 + Rj * 0.07 * (1.3 - f * 0.6), g = new THREE.IcosahedronGeometry(s, 0); g.scale(1.4, 0.6, 1.4); g.rotateY(r() * 3); g.translate(x + Math.cos(a) * rr, yy - f * f * 1.1 * (1 - t * 0.6) + (r() - 0.5) * 0.25, z + Math.sin(a) * rr); kit.add('leaf', g, C[(j + k + Math.floor(f * 3)) % 5]); } } }
+  const tip = new THREE.ConeGeometry(0.3, 1.5, 5); tip.rotateZ(0.4); tip.translate(x + 0.3, H + 0.3, z); kit.add('leaf', tip, C[1]); }

@@ -18,6 +18,7 @@ import { animateLandmarks } from './landmarks.js';
 import { SkySystem } from './sky.js';
 import { Post } from './post.js';
 import { Precipitation } from './rain.js';
+import { WeatherDebug } from './weather.js';
 import { Grass } from './grass.js';
 import { NearTrees } from './trees.js';
 import { updateHedges } from './hedges.js';
@@ -105,6 +106,7 @@ const locator = new Locator(world);
 game.story = story;
 const intro = (game.intro = new Intro(game)); // alba su Fontaniva prima della storia (intro.js)
 window.__game = game; // utile per il debug da console
+game.weather = new WeatherDebug(game); // F8: pannello del meteo (sole, nuvole, pioggia, neve, ora del giorno)
 
 // posizione iniziale per la schermata del titolo
 story.placePlayerAt('casa');
@@ -400,7 +402,7 @@ function frame() {
   // atmosfera: cielo, precipitazioni, raggi
   const c = env.cur;
   sky.update(dt, camera, c, env.fogHDR);
-  precip.update(dt, camera, c.rain, c.ash, env.fogHDR);
+  precip.update(dt, camera, c.rain, c.ash, env.fogHDR, c.snow ?? 0, c.wind ?? 0.2);
   puddles.update(dt, precip.level);
   const focus = intro.active ? intro.focus : player.pos;
   grass.update(dt, camera, focus);

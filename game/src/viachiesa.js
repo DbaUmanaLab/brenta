@@ -6,11 +6,12 @@ import { condoSkip } from './condo.js';
 import { asRoad } from './asphalt.js';
 import { parseStreet, streetSign } from './streetsign.js';
 import { Collision } from './collision.js';
-import { DETAILED, SPEC_H, TILE, Kit, W, palazzo, makeCtx, makeMats, mulberry, railing, archBay, boxPolyRot, edgesOf, facadeFrame, obb, hipRoof, statue } from './landmarks.js';
+import { DETAILED, SPEC_H, TILE, Kit, W, palazzo, makeCtx, makeMats, mulberry, railing, archBay, garageDoor, boxPolyRot, edgesOf, facadeFrame, obb, hipRoof, statue } from './landmarks.js';
 import { makeCarModel, addStaticCar } from './vehicle.js';
 import { addTree, leafTint } from './trees.js';
 import { hedgeBox } from './hedges.js';
 import { addRaised, groundY } from './underpass.js';
+import { manzoniLots } from './manzoni.js';
 
 // ---------------------------------------------------------------- asse stradale
 class Chain {
@@ -582,7 +583,7 @@ function chapelGS(kit, bd) {
   const end = dir.z > 0 ? 1 : -1; // facciata verso sud (verso la villa e via Marconi)
   const M = ob.M.clone().multiply(new THREE.Matrix4().makeRotationY((end * Math.PI) / 2));
   kit.base = M;
-  const hw = ob.W / 2, hl = ob.L / 2, H = 5.2, rise = hw * 1.55, BR = '#f3c4b4', ST = '#efe9dc';
+  const hw = ob.W / 2, hl = ob.L / 2, H = 5.2, rise = hw * 1.55, BR = '#ffd9c6', ST = '#efe9dc'; // mattoni rosa-arancio a vista
   kit.box('brick', BR, -hw, hw, 0, H, -hl, hl);
   kit.box('matte', ST, -hw - 0.08, hw + 0.08, 0, 0.5, -hl - 0.08, hl + 0.08);
   for (const z of [hl, -hl]) kit.prism('brick', BR, [[-hw, H], [hw, H], [0, H + rise]], z > 0 ? hl - 0.3 : -hl, z > 0 ? hl : -hl + 0.3);
@@ -604,7 +605,11 @@ function chapelGS(kit, bd) {
   // portale a sesto acuto con ghimberga
   const zf = hl;
   kit.prism('matte', ST, [[-1.0, 0.5], [1.0, 0.5], [1.0, 2.7], [0.7, 3.5], [0, 4.0], [-0.7, 3.5], [-1.0, 2.7]], zf, zf + 0.12);
-  kit.prism('matte', '#4d3426', [[-0.7, 0.5], [0.7, 0.5], [0.7, 2.6], [0.45, 3.25], [0, 3.6], [-0.45, 3.25], [-0.7, 2.6]], zf + 0.12, zf + 0.16);
+  // portale aperto: fondo intonacato giallo, ghimberga interna bianca, porta grigia, banchi
+  kit.prism('matte', '#d9b24e', [[-0.72, 0.5], [0.72, 0.5], [0.72, 2.6], [0.46, 3.25], [0, 3.62], [-0.46, 3.25], [-0.72, 2.6]], zf + 0.12, zf + 0.14);
+  kit.prism('matte', '#c99e3e', [[-0.62, 0.5], [0.62, 0.5], [0.62, 2.55], [0.4, 3.15], [0, 3.48], [-0.4, 3.15], [-0.62, 2.55]], zf + 0.14, zf + 0.145);
+  kit.prism('matte', ST, [[-0.42, 0.5], [0.42, 0.5], [0.42, 2.0], [0, 2.75], [-0.42, 2.0]], zf + 0.145, zf + 0.17);
+  kit.box('dark', '#4a4c4e', -0.32, 0.32, 0.5, 1.95, zf + 0.17, zf + 0.18); kit.box('matte', '#6a4a32', -0.55, 0.55, 0.5, 0.95, zf + 0.18, zf + 0.3);
   kit.prism('matte', ST, [[-1.25, 3.6], [1.25, 3.6], [0, 5.2]], zf + 0.05, zf + 0.25);
   kit.prism('brick', BR, [[-0.85, 3.8], [0.85, 3.8], [0, 4.85]], zf + 0.25, zf + 0.28);
   kit.disk('matte', ST, 0, 4.15, 0.22, zf + 0.28, zf + 0.32, 3);
@@ -647,7 +652,7 @@ const MC_SPECS = {
   // lato sinistro, da via Verdi
   367670973: { h: 7, floors: 2, wall: '#ebe3d2', trim: '#f4efe4', shutter: '#9a8a70', shutterType: 'roller', longBalcony: [1], railCol: '#d8dcdc', roof: 'hip', roofCol: '#8f5a46', eave: 1.0, pitch: 0.3 },
   367673852: { h: 7, floors: 2, wall: '#efe8da', trim: '#f6f2ea', shutter: '#7a5a3a', shutterType: 'roller', roof: 'hip', roofCol: '#9a5c44', eave: 1.0, pitch: 0.32, longBalcony: [1], balconyDepth: 1.1, railCol: '#ecebe6' },
-  367670768: { h: 7.5, floors: 2, wall: '#e3a35e', trim: '#efe3cc', shutter: '#6a4a30', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.32 },
+  367670768: { h: 7.5, floors: 2, wall: '#e8e8e2', trim: '#f4f4f0', shutter: '#ecece6', shutterType: 'roller', grates: true, roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.32 }, // casa bianca con le inferriate (via Manzoni)
   367672773: { h: 9.6, floors: 3, wall: '#ecd27a', trim: '#f2ead2', shutter: '#5c4632', shutterType: 'roller', longBalcony: [1, 2], railCol: '#8c8f90', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
   // 367675788 (palazzina rossa a est dell'ottica con la casetta gialla), 367672464 (torre col ponteggio): marconi.js
   // 367670520 (blocco dei negozi), 367671337 + 367675104 (casa col poggiolo): marconi.js
@@ -2737,14 +2742,16 @@ const MZ_SPECS = {
   367675053: { h: 7.6, floors: 2, groundH: 3.4, ground: 'portico', arches: true, wall: '#ebbcb0', trim: '#f6e4de', shutter: '#6a4a30', shutterType: 'wood', roof: 'gable', roofCol: '#9a5c44', eave: 0.6, pitch: 0.5 },
   367675343: { h: 5.0, floors: 1, groundH: 5.0, blank: true, wall: '#b9bcbe', trim: '#a8abad', roof: 'flat', decorate: workshopFront },
   367674760: { h: 7.6, floors: 2, groundH: 3.2, wall: '#f2efe8', trim: '#e2ddd2', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, decorate: vrBrickUpper },
-  367675605: { h: 6.6, floors: 2, wall: '#efe4c8', trim: '#f6efe0', shutter: '#6a4a30', shutterType: 'roller', balcony: true, railCol: '#2a2a28', ...CH_ROOF },
+  367671276: { h: 4.4, floors: 1, wall: '#f0eee8', trim: '#b8763e', plinth: '#b8763e', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#7a5444', eave: 1.1, pitch: 0.24 }, // bungalow bianco con gli spigoli color mattone
+  367673764: { h: 2.8, floors: 1, groundH: 2.8, blank: true, wall: '#e6b8a8', trim: '#ece4dc', roof: 'flat', decorate: (kit, d) => garageDoor(kit, '#8a8e92', d.L / 2 - 1.2, d.L / 2 + 1.2, 2.2) }, // garage rosa al filo strada
+  367675605: { h: 6.6, floors: 2, wall: '#eedc9e', trim: '#f6efe0', shutter: '#6a4a30', shutterType: 'roller', balcony: true, railCol: '#6a4430', ...CH_ROOF }, // balcone in legno marrone
   367674120: { h: 4.2, floors: 1, wall: '#ecd27a', trim: '#f4e8c0', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, decorate: portholes },
   367671582: { h: 5.5, floors: 1, groundH: 5.5, blank: true, wall: '#c9c5bb', trim: '#b9b5ac', roof: 'flat' },
-  367672019: { h: 6.6, floors: 2, groundH: 2.6, ground: 'garage', garage: '#6a4a3a', garages: 1, wall: '#f2f0ea', trim: '#e2ddd2', shutter: '#6a4a30', shutterType: 'roller', longBalcony: [1], balconyDepth: 1.6, railCol: '#3a3a38', roof: 'hip', roofCol: '#9a5c44', eave: 1.2, pitch: 0.28 },
+  367672019: { h: 6.6, floors: 2, groundH: 2.6, ground: 'garage', garage: '#6a4a3a', garages: 1, wall: '#f2f0ea', trim: '#8a5a3a', shutter: '#6a4a30', shutterType: 'roller', longBalcony: [1], balconyDepth: 1.6, railCol: '#3a3a38', roof: 'hip', roofCol: '#9a5c44', eave: 1.2, pitch: 0.28 },
   367675778: { h: 8.4, floors: 2, groundH: 3.4, wall: '#bcb9b2', trim: '#a9a69e', shutter: '#9a3a2a', shutterType: 'roller', ...CH_GABLE, decorate: oldHouse },
-  367673795: { h: 7.0, floors: 2, groundH: 3.0, wall: '#a9acac', top: '#a9acac', trim: '#e2ddd2', shutter: '#9a3a2a', shutterType: 'roller', balcony: true, railCol: '#d8d8d4', roof: 'hip', roofCol: '#7a6a5e', eave: 1.0, pitch: 0.28, plinth: '#e9e4d6' },
+  367673795: { h: 7.0, floors: 2, groundH: 3.0, wall: '#ece8dc', top: '#9ea6ac', trim: '#e2ddd2', shutter: '#9a3a2a', shutterType: 'roller', balcony: true, railCol: '#d8d8d4', roof: 'hip', roofCol: '#7a6a5e', eave: 1.0, pitch: 0.28, plinth: '#e9e4d6' },
   367671550: { h: 7.6, floors: 2, wall: '#a8988a', trim: '#cfc4b8', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF },
-  367672180: { h: 7.1, floors: 2, wall: '#e2d4b8', trim: '#f2e8d6', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF },
+  367672180: { h: 7.1, floors: 2, wall: '#bcae9e', trim: '#6a5242', shutter: '#e9e4da', shutterType: 'roller', longBalcony: [1], balconyDepth: 1.2, railCol: '#3a3a38', roof: 'hip', roofCol: '#7a5a4a', eave: 0.9, pitch: 0.26 }, // casa tortora con le tende
 };
 // ---------------------------------------------------------------- laterali di via Chiesa (rilievo Street View 2025)
 function winAwnings(cols, floors = [1]) { // tende a strisce sopra le finestre (via Combattenti, via del Donatore)
@@ -5603,7 +5610,7 @@ function meExtras(o) { // via Marconi est
   // --- villa del parco: siepe di lauro, cedro sul vialetto, muro in sassi sotto i cedri (lato nord-ovest)
   tree(142, -1, W2 + 12, 'cedar', 18, 1.1, '#2f4a2a');
   for (const s of [164, 178]) tree(s, -1, W2 + 7, 'cedar', 15 + r() * 3, 1.0, '#34502e');
-  for (const [s, off] of [[20, 7], [48, 9], [76, 6]]) tree(s, 1, W2 + off, 'fir', 8 + r() * 3, 0.6, '#2f4a2a'); // conifere delle ville
+  for (const [s, off] of [[90, 6]]) tree(s, 1, W2 + off, 'fir', 8 + r() * 3, 0.6, '#2f4a2a'); // conifere delle ville (la villa bassa all'angolo di via Verdi: marconisud.js)
   for (const s of [34, 88]) { const { x, y } = at(s, 1, W2 + 4); tryTree(x, y, (px, pz) => blobTree(kit, px, pz, r, { h: 1.6, r: 1.2, cols: ['#8a2c2a', '#9c3a30'] })); } // aceri rossi
   for (let s = 56; s < 70; s += 3) { const { x, y } = at(s, 1, W2 + 3.2); tryTree(x, y, (px, pz) => blobTree(kit, px, pz, r, { h: 1.4, r: 1.0, cols: ['#6a8a4a', '#d88aa0'] })); } // oleandri
   // --- cantiere con la gru piccola (s 110-130)
@@ -5900,8 +5907,6 @@ function manzoniExtras(o) { // via Manzoni (rilievo Street View)
   const { at, facing, local, lamp, done } = streetHelpers(o);
   const r = mulberry(5151);
   { const [x, y, fx, fy] = facing(2, -1, W2 + 0.9, false); convexMirror(kit, x, y, fx, fy); col.addPolygon(boxPolyRot(x, -y, 0.15, 0.15, 0), 3.3); }
-  { const { x, y } = at(4, 1, W2 + 3.5); tryTree(x, y, (px, pz) => blobTree(kit, px, pz, r, { h: 1.8, r: 1.1, cols: ['#8a2c2a', '#9c3a30', '#7a2626'] })); }
-  for (const s of [20, 60, 100]) { const { x, y } = at(s, 1, W2 + 4.5); tryTree(x, y, (px, pz) => palm(kit, px, pz, r, 5 + r() * 2.5)); }
   for (let s = 14; s < o.chain.len - 6; s += 34) lamp(s, -1);
   const { chain, inBuilding } = o;
   const rot = (s) => { const q = chain.at(s); return Math.atan2(q.ty, q.tx); };
@@ -5933,6 +5938,7 @@ function manzoniExtras(o) { // via Manzoni (rilievo Street View)
     const m = new THREE.Mesh(sg, asRoad(new THREE.MeshStandardMaterial({ color: '#918e88', roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -6 }), 'tar'));
     m.receiveShadow = true; o.scene.add(m);
   }
+  manzoniLots(o, { streetHelpers, boxPolyRot, addTree, leafTint, hedgeBox, mulberry }); // lotto per lotto (manzoni.js)
   // fondo chiuso: muretto e rete verde da un lato all'altro, con il cancello grigio del lotto (Street View s 160, avanti)
   {
     const sE = chain.len - 0.8, q = chain.at(sE);
@@ -6108,7 +6114,7 @@ function postaleExtras(o) { // via Regia Postale verso via Decumana: siepe e cam
   for (let s = 36; s < 140; s += 4.5) for (let k = 0; k < 3; k++) tree(s + r() * 3, -1, W2 + 3 + k * 6 + r() * 3, 'broad', 9 + r() * 6, 0.9, ['#4f7a2c', '#5a8a34', '#46702a'][k]); // boschetto
   { const { x, y } = at(16, 1, W2 + 5); tryTree(x, y, (px, pz) => conifer(kit, px, pz, r, 16)); }    // cedro
   for (let s = 30; s < 134; s += 11) tree(s + r() * 4, 1, W2 + 6 + r() * 14, 'broad', 10 + r() * 5, 0.9, '#4f8a34'); // parco della villa
-  flat(205, 410, -1, W2 + 1.5, W2 + 80, '#8f8a5a', 0.035);     // campi arati
+  // (a ovest, s 166-416: il muro e il bosco del parco di villa Scotti, scotti.js)
   flat(205, 330, 1, W2 + 1.5, W2 + 60, '#8f9a5a', 0.035);
   for (let s = 18; s < o.chain.len - 8; s += 42) lamp(s, 1);
   done();
@@ -6408,23 +6414,39 @@ const STREETS = [
     route: [[328, 33], [297.8, 209.8]], // da via Chiesa verso nord (sd +1 = est); vicolo cieco
     sidewalk: null,
     fence: (q, s) => s > 4,
-    zones: [ // dal confronto con Street View (sd -1 = ovest)
-      { sd: -1, s0: 4, s1: 34, style: 'greyWall' },
-      { sd: -1, s0: 36, s1: 46, style: 'panelGate', gate: false },
-      { sd: -1, s0: 46, s1: 72, style: 'none' },                         // portico del laboratorio e cortile
-      { sd: -1, s0: 72, s1: 94, style: 'panelGate', gate: false },
-      { sd: -1, s0: 96, s1: 110, style: 'shadeNet', gate: false },
-      { sd: -1, s0: 112, s1: 132, style: 'mzRail', green: 'photinia', gate: false },
-      { sd: -1, s0: 132, s1: 152, style: 'ivyMesh', gate: false },
-      { sd: -1, s0: 152, s1: 200, style: 'panelGate', gate: false },
-      { sd: 1, s0: 4, s1: 18, style: 'rustRail' },
-      { sd: 1, s0: 18, s1: 36, style: 'tallHedge', gate: false },
-      { sd: 1, s0: 36, s1: 50, style: 'brickRail' },
-      { sd: 1, s0: 50, s1: 70, style: 'photinia', gate: false },
-      { sd: 1, s0: 72, s1: 90, style: 'construction', gate: false },
-      { sd: 1, s0: 90, s1: 112, style: 'tallHedge', gate: false },
-      { sd: 1, s0: 112, s1: 150, style: 'mzRail' },
-      { sd: 1, s0: 150, s1: 200, style: 'mzRail', green: 'laurel' },
+    zones: [ // rilievo Street View 2025, lotto per lotto (sd -1 = ovest); cancelli, passi carrai e giardini in manzoni.js
+      { sd: -1, s0: 2, s1: 17, style: 'photinia', gate: false },
+      { sd: -1, s0: 17, s1: 34.6, style: 'mzConcrete', gate: false },     // muro di contenimento con i contatori
+      { sd: -1, s0: 34.6, s1: 44, style: 'none' },                        // cortile in ghiaia, aperto
+      { sd: -1, s0: 44, s1: 69.8, style: 'mzLowWall', col: '#e4b6a6', gate: false }, // muretto rosa davanti al laboratorio
+      { sd: -1, s0: 69.8, s1: 74.4, style: 'none' },                      // cancello a raggiera
+      { sd: -1, s0: 74.4, s1: 84.6, style: 'mzSunPanel', gate: false },
+      { sd: -1, s0: 84.6, s1: 89.4, style: 'none' },                      // cancello a raggiera
+      { sd: -1, s0: 89.4, s1: 96, style: 'mesh', gate: false },
+      { sd: -1, s0: 96, s1: 103, style: 'none' },
+      { sd: -1, s0: 103, s1: 130, style: 'photiniaNet', gate: false },    // fotinia alta sul telo ombreggiante
+      { sd: -1, s0: 130, s1: 145, style: 'ivyMesh', gate: false },
+      { sd: -1, s0: 145, s1: 172, style: 'panelGate', gate: false },
+      { sd: -1, s0: 172, s1: 200, style: 'mzGreyBars', gate: false },
+      { sd: 1, s0: 2, s1: 18.4, style: 'mzLaurel', gate: false },
+      { sd: 1, s0: 18.4, s1: 21.6, style: 'none' },                       // cancello grigio a sbarre
+      { sd: 1, s0: 21.6, s1: 26.2, style: 'mzLaurel', gate: false },
+      { sd: 1, s0: 26.2, s1: 34, style: 'mzWhiteRail', gate: false },
+      { sd: 1, s0: 34, s1: 36.2, style: 'mzLaurel', gate: false },
+      { sd: 1, s0: 36.2, s1: 41.6, style: 'none' },                       // viale in ghiaia e pilastro in mattoni
+      { sd: 1, s0: 41.6, s1: 58.2, style: 'photinia', gate: false },
+      { sd: 1, s0: 58.2, s1: 62.2, style: 'none' },                       // rampa verso il retro
+      { sd: 1, s0: 62.2, s1: 86, style: 'mzBrownRail', gate: false },
+      { sd: 1, s0: 86, s1: 104.6, style: 'rustRail', gate: false },
+      { sd: 1, s0: 104.6, s1: 108.6, style: 'none' },                     // carraio con le due corsie
+      { sd: 1, s0: 108.6, s1: 145, style: 'mzRail', gate: false },
+      { sd: 1, s0: 145, s1: 152, style: 'none' },                         // vialetto dei garage
+      { sd: 1, s0: 152, s1: 160, style: 'mzRail', gate: false },
+      { sd: 1, s0: 160, s1: 170.2, style: 'mzBeige', gate: false },
+      { sd: 1, s0: 170.2, s1: 174.4, style: 'none' },                     // carraio grigio
+      { sd: 1, s0: 174.4, s1: 177, style: 'mzBeige', gate: false },
+      { sd: 1, s0: 177, s1: 181.4, style: 'none' },                       // rampa del garage interrato
+      { sd: 1, s0: 181.4, s1: 200, style: 'mzRail', green: 'laurel', gate: false },
     ],
     junctionFrom: 8,
     polesFrom: 10, polesSide: -1,
@@ -6445,6 +6467,7 @@ const STREETS = [
       { sd: 1, s0: 99, s1: 128, style: 'none' },                    // casa d'angolo col muro in ciottoli (casamarconi.js)
       { sd: 1, s0: 128, s1: 174, style: 'none' },                   // villa e casa dietro i tigli: staccionata, cancelli e muretto (casamarconi.js)
       { sd: 1, s0: 174, s1: 234, style: 'none' },                    // villette a schiera col muretto e i cancelli (marconi.js)
+      { sd: -1, s0: 2, s1: 40, style: 'none' },                     // casa della torre di vetro: staccionata a doghe (marconisud.js)
       { sd: -1, s0: 44, s1: 99, style: 'none' },                    // villa gialla, cancello e prato col muretto fino a via Canova (marconisud.js)
       { sd: -1, s0: 106, s1: 180, style: 'none' },                   // casa col poggiolo, stradina e blocco dei negozi (marconi.js)
       { sd: -1, s0: 180, s1: 232, style: 'none' },                   // campo con la casa diroccata, cancelli e carrareccia (marconi.js)
@@ -6641,7 +6664,8 @@ const STREETS = [
       { sd: -1, s0: 338, s1: 388, style: 'whiteRail' },                // condominio bianco
       { sd: -1, s0: 392, s1: 406, style: 'mesh', gate: false },        // orti
       // lato sud-est
-      { sd: 1, s0: 2, s1: 104, style: 'whiteRail' },                   // ville con le ringhiere bianche
+      { sd: 1, s0: 2, s1: 78, style: 'none' },                         // villa bassa all'angolo di via Verdi (marconisud.js)
+      { sd: 1, s0: 78, s1: 104, style: 'whiteRail' },                  // ville con le ringhiere bianche
       { sd: 1, s0: 108, s1: 136, style: 'construction', gate: false }, // cantiere
       { sd: 1, s0: 136, s1: 236, style: 'none' },                      // distributore
       { sd: 1, s0: 236, s1: 312, style: 'none' },                      // negozi
@@ -6919,8 +6943,8 @@ const STREETS = [
     zones: [
       { sd: -1, s0: 3, s1: 32, style: 'none' },                       // carpini giovani coi tutori (scotti.js)
       { sd: -1, s0: 34, s1: 140, style: 'wildHedge', gate: false },   // bosco
-      { sd: -1, s0: 150, s1: 170, style: 'hedge' },
-      { sd: -1, s0: 385, s1: 412, style: 'greyWall', gate: false },    // vecchio muro in sasso
+      { sd: -1, s0: 150, s1: 160, style: 'hedge' },
+      { sd: -1, s0: 160, s1: 420, style: 'none' },                    // muro di cinta del parco, cancello della cappella (scotti.js)
       { sd: 1, s0: 10, s1: 136, style: 'pebbleLow', gate: false },     // muretto in ciottoli del parco della villa
       { sd: 1, s0: 146, s1: 200, style: 'hedge' },
       { sd: 1, s0: 330, s1: 412, style: 'hedge' },
@@ -7693,7 +7717,7 @@ function buildStreet(scene, world, def, P, kit, ctx) {
     let run = null;
     for (const sl of slots) {
       if (!sl.style) { run = null; continue; }
-      if (!run || run.style !== sl.style || run.owner !== sl.oid) { run = { style: sl.style, owner: sl.oid, pts: [], sd, gate: sl.zone ? sl.zone.gate !== false : true, green: sl.zone?.green }; fenceRuns.push(run); }
+      if (!run || run.style !== sl.style || run.owner !== sl.oid) { run = { style: sl.style, owner: sl.oid, pts: [], sd, gate: sl.zone ? sl.zone.gate !== false : true, green: sl.zone?.green, col: sl.zone?.col }; fenceRuns.push(run); }
       run.pts.push(sl.pt);
     }
   }
@@ -7861,6 +7885,52 @@ function buildStreet(scene, world, def, P, kit, ctx) {
         for (let x = x0 + 0.06; x < x1; x += 0.12) kit.box('metal', '#5e6266', x - 0.012, x + 0.012, 0.6, 1.35, -0.012, 0.012);
         kit.box('metal', '#5e6266', x0, x1, 1.33, 1.37, -0.025, 0.025);
         if (run.green) hedgeBox(kit, x0, x1, 0, 1.6 + rand() * 0.2, run.sd * 0.25, run.sd * 0.95, run.green, { ends });
+      } else if (run.style === 'mzConcrete') { // muro di contenimento in cemento a vista da 1,35 m, gettato a casseri (via Manzoni, s 17-35)
+        kit.box('matte', '#bcb7ad', x0, x1, 0, 1.35, -0.16, 0.16);
+        kit.box('matte', '#c8c3b9', x0 - 0.01, x1 + 0.01, 1.35, 1.4, -0.17, 0.17);
+        if (i % 2 === 0) kit.box('dark', '#a7a298', x0 - 0.005, x0 + 0.005, 0, 1.35, -0.165, 0.165); // giunti dei casseri
+        kit.box('matte', '#9c978c', x0, x1, 0, 0.12 + rand() * 0.25, -0.162, 0.162);
+      } else if (run.style === 'mzLowWall') { // muretto pieno intonacato da 1 m con la copertina (colore della zona)
+        kit.box('plaster', run.col || '#e4b6a6', x0, x1, 0, 1.0, -0.13, 0.13);
+        kit.box('matte', '#ece8e0', x0 - 0.01, x1 + 0.01, 1.0, 1.06, -0.16, 0.16);
+      } else if (run.style === 'mzSunPanel') { // specchiature in lamiera grigia tra pilastri bianchi (come i cancelli a raggiera)
+        kit.box('matte', '#cfcbc2', x0, x1, 0, 0.3, -0.12, 0.12);
+        kit.box('matte', '#8c9195', x0, x1, 0.3, 1.5, -0.025, 0.025);
+        for (const yy of [0.3, 1.46]) kit.box('matte', '#7a7f83', x0, x1, yy, yy + 0.05, -0.035, 0.035);
+        if (i % 3 === 0) { kit.box('plaster', '#f2f0ea', x0 - 0.18, x0 + 0.18, 0, 1.65, -0.18, 0.18); kit.box('matte', '#e2dfd8', x0 - 0.21, x0 + 0.21, 1.65, 1.72, -0.21, 0.21); }
+      } else if (run.style === 'photiniaNet') { // rete col telo ombreggiante verde, sommersa in alto dalla fotinia rossa (via Manzoni, s 103-130)
+        kit.box('matte', '#c9c5bb', x0, x1, 0, 0.25, -0.12, 0.12);
+        kit.box('matte', '#2c4a36', x0, x1, 0.25, 1.75, -0.01, 0.01);
+        if (i % 2 === 0) kit.box('metal', '#6a6e6a', x0 - 0.025, x0 + 0.025, 0.25, 1.8, -0.025, 0.025);
+        hedgeBox(kit, x0, x1, 1.15, 2.35 + rand() * 0.25, -0.35 * run.sd, 0.9 * run.sd, 'photinia', { ends });
+      } else if (run.style === 'mzLaurel') { // lauro alto e fitto sullo zoccolo in cemento (via Manzoni, lato est)
+        kit.box('matte', '#c6c1b6', x0, x1, 0, 0.5, -0.14, 0.14);
+        hedgeBox(kit, x0, x1, 0.35, 2.25 + rand() * 0.2, 0.12 * run.sd, 1.0 * run.sd, 'laurel', { ends });
+      } else if (run.style === 'mzWhiteRail') { // muretto bianco, pilastri bianchi e cancellata bianca con i pomoli (via Manzoni, s 26-34)
+        kit.box('plaster', '#f2f0ea', x0, x1, 0, 0.45, -0.13, 0.13);
+        kit.box('matte', '#e6e3dc', x0 - 0.01, x1 + 0.01, 0.45, 0.5, -0.15, 0.15);
+        if (i % 3 === 0) { kit.box('plaster', '#f6f4ee', x0 - 0.2, x0 + 0.2, 0, 1.45, -0.2, 0.2); kit.box('matte', '#e2dfd8', x0 - 0.23, x0 + 0.23, 1.45, 1.53, -0.23, 0.23); }
+        for (let x = x0 + 0.06; x < x1; x += 0.12) {
+          kit.box('metal', '#eeeeea', x - 0.012, x + 0.012, 0.5, 1.22, -0.012, 0.012);
+          const b = new THREE.IcosahedronGeometry(0.03, 0); b.translate(x, 1.25, 0); kit.add('metal', b, '#eeeeea');
+        }
+        for (const yy of [0.62, 1.1]) kit.box('metal', '#eeeeea', x0, x1, yy, yy + 0.03, -0.02, 0.02);
+      } else if (run.style === 'mzBrownRail') { // muretto crema e ringhiera a piatti marroni, pilastri bianchi (via Manzoni, s 62-86)
+        kit.box('plaster', '#ece6d6', x0, x1, 0, 0.42, -0.13, 0.13);
+        kit.box('matte', '#ddd6c6', x0 - 0.01, x1 + 0.01, 0.42, 0.47, -0.15, 0.15);
+        if (i % 4 === 0) { kit.box('plaster', '#f4f2ec', x0 - 0.2, x0 + 0.2, 0, 1.6, -0.2, 0.2); kit.box('matte', '#e2dfd8', x0 - 0.23, x0 + 0.23, 1.6, 1.67, -0.23, 0.23); }
+        for (let x = x0 + 0.07; x < x1; x += 0.14) kit.box('metal', '#6a3f28', x - 0.02, x + 0.02, 0.47, 1.42, -0.006, 0.006);
+        for (const yy of [0.55, 1.38]) kit.box('metal', '#5a3420', x0, x1, yy, yy + 0.04, -0.015, 0.015);
+      } else if (run.style === 'mzGreyBars') { // muretto e piatti verticali grigi fitti, alti 1,6 m (via Manzoni, s 172 ovest)
+        kit.box('matte', '#d4d0c6', x0, x1, 0, 0.3, -0.13, 0.13);
+        for (let x = x0 + 0.05; x < x1; x += 0.1) kit.box('metal', '#80868a', x - 0.025, x + 0.025, 0.3, 1.6, -0.008, 0.008);
+        for (const yy of [0.38, 1.55]) kit.box('metal', '#6e7478', x0, x1, yy, yy + 0.04, -0.02, 0.02);
+        if (i % 4 === 0) kit.box('metal', '#6e7478', x0 - 0.04, x0 + 0.04, 0, 1.65, -0.04, 0.04);
+      } else if (run.style === 'mzBeige') { // pilastri in cemento beige e ringhiera grigia a bacchette (via Manzoni, s 160-177 est)
+        kit.box('matte', '#d8ccb8', x0, x1, 0, 0.4, -0.14, 0.14);
+        if (i % 3 === 0) { kit.box('matte', '#d8ccb8', x0 - 0.22, x0 + 0.22, 0, 1.55, -0.22, 0.22); kit.box('matte', '#c8bca8', x0 - 0.25, x0 + 0.25, 1.55, 1.62, -0.25, 0.25); }
+        for (let x = x0 + 0.06; x < x1; x += 0.12) kit.box('metal', '#6a6e72', x - 0.012, x + 0.012, 0.4, 1.25, -0.012, 0.012);
+        kit.box('metal', '#6a6e72', x0, x1, 1.23, 1.27, -0.025, 0.025);
       } else if (run.style === 'panelGate') { // cancelli e recinzione in lamiera grigia piena con la rosa dei venti (via Manzoni, s 160)
         kit.box('matte', '#cfcbc2', x0, x1, 0, 0.25, -0.12, 0.12);
         kit.box('matte', '#8a8e90', x0, x1, 0.25, 1.55, -0.03, 0.03);
