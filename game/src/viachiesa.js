@@ -2387,12 +2387,7 @@ function postOffice(kit, bd, ctx) {
     for (const k of [-0.25, 0.25]) kit.disk('metal', '#6a6f6e', l * k, 0.8, 0.16, -0.05, 0.05, 14);
     block(x, y, l / 2, 0.1, r, 1.8);
   });
-  // cortile in cubetti davanti al corpo basso, coi vasi
-  paveFlat(kit, [[-290.1, -95.2], [-303.4, -99.3], [-301.0, -107.2], [-292.8, -104.9], [-290.7, -112.4], poAt(PO_W + 0.7, 0)], '#b8a898', 0.095);
-  for (const [x, y, c, s] of [[-293.5, -98.6, '#b8582e', 0.16], [-295.2, -100.4, '#b8582e', 0.16], [-296.6, -99.2, '#eceae4', 0.24]]) {
-    const g = new THREE.CylinderGeometry(s, s * 0.7, s * 1.7, 12); g.translate(x, 0.1 + s * 0.85, -y); kit.add('matte', g, c);
-    const f = new THREE.IcosahedronGeometry(s * 1.1, 1); f.translate(x, 0.1 + s * 2.2, -y); kit.add('leaf', f, '#6a8a3e');
-  }
+  // il cortile in cubetti fra la posta e la veranda, coi vasi, è in romasud.js
   // ghiaia davanti alla casa a est, coi paletti bianchi e rossi e la catena
   // (la ghiaia del cortile, il camminamento e la rete sono in fornaci.js)
   alongPath(kit, [[-273.2, -90.3], [-262.8, -87.2]], 3.6, (l) => {
@@ -4734,24 +4729,6 @@ function lamieraHouse(kit, bd, ctx) { // casa ocra scrostata col sopralzo in lam
   }
   kit.base = new THREE.Matrix4(); bd.h = 7.9; if (bd.collider) bd.collider.height = bd.h;
 }
-function redVeranda(kit, bd, ctx) { // corpo basso a vetrate coi telai rossi e la terrazza sopra, accanto al cancello della posta
-  const H = 3.3, poly = bd.poly.map(W), RED = '#8a3a3a';
-  extrudePoly(kit, poly, H, 'matte', '#cfc3b4');
-  for (const e of edgesOf(poly)) {
-    const F = facadeFrame(e.A, e.B, e.N), L = F.len; kit.base = F.M;
-    kit.box('dark', RED, -0.2, L + 0.2, H - 0.35, H, 0, 0.7);
-    for (let x = 0; x <= L; x += 0.14) kit.box('dark', '#4a4a48', x - 0.01, x + 0.01, H, H + 0.95, 0.02, 0.04);
-    kit.box('dark', '#4a4a48', 0, L, H + 0.93, H + 0.98, 0, 0.06);
-    if (ctx.roadDist(e.mid[0] + e.N[0] * 3, e.mid[1] + e.N[1] * 3) > 12) continue;
-    const n = Math.max(1, Math.round(L / 2));
-    for (let i = 0; i < n; i++) {
-      const a = 0.3 + i * (L - 0.6) / n, b = 0.3 + (i + 1) * (L - 0.6) / n;
-      kit.box('dark', RED, a, b, 0.1, H - 0.35, 0.01, 0.05); kit.box('glass', '#93a59c', a + 0.12, b - 0.12, 0.25, H - 0.55, 0.05, 0.06);
-      kit.box('metal', '#b9a99c', (a + b) / 2 - 0.03, (a + b) / 2 + 0.03, 0.25, H - 0.55, 0.06, 0.08);
-    }
-  }
-  kit.base = new THREE.Matrix4(); bd.h = H; if (bd.collider) bd.collider.height = H + 1;
-}
 function bayBalconies(kit, d) { // balconi poligonali in cemento, uno sopra l'altro, sullo spigolo del residence
   const { L, groundH, floorH } = d, x = Math.min(L - 1.5, 1.7);
   for (let f = 0; f < 3; f++) {
@@ -4768,13 +4745,11 @@ const PZ_SPECS = {
   367670546: { ...PZ_RES, skipEdge: condoSkip }, 367671383: { ...PZ_RES, decorate: bayBalconies },
   367675028: PZ_INN, 367670843: PZ_INN, 367673044: { ...PZ_INN, ground: undefined, wall: '#cfcacb', closed: 1 },
   // (la vecchia casa dall'intonaco annerito all'imbocco di via Maglio è in romanord.js)
-  // lato sud di via Roma (la casa del cortile e la veranda sono in fornaci.js)
-  367675693: { h: 9.0, floors: 3, groundH: 3.2, wall: '#d5d0b6', trim: '#c6c0a6', shutter: '#3a4640', shutterType: 'wood', closed: 0.8, archDoor: true, balcony: true, railCol: '#5a6a5a', roof: 'hip', roofCol: '#8a6650', eave: 0.6, pitch: 0.28 },
-  367675317: { h: 12.6, floors: 4, groundH: 3.2, wall: '#c8623c', trim: '#8a4a3a', shutter: '#8a8680', shutterType: 'roller', balconies: true, railCol: '#4a3a38', roof: 'hip', roofCol: '#8a5a48', eave: 0.9, pitch: 0.25 },
+  // lato sud di via Roma: la villa, la veranda, la casa bianca e il palazzo arancione sul canale sono in romasud.js
   // corpi bassi fra la posta e la ferrovia: nella foto si vede solo un tetto di coppi, e dietro le fornaci
   367674455: PZ_LOW, 367675939: PZ_LOW, 367673714: PZ_LOW,
 };
-const PZ_CUSTOM = { 367676180: lamieraHouse, 367670593: redVeranda }; // il palazzo d'angolo con via Maglio è in romanord.js
+const PZ_CUSTOM = { 367676180: lamieraHouse }; // il palazzo d'angolo con via Maglio è in romanord.js
 // ringhiera grigia a croce su cordolo lungo il bordo della piazzetta: da via Roma gira verso via Maglio
 const PZ_EDGE = [[-302.6, -88.5], [-305.4, -89.2], [-307.6, -88.7], [-309.7, -86.5], [-324.0, -66.4], [-333.6, -50.8]];
 function piazzettaCavalleria({ kit, col, scene, pole, planeMesh, tryTree }) { // Street View 2025, da via Maglio e da via Roma
@@ -5324,10 +5299,9 @@ function vrExtras({ kit, col, rand, pole, tryTree, inBuilding, planeMesh, chain,
   for (let s = 1800; s < chain.len - 10; s += 40) lamp(s, -1);
 
   // --- cartelli di direzione all'imbocco (s 0) e verso Vicenza (s 480)
-  plates(4, -1, W2 + 1.2, [['\u2192 Municipio', '#6b3f1f'], ['\u2191 CITTADELLA', '#1d5bb5'], ['\u2191 VICENZA', '#1d5bb5'], ['\u2190 Zona Industriale', '#2a2a2a']]);
+  // i cartelli all'imbocco, davanti alla casa bianca, sono in romasud.js
   plates(26, 1, W2 + 1.2, [['\u2191 CITTADELLA', '#1d5bb5'], ['\u2190 CASONI', '#1d5bb5']]);
   plates(476, 1, W2 + 1.4, [['\u2191 VICENZA', '#1d5bb5'], ['\u2192 CARMIGNANO', '#1d5bb5']]);
-  { const { x, y } = at(6, -1, W2 + 5); tryTree(x, y, (px, pz) => palm(kit, px, pz, r, 4.5)); }          // palma della villa liberty
   { const { x, y } = at(44, -1, W2 + 6); tryTree(x, y, (px, pz) => palm(kit, px, pz, r, 4.5)); }         // palma della villa in mattoni
   tree(40, 1, W2 + 6, 'fir', 13, 0.8, '#2f4a2a');                                                       // grande abete (s 40)
 
@@ -6629,7 +6603,8 @@ const STREETS = [
       { sd: 1, s0: 1760, s1: 1810, style: 'photinia', gate: false },
       { sd: 1, s0: 1810, s1: 2162, style: 'guardrail', gate: false },
       // lato sud (poi ovest)
-      { sd: -1, s0: 14, s1: 30, style: 'pipeRail', gate: false },
+      { sd: -1, s0: 0, s1: 24.6, style: 'none' },                     // ponte sul canale e piazzale: romasud.js
+      { sd: -1, s0: 24.6, s1: 30, style: 'pipeRail', gate: false },
       { sd: -1, s0: 100, s1: 156, style: 'photinia' },
       { sd: -1, s0: 186, s1: 336, style: 'none' },                   // piazzale della stazione e uffici
       { sd: -1, s0: 390, s1: 420, style: 'none' },

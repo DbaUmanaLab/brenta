@@ -27,6 +27,7 @@ import { prepareMarconi } from './marconi.js';
 import { prepareNichele } from './nichele.js';
 import { prepareFornaci } from './fornaci.js';
 import { prepareRomaNord } from './romanord.js';
+import { prepareRomaSud } from './romasud.js';
 import { prepareEst } from './chiesaest.js';
 import { prepareVerdi } from './verdi.js';
 import { prepareBar } from './barpiazza.js';
@@ -327,6 +328,7 @@ export async function buildWorld(scene, map, step = async () => {}) { // step(ch
   prepareUnderpasses(map); // trincee dei sottopassi ferroviari: buco nel terreno, strade incassate
   prepareBrenta(map); // valle del fiume: buco nel terreno, aree ritagliate, acqua del letto, strade adagiate, ponti
   prepareRoggia(map); // roggia di via Maglio: alveo scavato, parcheggio di via degli Alpini
+  prepareRomaSud(map); // via Roma sud fra la posta e il canale; il canale scavato fino alla ferrovia (dopo la roggia: ne riprende il corso d'acqua)
   prepareAlpini(map); // via degli Alpini, vicolo Kolbe, parcheggi e giardino delle scuole
   prepareBar(map); // corpo basso del Palladio col portico (collider arretrato), fontana scavata nella piazza
   prepareMunicipio(map); // municipio 7 m più vicino a via Roma, come sul satellite

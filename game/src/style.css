@@ -12,6 +12,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
 @keyframes grain { 0%{transform:translate(0,0)} 25%{transform:translate(-3%,2%)} 50%{transform:translate(2%,-3%)} 75%{transform:translate(-2%,-1%)} }
 #flash { position: fixed; inset: 0; pointer-events: none; background: #700; opacity: 0; transition: opacity .15s; }
 #fade { position: fixed; inset: 0; pointer-events: none; background: #000; opacity: 1; transition: opacity 1.2s; }
+/* intro cinematica: bande nere, stacchi in nero, sottotitoli */
+#intro { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+#intro-dip { position: absolute; inset: 0; background: #000; opacity: 1; }
+#intro::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 45vh; background: linear-gradient(0deg, rgba(0,0,0,.55), rgba(0,0,0,0)); }
+.intro-bar { position: absolute; left: 0; right: 0; height: 11vh; background: #000; }
+.intro-bar.top { top: 0; } .intro-bar.bottom { bottom: 0; }
+#intro-text { position: absolute; left: 10%; right: 10%; bottom: 15vh; text-align: center; font-family: Georgia, serif; font-style: italic; font-size: 26px;
+  letter-spacing: 1px; line-height: 1.5; color: #eadfc6; text-shadow: 0 2px 10px #000, 0 0 3px #000; opacity: 0; }
+#intro-text .intro-title { display: block; font-style: normal; font-size: 46px; letter-spacing: 6px; color: #d9ccb0; margin-bottom: 10px; }
+#intro-skip { position: absolute; right: 24px; bottom: calc(11vh + 14px); font-size: 12px; letter-spacing: 2px; color: #8a8478; text-shadow: 0 1px 4px #000; }
 
 #hud { position: fixed; inset: 0; pointer-events: none; }
 /* contatore fps: sempre visibile, sopra a tutto (anche nei dialoghi e nelle foto dei luoghi) */

@@ -22,6 +22,7 @@ import { Grass } from './grass.js';
 import { NearTrees } from './trees.js';
 import { updateHedges } from './hedges.js';
 import { Leaves } from './leaves.js';
+import { Intro } from './intro.js';
 
 // --- motore: Babylon.js. three resta come libreria di geometria e grafo logico della scena (vedi bridge.js)
 const canvas = document.createElement('canvas');
@@ -50,7 +51,7 @@ const LOAD_STEPS = [
   ['ground', 'Terreno e acque', 400], ['roads', 'Strade', 500], ['houses', 'Case', 1500], ['landmarks', 'Duomo, piazze e monumenti', 1500],
   ['streets', 'Vie del centro', 3000], ['civic', 'Palazzi e negozi', 4000], ['roggia', 'Roggia e via degli Alpini', 800],
   ['trees', 'Alberi, lampioni e arredi', 1000], ['brenta', 'Argini e ponti', 800], ['sync', 'Preparazione della scena', 3000],
-  ['grass', 'Erba e foglie', 1500], ['near', 'Alberi vicini', 500],
+  ['grass', 'Erba e foglie', 1500], ['near', 'Alberi vicini', 500], ['intro', 'Preparazione dell\'intro', 2500],
 ];
 const loadBar = (() => {
   const KEY = 'brenta.loadTimes', fill = document.getElementById('load-fill'), label = document.getElementById('load-step'), pct = document.getElementById('load-pct');
@@ -98,26 +99,25 @@ const leaves = new Leaves(world, statics);
 await step('near');
 const trees = new NearTrees();
 await trees.ready;
-loadBar.done();
 const game = { scene, camera, engine: E.engine, babylon: E.scene, bridge, post, sky, precip, puddles, grass, leaves, trees, world, player, enemies, env, ui, input, audio, vehicle };
 const story = new Story(game);
 const locator = new Locator(world);
 game.story = story;
+const intro = (game.intro = new Intro(game)); // alba su Fontaniva prima della storia (intro.js)
 window.__game = game; // utile per il debug da console
 
 // posizione iniziale per la schermata del titolo
 story.placePlayerAt('casa');
 player.updateCamera(1, camera);
 
-document.getElementById('loading').classList.add('hidden');
-const startBtn = document.getElementById('start');
-startBtn.classList.remove('hidden');
+const startBtn = document.getElementById('start'); // compare a fine caricamento, dopo il riscaldamento dell'intro (in fondo)
 startBtn.onclick = async () => {
   audio.init();
   document.getElementById('title').classList.add('hidden');
-  ui.show();
   input.lock();
-  const skip = new URLSearchParams(location.search).get('skip');
+  const q = new URLSearchParams(location.search), skip = q.get('skip');
+  if (!skip && !q.has('nointro')) { await intro.play(); input.lock(); } // ?nointro salta la cinematica
+  ui.show();
   if (skip) await debugSkip(skip); else story.start();
 };
 canvas.addEventListener('click', () => { if (!ui.dialogActive && !ui.panelOpen && !story.ended) input.lock(); });
@@ -205,14 +205,14 @@ function survival(dt) {
   ceroLight.position.set(player.pos.x, 1.2, player.pos.z);
 }
 
-function updateLamps(dt) {
+function updateLamps(dt, at = player.pos) {
   lampT -= dt;
   const level = env.lampLevel;
   const flick = story.phase === 'atto2' || story.phase === 'atto2_inizio';
   if (lampT <= 0) {
     lampT = 0.4;
-    const near = world.lamps.filter((l) => Math.abs(l.bulb.x - player.pos.x) < 70 && Math.abs(l.bulb.z - player.pos.z) < 70)
-      .sort((a, b) => a.bulb.distanceToSquared(player.pos) - b.bulb.distanceToSquared(player.pos));
+    const near = world.lamps.filter((l) => Math.abs(l.bulb.x - at.x) < 70 && Math.abs(l.bulb.z - at.z) < 70)
+      .sort((a, b) => a.bulb.distanceToSquared(at) - b.bulb.distanceToSquared(at));
     world.lampLights.forEach((L, i) => {
       const l = near[i];
       if (l) { L.position.copy(l.bulb); L.userData.on = true; } else L.userData.on = false;
@@ -321,10 +321,17 @@ function adaptResolution(fps, now) {
 function frame() {
   const now = performance.now();
   countFps(now, now - lastT);
-  const dt = Math.min(0.05, (now - lastT) / 1000);
+  const dt = Math.min(0.05, (now - lastT) / 1000), realDt = Math.min(0.25, (now - lastT) / 1000); // l'intro va a tempo reale anche se i frame rallentano
   lastT = now;
   if (game.arcade) { input.endFrame(); return; } // si gioca al cabinato del patronato: il mondo aspetta
-  if (started && !story.ended) {
+  if (intro.active) {
+    // intro cinematica: la telecamera e la luce le guida intro.js, il gioco aspetta
+    intro.update(realDt);
+    animateLandmarks(world, now / 1000);
+    updateLamps(dt, intro.focus);
+    env.update(realDt, intro.focus); // la luce va col tempo dell'intro
+    updateWater();
+  } else if (started && !story.ended) {
     // pannelli
     if (!ui.dialogActive) {
       if (input.hit('Tab')) { if (ui.panelOpen) { ui.closePanel(); input.lock(); } else { ui.inventory(story); input.unlock(); } }
@@ -395,8 +402,9 @@ function frame() {
   sky.update(dt, camera, c, env.fogHDR);
   precip.update(dt, camera, c.rain, c.ash, env.fogHDR);
   puddles.update(dt, precip.level);
-  grass.update(dt, camera, player.pos);
-  leaves.update(dt, camera, player.pos);
+  const focus = intro.active ? intro.focus : player.pos;
+  grass.update(dt, camera, focus);
+  leaves.update(dt, camera, focus);
   trees.update(dt, camera.position);
   updateHedges(dt, camera.position);
   // copia della scena logica in Babylon, poi rendering
@@ -406,3 +414,12 @@ function frame() {
   input.endFrame();
 }
 E.engine.runRenderLoop(frame);
+
+// riscaldamento dell'intro col ciclo di rendering già avviato, poi il pulsante Inizia
+await step('intro');
+await intro.warmup();
+loadBar.done();
+story.placePlayerAt('casa');
+player.updateCamera(1, camera);
+document.getElementById('loading').classList.add('hidden');
+startBtn.classList.remove('hidden');

@@ -19,6 +19,11 @@ export const PRESETS = {
   // Atto III: eclissi
   eclissi: { fog: '#160706', density: 0.028, sky: '#3a120c', ground: '#050202', hemi: 0.45, sun: '#8a2618', sunI: 0.3, sunDir: [0.2, 0.6, -0.5], lamps: 0, exposure: 0.95, moon: 1, moonRed: true, elev: -3, turb: 20, ray: 4, cloud: 0.5, haze: 0.8, skyGain: 0.75, rain: 0, ash: 0.8, rays: 0.5 },
   alba: { fog: '#c9b8a8', density: 0.004, sky: '#f0d0b0', ground: '#4a4038', hemi: 2.42, sun: '#ffd0a0', sunI: 2.52, sunDir: [0.8, 0.2, 0.2], lamps: 0, exposure: 1.0, moon: 0, elev: 4, turb: 6, ray: 2, cloud: 0.35, haze: 0.2, skyGain: 1, rain: 0, ash: 0, rays: 0.6 },
+  // intro cinematica (intro.js): notte limpida, alba proprio dietro al campanile (visto da via Roma), mattino sereno
+  intro_notte: { fog: '#0a0d15', density: 0.007, sky: '#18203a', ground: '#040405', hemi: 0.34, sun: '#4a5a88', sunI: 0.12, sunDir: [0.957, 0.12, 0.291], lamps: 1, exposure: 0.85, moon: 0.5, elev: -9, turb: 3, ray: 1.2, cloud: 0.35, haze: 0.45, skyGain: 0.6, rain: 0, ash: 0, rays: 0 },
+  intro_aurora: { fog: '#3a3444', density: 0.006, sky: '#5a4a6a', ground: '#14100e', hemi: 0.8, sun: '#ff8a5a', sunI: 0.6, sunDir: [0.957, 0.12, 0.291], lamps: 0.8, exposure: 0.9, moon: 0.2, elev: -3, turb: 4, ray: 2, cloud: 0.4, haze: 0.3, skyGain: 0.85, rain: 0, ash: 0, rays: 0.3 },
+  intro_alba: { fog: '#c9a68e', density: 0.0045, sky: '#eab48e', ground: '#3e342c', hemi: 1.6, sun: '#ffae6a', sunI: 2.5, sunDir: [0.957, 0.12, 0.291], lamps: 0.35, exposure: 1.0, moon: 0, elev: 4.5, turb: 6, ray: 2.4, cloud: 0.4, haze: 0.18, skyGain: 1, rain: 0, ash: 0, rays: 1 },
+  intro_giorno: { fog: '#b9bec2', density: 0.0052, sky: '#ccd6dc', ground: '#4a463c', hemi: 2.6, sun: '#fff0d8', sunI: 2.4, sunDir: [0.85, 0.45, 0.3], lamps: 0, exposure: 1.0, moon: 0, elev: 18, turb: 8, ray: 1, cloud: 0.5, haze: 0.3, skyGain: 0.85, rain: 0, ash: 0, rays: 0.45 },
 };
 
 export class Env {
