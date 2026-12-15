@@ -13,7 +13,7 @@
 //    loropetalo rosso tondo, le siepi alte di lauro a ovest e a nord, i bossi, il sentiero curvo, il sasso sul prato.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { DETAILED, SPEC_H, mulberry, boxPolyRot, hipRoof, railing } from './landmarks.js';
+import { DETAILED, SPEC_H, mulberry, boxPolyRot, hipRoof, railing, palazzo, makeCtx } from './landmarks.js';
 import { facadeKit } from './facade.js';
 import { massKit } from './fornaci.js';
 import { addTree, leafTint } from './trees.js';
@@ -26,6 +26,12 @@ const W_P = [[238, 254], [246.5, 254], [246.5, 267.5], [238, 267.5]];
 const E_P = [[246.5, 256.8], [257, 256.8], [257, 265.8], [246.5, 265.8]];
 const L_P = [[251, 265.8], [257.5, 265.8], [257.5, 270], [251, 270]];
 for (const [id, h] of [[CM_W, 8.6], [CM_E, H_E + 4.5 * P_E], [CM_L, 4.2]]) { DETAILED.add(id); SPEC_H.set(id, h); }
+// vicini a ovest: la villa color salmone col balcone lungo e i garage (verso via Marconi) e la casa dietro i tigli
+export const CM_VA = 367670419, CM_VB = 367669996;
+const VA_SPEC = { h: 7.0, floors: 2, wall: '#e8b69c', trim: '#f4ede2', shutter: '#7a5a44', roof: 'hip', roofCol: '#9e5e48', eave: 0.6, pitch: 0.3, chimneys: 2, winW: 1.2, winH: 1.4, spacing: 3.0,
+  mainDir: [0.15, -0.99], longBalcony: [2], balconyDepth: 1.0, railCol: '#e4ded4', ground: 'garage', garages: 2, garage: '#d8cdb0', plinth: '#c9b8a6' };
+const VB_SPEC = { h: 7.2, floors: 2, wall: '#efe6d2', trim: '#f6f2ea', shutter: '#6b4a34', roof: 'hip', roofCol: '#9a5c44', eave: 0.7, pitch: 0.3, chimneys: 1, winW: 1.1, winH: 1.4, spacing: 3.0, mainDir: [0.1, -0.99] };
+for (const [id, sp] of [[CM_VA, VA_SPEC], [CM_VB, VB_SPEC]]) { DETAILED.add(id); SPEC_H.set(id, sp.h); }
 
 // ---------------------------------------------------------------- linee del muro di cinta (dai colliders del vecchio muro)
 const MU = [0.753, 0.659], MN = [-0.659, 0.753]; // via Marconi: direzione verso est-nord-est e normale verso l'interno
@@ -376,5 +382,63 @@ export function buildCasaMarconi({ kit, scene, world, col, texPlane, canvasTex }
   hedgeRun(SP(247, 0.75), SP(262, 0.75), 'box', 0.7, 0.55);
   hedgeRun([257.65, 256.4], [257.65, 265.4], 'box', 0.6, 0.5);
 
+  buildWest();
   kit.noRoad = noRoad; I0();
+
+  // =========================================================== 7. il lotto a ovest, fino a via Marconi
+  function buildWest() {
+    const ctx = makeCtx(world, 400);
+    for (const [id, sp] of [[CM_VA, VA_SPEC], [CM_VB, VB_SPEC]]) { const bd = Bm.get(id); if (!bd) continue; palazzo(kit, ctx, bd, sp); I0(); bd.h = sp.h + 1.6; if (bd.collider) bd.collider.height = bd.h; }
+    // fronte su via Marconi (t decrescente = verso ovest): muretto in cemento con la staccionata marrone, cancelli, muretto alto
+    const seg = (t0, t1) => { const P = MP(t0), Q = MP(t1); return { P, Q, L: dist(P, Q), M: M4(P[0], P[1], rotOf(P, Q)) }; }; // z locale > 0 verso l'interno
+    const lowWall = (t0, t1, { h = 0.45, c = '#aaa79e', picket = true, cap = '#c4c1b8' } = {}) => { const { P, Q, L, M } = seg(t0, t1); kit.base = M;
+      kit.box('matte', c, 0, L, -0.1, h, -0.13, 0.13); kit.box('matte', cap, -0.02, L + 0.02, h, h + 0.05, -0.15, 0.15); kit.box('matte', '#6f6c62', 0, L, -0.1, 0.06, -0.135, 0.135);
+      if (picket) { for (let x = 0.05; x < L - 0.08; x += 0.13) { const tp = h + 0.05 + 0.82 + ((Math.round(x / 0.13) % 2) ? 0 : 0.04); kit.box('matte', (Math.round(x * 7) % 3) ? '#6e5642' : '#62493a', x, x + 0.085, h + 0.05, tp, -0.015, 0.015); }
+        for (const y of [h + 0.2, h + 0.7]) kit.box('matte', '#5a4434', 0, L, y, y + 0.07, 0.015, 0.045);
+        for (let x = 0; x <= L; x += 2.2) kit.box('matte', '#54402f', Math.min(x, L - 0.08), Math.min(x, L - 0.08) + 0.08, h + 0.05, h + 0.9, 0.015, 0.09); }
+      I0(); lineCol(P, Q, 0.15, picket ? h + 0.95 : h + 0.1); };
+    const pier = (t, w, h, c, capC, urn = false) => { const p = MP(t), rot = rotOf(MP(t + 1), MP(t - 1)); kit.base = M4(p[0], p[1], rot); kit.box('plaster', c, -w / 2, w / 2, -0.1, h, -w / 2, w / 2); kit.box('matte', capC, -w / 2 - 0.05, w / 2 + 0.05, h, h + 0.09, -w / 2 - 0.05, w / 2 + 0.05);
+      if (urn) { const g = new THREE.CylinderGeometry(0.12, 0.17, 0.1, 12); g.translate(0, h + 0.14, 0); kit.add('matte', g, capC); const b = new THREE.SphereGeometry(0.2, 12, 8, 0, 6.3, 0, 1.9); b.scale(1, 0.9, 1); b.translate(0, h + 0.38, 0); kit.add('matte', b, '#d8d2c4'); const rim = new THREE.CylinderGeometry(0.22, 0.2, 0.06, 12); rim.translate(0, h + 0.5, 0); kit.add('matte', rim, '#d0cabc'); }
+      I0(); postCol(p, w / 2, w / 2, rot, h); };
+    // cancello in ferro a due ante con la cimasa ad arco, zoccolo pieno e anelli
+    const ironGate = (t0, t1, hS, hT, c) => { const { P, Q, L, M } = seg(t0, t1); kit.base = M; const top = (x) => hS + (hT - hS) * Math.sin(Math.PI * x / L);
+      for (let x = 0.06; x < L - 0.03; x += 0.11) kit.box('metal', c, x - 0.012, x + 0.012, 0.08, top(x), -0.012, 0.012);
+      for (const y of [0.08, 0.55, 1.0]) kit.box('metal', c, 0, L, y, y + 0.05, -0.02, 0.02); kit.box('metal', c, 0.04, L - 0.04, 0.1, 0.55, -0.008, 0.008);
+      for (let k = 0; k < 12; k++) { const a = k / 12 * L, b = (k + 1) / 12 * L; tubeL([a, top(a), 0], [b, top(b), 0], 0.025, c); }
+      for (const x of [L * 0.25, L * 0.75]) kit.arc('metal', c, x, 0.78, 0.17, 0.012, 0, Math.PI * 2, 4, 20); kit.box('metal', c, L / 2 - 0.025, L / 2 + 0.025, 0.08, top(L / 2), -0.025, 0.025);
+      I0(); lineCol(P, Q, 0.05, hS); };
+    const flatGate = (t0, t1, h, c) => { const { P, Q, L, M } = seg(t0, t1); kit.base = M; for (let x = 0.05; x < L - 0.02; x += 0.1) kit.box('metal', c, x - 0.015, x + 0.015, 0.06, h, -0.01, 0.01);
+      for (const y of [0.06, h - 0.06]) kit.box('metal', c, 0, L, y, y + 0.06, -0.025, 0.025); for (const x of [0, L - 0.05, L / 2 - 0.025]) kit.box('metal', c, x, x + 0.05, 0.06, h, -0.025, 0.025); I0(); lineCol(P, Q, 0.05, h); };
+    // da est: siepe con la staccionata fino al cancello in ferro (casa dietro i tigli), poi staccionata fino al secondo ingresso (villa)
+    lowWall(-20.25, -26.95);
+    pier(-27.2, 0.5, 2.3, '#f0ede6', '#e4e0d8', true); ironGate(-27.45, -30.95, 1.75, 2.15, '#5e6264'); pier(-31.2, 0.5, 2.3, '#f0ede6', '#e4e0d8', true);
+    lowWall(-31.45, -41.15);
+    pier(-41.25, 0.3, 1.5, '#b9b6ae', '#cfccc4'); flatGate(-41.4, -45.1, 1.35, '#7a7e80'); pier(-45.25, 0.3, 1.5, '#b9b6ae', '#cfccc4');
+    lowWall(-45.4, -46.4, { h: 0.8, c: '#b9b6ae', picket: false });
+    pier(-46.5, 0.3, 1.5, '#b9b6ae', '#cfccc4'); flatGate(-46.65, -47.6, 1.3, '#7a7e80'); pier(-47.75, 0.3, 1.5, '#b9b6ae', '#cfccc4');
+    { const p = MP(-46.5), rot = rotOf(MP(-45.5), MP(-47.5)); kit.base = M4(p[0], p[1], rot); kit.box('metal', '#e8e6e0', -0.14, 0.14, 0.95, 1.25, -0.24, -0.15); kit.box('dark', '#303234', -0.1, 0.1, 1.15, 1.17, -0.25, -0.24); I0(); } // cassetta
+    lowWall(-47.9, -66.6, { h: 0.8, c: '#b9b6ae', picket: false });
+    // davanti: battuto di cemento al cancello, sosta in asfalto davanti al muretto basso; transenna bianca e rossa allo slargo
+    pavePoly([MP(-27.0, -0.15), MP(-31.4, -0.15), MP(-31.8, -2.4), MP(-26.6, -2.4)], 0.02, '#a8a59e', 'matte', 1);
+    pavePoly([MP(-41.0, -0.15), MP(-48.0, -0.15), MP(-48.6, -2.4), MP(-40.4, -2.4)], 0.02, '#a8a59e', 'matte', 1);
+    pavePoly([MP(-50.0, -0.15), MP(-58.5, -0.15), MP(-59.5, -2.4), MP(-49.0, -2.4)], 0.015, '#5c5e60', 'matte', 1);
+    { const a = MP(-21.7, -0.45), b = MP(-20.3, -0.45); for (const q of [a, b]) tubeL([q[0], 0, -q[1]], [q[0], 0.95, -q[1]], 0.03, '#d8d8d4'); for (let k = 0; k < 6; k++) { const u0 = k / 6, u1 = (k + 1) / 6, x0 = a[0] + (b[0] - a[0]) * u0, y0 = a[1] + (b[1] - a[1]) * u0, x1 = a[0] + (b[0] - a[0]) * u1, y1 = a[1] + (b[1] - a[1]) * u1; tubeL([x0, 0.95, -y0], [x1, 0.95, -y1], 0.03, k % 2 ? '#f2f2ee' : '#c8242a'); tubeL([x0, 0.5, -y0], [x1, 0.5, -y1], 0.022, k % 2 ? '#c8242a' : '#f2f2ee'); }
+      lineCol(a, b, 0.05, 1); }
+    // dentro: il vialetto alla casa dietro i tigli, il piazzale davanti ai garage della villa
+    pavePoly([MP(-27.5, 0.1), [235.6, 240.6], [232.3, 240.6], MP(-30.9, 0.1)], 0.03, '#b9b5aa', 'pavers', 0.8);
+    pavePoly([MP(-41.2, 0.1), [228.5, 214.0], [217.6, 217.6], [211.2, 216.4], [211.8, 214.0], MP(-47.6, 0.1)], 0.03, '#c2bdb2', 'pavers', 0.6);
+    // siepi alte di lauro (in parte coperte d'edera) dietro la staccionata, bossi e arbusti dietro il muretto alto
+    const hr = (t0, t1, d, kind, H, D) => hedgeRun(MP(t0, d), MP(t1, d), kind, H, D);
+    hr(-20.4, -24.0, 0.85, 'laurel', 3.0, 1.2); hr(-24.0, -26.8, 0.85, 'ivy', 2.8, 1.2);
+    hr(-31.6, -34.0, 0.85, 'ivy', 3.0, 1.3); hr(-34.0, -38.5, 0.85, 'laurel', 3.2, 1.3); hr(-38.5, -41.0, 0.85, 'ivy', 2.9, 1.2);
+    hr(-48.2, -52.0, 0.75, 'box', 1.25, 0.8); hr(-55.5, -66.3, 0.75, 'box', 1.25, 0.8);
+    dome(MP(-53.6, 1.4), 1.0, 1.7, 'laurel');
+    // alberi: i due tigli enormi sul fronte, il cedro azzurro davanti alla villa, il giardino scuro fra le due case
+    tree('broad', MP(-23.5, 2.8), 16, 1.5, '#5aa03c', 0.68, 0.45);
+    tree('broad', MP(-36, 3.8), 16.5, 1.55, '#58a03a', 0.68, 0.45);
+    tree('atlas', MP(-50, 7), 14, 1.2, '#7f9aa0', 0.7, 0.45);
+    tree('aspen', MP(-56, 2.6), 6.5, 0.8, '#9ac060', 0.74, 0.15);
+    for (const [p, H, sp, c] of [[[229.0, 229.0], 11, 'magnolia', '#2f5a2a'], [[224.0, 221.5], 9, 'magnolia', '#355f2c'], [[230.4, 236.5], 10, 'broad', '#3a6a30'], [[205.0, 246.5], 10, 'broad', '#6a9a40'],
+      [[213.0, 251.5], 9, 'magnolia', '#3e6a30'], [[197.5, 243.5], 8, 'broad', '#9ab048'], [[208.5, 258.0], 10, 'broad', '#4f7a34'], [[219.5, 238.5], 7, 'broad', '#4a7434']]) tree(sp, p, H, 1.1, c, 0.64, 0.3);
+  }
 }
