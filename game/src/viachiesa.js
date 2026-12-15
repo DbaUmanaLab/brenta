@@ -12,6 +12,8 @@ import { addTree, leafTint } from './trees.js';
 import { hedgeBox } from './hedges.js';
 import { addRaised, groundY } from './underpass.js';
 import { manzoniLots } from './manzoni.js';
+import { MZE_SPECS, MZE_CUSTOM, marconiZanella } from './marconizanella.js';
+import { DS_CUSTOM, distributoreLots } from './distributore.js';
 
 // ---------------------------------------------------------------- asse stradale
 class Chain {
@@ -2447,24 +2449,6 @@ const VR_CUSTOM = {
 };
 
 // ================================================================ via Marconi est (da via Verdi al confine), riferimento Street View
-function meSuper(kit, d) { // discount: fascia blu, pilastri d'angolo in mattoni, strisce bianche e blu (s 240-290)
-  const { L, ctx, F } = d, H = 6.5;
-  kit.box('matte', '#2a4fa0', -0.1, L + 0.1, H - 1.3, H + 0.2, 0, 0.35);
-  for (const x of [0, L]) kit.box('brick', '#ffffff', x - 0.5, x + 0.5, 0, H + 0.3, -0.1, 0.4);
-  for (let y = 0.7; y < H - 1.6; y += 0.9) kit.box('matte', '#2a4fa0', 0.5, L - 0.5, y, y + 0.32, 0, 0.04);
-  const c = L * 0.3;
-  kit.box('glass', '#3a4650', c - 3, c + 3, 0, 3.2, 0.04, 0.1);
-  kit.box('matte', '#f4f4f0', c - 3.6, c + 3.6, 3.2, 3.55, 0, 1.8);
-  ctx.sign(F, L * 0.58, H - 0.6, 0.37, Math.min(9, L * 0.5), 0.9, 'SUPERMERCATO', { bg: '#2a4fa0', fg: '#f4f4f0', font: 'bold 80px Arial' });
-  ctx.sign(F, L * 0.82, 2.2, 0.06, 2.6, 1.0, 'PREZZI BASSI', { bg: '#f2d23a', fg: '#c8202a', font: 'bold 64px Arial' });
-}
-function meGasShop(kit, d) { // negozio del distributore con la tenda rossa
-  const { L, ctx, F } = d;
-  kit.box('glass', '#3a4650', L * 0.2, L * 0.8, 0.1, 2.6, 0.02, 0.06);
-  const g = new THREE.BoxGeometry(L * 0.7, 0.05, 1.4); g.rotateX(0.3); g.translate(L / 2, 2.95, 0.65); kit.add('matte', g, '#c8202a');
-  kit.box('matte', '#c8202a', -0.05, L + 0.05, 3.6, 4.2, 0, 0.12);
-  ctx.sign(F, L / 2, 3.9, 0.13, Math.min(3, L * 0.5), 0.45, 'BAR', { bg: '#c8202a', fg: '#f4f4f0', font: 'bold 70px Arial' });
-}
 function meDealer(kit, d) { // salone delle auto: vetrata a tutta altezza (s 300-320)
   const { L, ctx, F } = d, n = Math.max(1, Math.round((L - 0.8) / 2.5));
   kit.box('glass', '#2f3a44', 0.4, L - 0.4, 0.1, 5.2, 0.02, 0.08);
@@ -2478,8 +2462,6 @@ const ME_SPECS = {
   367672950: { h: 7.6, floors: 2, wall: '#f2efe8', trim: '#e9e4da', shutter: '#8a6a4a', shutterType: 'roller', balcony: true, railCol: '#f2f2ee', ...ME_ROOF },
   367673856: { h: 7.0, floors: 2, wall: '#f4f4f0', trim: '#d9d9d4', shutter: '#5a5e62', shutterType: 'roller', roof: 'flat' },
   367674992: { h: 7.4, floors: 2, groundH: 3.0, blank: true, wall: '#d8d2c6', trim: '#bdb9b0', roof: 'flat', decorate: gxRawFrame },
-  367675471: { h: 4.2, floors: 1, groundH: 4.2, blank: true, wall: '#f2f2ee', trim: '#c8202a', roof: 'flat', decorate: meGasShop },
-  367670557: { h: 6.5, floors: 1, groundH: 6.5, blank: true, wall: '#f4f4f0', trim: '#2a4fa0', roof: 'flat', decorate: meSuper },
   367671666: { ...ME_SHOPS, wall: '#ece6da' },
   367675970: { ...ME_SHOPS, wall: '#e9dcc4' },
   367674264: { ...ME_SHOPS, wall: '#f0ece4', floors: 3, h: 10 },
@@ -4831,8 +4813,8 @@ function piazzettaCavalleria({ kit, col, scene, pole, planeMesh, tryTree }) { //
   }
 }
 
-const SPECS = { ...VC_SPECS, ...VV_SPECS, ...MC_SPECS, ...RM_SPECS, ...DT_SPECS, ...MG_SPECS, ...GX_SPECS, ...VR_SPECS, ...ME_SPECS, ...MB_SPECS, ...CH_SPECS, ...MZ_SPECS, ...SV_SPECS, ...SUD_SPECS, ...BP_SPECS, ...FN_SPECS, ...CQ_SPECS, ...PZ_SPECS };
-const CUSTOM = { 367671231: clockPavilion, 367670895: greenhouse, 367669951: mallBuilding, 296337182: mallMarket, ...MC_CUSTOM, ...VR_CUSTOM, ...MB_CUSTOM, ...SUD_CUSTOM, ...PZ_CUSTOM };
+const SPECS = { ...VC_SPECS, ...VV_SPECS, ...MC_SPECS, ...RM_SPECS, ...DT_SPECS, ...MG_SPECS, ...GX_SPECS, ...VR_SPECS, ...ME_SPECS, ...MB_SPECS, ...CH_SPECS, ...MZ_SPECS, ...SV_SPECS, ...SUD_SPECS, ...BP_SPECS, ...FN_SPECS, ...CQ_SPECS, ...PZ_SPECS, ...MZE_SPECS };
+const CUSTOM = { 367671231: clockPavilion, 367670895: greenhouse, 367669951: mallBuilding, 296337182: mallMarket, ...MC_CUSTOM, ...VR_CUSTOM, ...MB_CUSTOM, ...SUD_CUSTOM, ...PZ_CUSTOM, ...MZE_CUSTOM, ...DS_CUSTOM };
 const FENCE_STYLE = {
   367670644: 'pebble', 367673365: 'pebble', 367670120: 'hedge',
   367671560: 'brickPebble', 367674105: 'hedge', 367671057: 'modern', 367672707: 'modern', 367670084: 'modern',
@@ -5539,32 +5521,11 @@ function meExtras(o) { // via Marconi est
   pole(...facing(100, 1, outR(100), false), ['limit30']);
 
   // --- distributore (s 140-232, lato sud-est), rilievo Street View 2023: piazzale aperto dietro la striscia d'erba con le barriere,
-  // due pensiline bianche col filo rosso e i pilastri rossi (quella grande verso la strada, la seconda più indietro verso via
-  // Regia Postale), il totem rosso dei prezzi sull'angolo, i pali dei fari, l'autolavaggio giallo in fondo; il negozio è
-  // l'edificio OSM 367675471 (meGasShop). Offset misurati dall'asse di via Marconi.
+  // il totem rosso dei prezzi sull'angolo con via Leopardi; pensiline, pennoni, officina, autolavaggio, bar e gli edifici
+  // di fronte e oltre via Pascoli sono in distributore.js. Offset misurati dall'asse di via Marconi.
   flat(140, 226, 1, W2 + 2.2, 50, '#5e5b57', 0.05);
   flat(140, 226, 1, W2 + 0.3, W2 + 2.2, '#5f7a3a', 0.055); // striscia d'erba
-  const canopy = (s, off, L, D, H, isl) => { // L lungo la strada, D in profondità
-    const M = local(s, 1, off); kit.base = M;
-    for (const z of isl) {
-      kit.box('matte', '#c9c5bb', -L / 2 + 2, L / 2 - 2, 0, 0.18, z - 0.65, z + 0.65); // isola
-      for (const x of [-L / 4, L / 4]) { // colonnine
-        kit.box('matte', '#f2f2ee', x - 0.4, x + 0.4, 0.18, 1.95, z - 0.32, z + 0.32);
-        kit.box('matte', '#d0303c', x - 0.41, x + 0.41, 1.55, 1.95, z - 0.33, z + 0.33);
-        kit.box('glass', '#2a323a', x - 0.22, x + 0.22, 1.0, 1.4, z - 0.34, z + 0.34);
-      }
-      for (const x of [-L / 2 + 2.6, L / 2 - 2.6]) kit.box('matte', '#d0303c', x - 0.25, x + 0.25, 0.18, H, z - 0.25, z + 0.25); // pilastri
-    }
-    kit.box('matte', '#f4f4f0', -L / 2, L / 2, H, H + 0.85, -D / 2, D / 2);           // tettoia
-    kit.box('matte', '#d0303c', -L / 2 - 0.02, L / 2 + 0.02, H + 0.5, H + 0.62, -D / 2 - 0.02, D / 2 + 0.02); // filo rosso
-    kit.box('glass', '#eef0e6', -L / 2 + 1, L / 2 - 1, H - 0.03, H, -D / 2 + 1, D / 2 - 1); // plafoniere
-    I();
-    for (const z of isl) for (const x of [-L / 2 + 2.6, L / 2 - 2.6]) { const p = new THREE.Vector3(x, 0, z).applyMatrix4(M); col.addPolygon(boxPolyRot(p.x, p.z, 0.4, 0.4, 0), H); }
-    for (const z of isl) { const p = new THREE.Vector3(0, 0, z).applyMatrix4(M), q = chain.at(s); col.addPolygon(boxPolyRot(p.x, p.z, L / 2 - 2, 0.55, Math.atan2(q.ty, q.tx)), 1.95); }
-  };
-  canopy(176, 10.5, 18, 9.5, 4.8, [-2.2, 2.2]);  // pensilina grande verso la strada
-  canopy(159, 21, 14, 8, 4.6, [-1.8, 1.8]);       // seconda pensilina, più indietro
-  { // totem rosso dei prezzi sull'angolo con via Regia Postale
+  { // totem rosso dei prezzi sull'angolo con via Leopardi
     const TX = 5.5, TY = 5, T = local(145, 1, W2 + 3.2).premultiply(new THREE.Matrix4().makeTranslation(TX, 0, -TY)); kit.base = T; // spostato sul piazzale: lì davanti passa una strada
     kit.box('matte', '#d0303c', -0.25, 0.25, 0, 7.5, -0.9, 0.9);
     kit.box('matte', '#f4f4f0', -0.26, 0.26, 1.6, 5.2, -0.75, 0.75);
@@ -5576,27 +5537,7 @@ function meExtras(o) { // via Marconi est
     }
     const p = at(145, 1, W2 + 3.2); col.addPolygon(boxPolyRot(p.x + TX, -p.y - TY, 0.5, 1.8, Math.atan2(p.q.ty, p.q.tx)), 7.5);
   }
-  { // autolavaggio giallo in fondo al piazzale: due portali a telaio con la tettoia
-    const M = local(168, 1, 44); kit.base = M;
-    for (const x of [-4.5, 4.5]) for (const z of [-3, 3]) kit.box('metal', '#e8c020', x - 0.15, x + 0.15, 0, 4.2, z - 0.15, z + 0.15);
-    for (const x of [-4.5, 0, 4.5]) kit.box('metal', '#e8c020', x - 0.15, x + 0.15, 0, 4.2, -0.15, 0.15);
-    kit.box('matte', '#e8c020', -4.8, 4.8, 4.2, 4.8, -3.3, 3.3);
-    kit.box('matte', '#f2f2ee', -4.82, 4.82, 4.35, 4.65, -3.32, 3.32);
-    for (const x of [-2.25, 2.25]) { kit.box('matte', '#2a5aa8', x - 1.4, x + 1.4, 2.9, 3.3, -0.4, 0.4); kit.box('matte', '#3a6ac0', x - 1.3, x - 1.0, 0.2, 2.9, -0.35, 0.35); kit.box('matte', '#3a6ac0', x + 1.0, x + 1.3, 0.2, 2.9, -0.35, 0.35); } // spazzole
-    I();
-    const lt = local(168, 1, 44); const m = planeMesh(4.0, 0.5, textTex('AUTOLAVAGGIO', { bg: '#e8c020', fg: '#2a2a28', font: 'bold 60px Arial', w: 512, h: 64 }));
-    m.matrix.copy(lt).multiply(new THREE.Matrix4().makeTranslation(0, 4.5, -3.34)).multiply(new THREE.Matrix4().makeRotationY(Math.PI)); scene.add(m);
-    for (const x of [-4.5, 4.5]) for (const z of [-3, 3]) { const p = new THREE.Vector3(x, 0, z).applyMatrix4(M); col.addPolygon(boxPolyRot(p.x, p.z, 0.3, 0.3, 0), 4.2); }
-  }
-  for (const s of [168, 176, 184]) { // pali dei fari nella striscia d'erba
-    kit.base = local(s, 1, W2 + 1.3);
-    kit.box('metal', '#b8bab8', -0.09, 0.09, 0, 11, -0.09, 0.09);
-    kit.box('metal', '#9a9c9a', -0.35, 0.35, 10.6, 11.0, -0.2, 0.35);
-    I();
-    const p = at(s, 1, W2 + 1.3); col.addPolygon(boxPolyRot(p.x, -p.y, 0.2, 0.2, 0), 11);
-  }
-  for (const s of [152, 194, 206]) { const { x, y } = at(s, 1, W2 + 1.3); tryTree(x, y, (px, pz) => blobTree(kit, px, pz, r, { h: 3.0, r: 1.2, cols: ['#5a8a34', '#6a9a3c'] })); } // alberelli
-  car(181, 1, 21.5); car(164, 1, 14.5);
+  distributoreLots(o, { streetHelpers, boxPolyRot }); // pensiline, officina, autolavaggio, bar, villa, supermercato, negozi (distributore.js)
   // barriere a U rosse sul bordo della striscia d'erba, aperte agli ingressi
   for (let s = 140; s < 230; s += 2) {
     if ((s > 146 && s < 158) || (s > 188 && s < 200) || (s > 214 && s < 226)) continue;
@@ -5610,23 +5551,10 @@ function meExtras(o) { // via Marconi est
   // --- villa del parco: siepe di lauro, cedro sul vialetto, muro in sassi sotto i cedri (lato nord-ovest)
   tree(142, -1, W2 + 12, 'cedar', 18, 1.1, '#2f4a2a');
   for (const s of [164, 178]) tree(s, -1, W2 + 7, 'cedar', 15 + r() * 3, 1.0, '#34502e');
-  for (const [s, off] of [[90, 6]]) tree(s, 1, W2 + off, 'fir', 8 + r() * 3, 0.6, '#2f4a2a'); // conifere delle ville (la villa bassa all'angolo di via Verdi: marconisud.js)
-  for (const s of [34, 88]) { const { x, y } = at(s, 1, W2 + 4); tryTree(x, y, (px, pz) => blobTree(kit, px, pz, r, { h: 1.6, r: 1.2, cols: ['#8a2c2a', '#9c3a30'] })); } // aceri rossi
+  for (const s of [34]) { const { x, y } = at(s, 1, W2 + 4); tryTree(x, y, (px, pz) => blobTree(kit, px, pz, r, { h: 1.6, r: 1.2, cols: ['#8a2c2a', '#9c3a30'] })); } // aceri rossi
   for (let s = 56; s < 70; s += 3) { const { x, y } = at(s, 1, W2 + 3.2); tryTree(x, y, (px, pz) => blobTree(kit, px, pz, r, { h: 1.4, r: 1.0, cols: ['#6a8a4a', '#d88aa0'] })); } // oleandri
-  // --- cantiere con la gru piccola (s 110-130)
-  {
-    const M = local(122, 1, W2 + 14), gc = '#e0a020', GH = 16, jib = 18, cj = 6, tw = 0.45;
-    kit.base = M; kit.box('matte', '#9a968e', -1.1, 1.1, 0, 0.5, -1.1, 1.1); lattice(kit, gc, 1.1, 1.1, GH, 1.1, 0.05);
-    kit.base = M.clone().multiply(new THREE.Matrix4().makeTranslation(0, GH, 0)).multiply(new THREE.Matrix4().makeRotationY(2.4));
-    kit.box('matte', '#e8e4da', -0.6, 0.6, 0.1, 1.5, -0.8, 0.4);
-    for (const sz of [-tw, tw]) strut(kit, 'metal', gc, [-cj, 0.3, sz], [jib, 0.3, sz], 0.07);
-    for (let x = -cj; x < jib - 0.01; x += 1.6) for (const sz of [-tw, tw]) strut(kit, 'metal', gc, [x, 0.3, sz], [x + 0.8, 1.2, 0], 0.04);
-    strut(kit, 'metal', gc, [-cj, 1.2, 0], [jib, 1.2, 0], 0.05);
-    kit.box('matte', '#a9a499', -cj, -cj + 2, -1.2, 0.3, -0.5, 0.5);
-    strut(kit, 'metal', '#2a2a2a', [jib * 0.6, 0.3, 0], [jib * 0.6, -GH + 5, 0], 0.02);
-    I();
-    const p = new THREE.Vector3(0, 0, 0).applyMatrix4(M); col.addPolygon(boxPolyRot(p.x, p.z, 1.1, 1.1, 0), GH);
-  }
+  // --- case tra la villa d'angolo e via Leopardi (s 78-150, lato sud-est) e teste di via Zanella e via Leopardi (marconizanella.js)
+  marconiZanella(o, { streetHelpers, boxPolyRot, addTree, leafTint, mulberry });
 
   // --- supermercato discount (s 236-300, lato nord-ovest): parcheggio, ricovero carrelli, bandiere
   flat(236, 300, -1, W2 + 1.8, W2 + 30, '#8f8b84');
@@ -5639,10 +5567,6 @@ function meExtras(o) { // via Marconi est
     kit.box('glass', '#c9d4da', -3.2, 3.2, 2.3, 2.4, -1.3, 1.3);
     for (let i = 0; i < 8; i++) kit.box('metal', '#9aa0a5', -2.6 + i * 0.6, -2.6 + i * 0.6 + 0.5, 0.2, 1.0, -0.4, 0.4);
     I(); const p = at(284, -1, W2 + 24); col.addPolygon(boxPolyRot(p.x, -p.y, 3.2, 1.2, Math.atan2(p.q.ty, p.q.tx)), 2.4);
-  }
-  for (const [s, c] of [[238, '#2a4fa0'], [241, '#c8202a'], [244, '#2a4fa0']]) {
-    const { x, y } = at(s, -1, W2 + 2.4); if (inBuilding(x, y)) continue;
-    kit.base = local(s, -1, W2 + 2.4); kit.box('metal', '#d9d9d4', -0.04, 0.04, 0, 6, -0.04, 0.04); kit.box('matte', c, 0.05, 0.75, 3.2, 5.8, -0.01, 0.01); I();
   }
   // --- concessionaria (s 300-330): auto in fila e totem blu
   flat(300, 332, -1, W2 + 1.8, W2 + 22, '#9a9690');
@@ -6048,7 +5972,15 @@ function leopardiExtras(o) { // via Leopardi: villette tra le siepi alte, la cas
 }
 function zanellaExtras(o) { // via Zanella: villette con siepi selvatiche, prato aperto verso via Marconi
   const { kit, tryTree, W2 } = o;
-  const { at, lamp, done } = streetHelpers(o);
+  const { at, local, lamp, done } = streetHelpers(o);
+  { // cancelletto pedonale verde a sbarre della casa beige d'angolo, tra due pilastri nel lauro (Street View 2023)
+    kit.base = local(98.15, 1, W2 + 1.4);
+    for (const x of [-0.85, 0.85]) { kit.box('matte', '#c6c1b6', x - 0.16, x + 0.16, 0, 1.9, -0.16, 0.16); kit.box('matte', '#b8b2a4', x - 0.19, x + 0.19, 1.9, 1.96, -0.19, 0.19); }
+    for (let x = -0.62; x < 0.63; x += 0.11) kit.box('metal', '#2f5a3a', x - 0.012, x + 0.012, 0.1, 1.72, -0.012, 0.012);
+    for (const yy of [0.1, 0.9, 1.7]) kit.box('metal', '#2f5a3a', -0.69, 0.69, yy, yy + 0.04, -0.02, 0.02);
+    const p = at(98.15, 1, W2 + 1.4); o.col.addPolygon(boxPolyRot(p.x, -p.y, 0.25, 1.0, 0), 1.9);
+    kit.base = new THREE.Matrix4();
+  }
   const r = mulberry(7606);
   const blob = (s, sd, off, opt) => { const { x, y } = at(s, sd, off); tryTree(x, y, (px, pz) => blobTree(kit, px, pz, r, opt)); };
   { const { x, y } = at(64, 1, W2 + 3); tryTree(x, y, (px, pz) => cypress(kit, px, pz, 9)); }
@@ -6656,7 +6588,7 @@ const STREETS = [
       { sd: -1, s0: 2, s1: 135, style: 'none' },                        // siepe rasata davanti al parco della villa (scotti.js)
       { sd: -1, s0: 135, s1: 150, style: 'none' },                     // vialetto col cedro
       { sd: -1, s0: 150, s1: 188, style: 'pebbleLow', gate: false },   // muro in sassi sotto i cedri
-      { sd: -1, s0: 190, s1: 216, style: 'hedge' },
+      { sd: -1, s0: 190, s1: 221, style: 'none' },                     // villa moderna: muretto e siepe alta (distributore.js)
       { sd: -1, s0: 236, s1: 262, style: 'pipeRail', gate: false },    // parcheggio del supermercato
       { sd: -1, s0: 262, s1: 272, style: 'none' },
       { sd: -1, s0: 272, s1: 300, style: 'pipeRail', gate: false },
@@ -6665,8 +6597,9 @@ const STREETS = [
       { sd: -1, s0: 392, s1: 406, style: 'mesh', gate: false },        // orti
       // lato sud-est
       { sd: 1, s0: 2, s1: 78, style: 'none' },                         // villa bassa all'angolo di via Verdi (marconisud.js)
-      { sd: 1, s0: 78, s1: 104, style: 'whiteRail' },                  // ville con le ringhiere bianche
-      { sd: 1, s0: 108, s1: 136, style: 'construction', gate: false }, // cantiere
+      { sd: 1, s0: 78, s1: 91.5, style: 'mzWeldMesh', gate: false },  // villetta su pilotis: rete elettrosaldata grigia (marconizanella.js)
+      { sd: 1, s0: 95, s1: 113, style: 'wildHedge', gate: false },     // giardino d'angolo con via Zanella: siepe mista con l'edera
+      { sd: 1, s0: 113, s1: 131, style: 'caneFence', gate: false },    // prato della casa rosa: ringhiera a canne su cordolo (la curva d'angolo è in marconizanella.js)
       { sd: 1, s0: 136, s1: 236, style: 'none' },                      // distributore
       { sd: 1, s0: 236, s1: 312, style: 'none' },                      // negozi
       { sd: 1, s0: 338, s1: 404, style: 'hedge' },
@@ -6832,8 +6765,8 @@ const STREETS = [
       { sd: -1, s0: 16, s1: 26, style: 'hedge' },
       { sd: -1, s0: 26, s1: 82, style: 'concrete' },
       { sd: -1, s0: 84, s1: 96, style: 'hedge' },
-      { sd: -1, s0: 98, s1: 126, style: 'chainLink', gate: false },    // casa abbandonata
-      { sd: -1, s0: 126, s1: 150, style: 'woodPicket', gate: false },
+      { sd: -1, s0: 98, s1: 104, style: 'chainLink', gate: false },
+      { sd: -1, s0: 104, s1: 130.5, style: 'caneFence', gate: false }, // casa rosa in ristrutturazione: ringhiera a canne (curva d'angolo in marconizanella.js)
       { sd: 1, s0: 2, s1: 14, style: 'leyland', gate: false },
       { sd: 1, s0: 16, s1: 46, style: 'concrete' },
       { sd: 1, s0: 46, s1: 92, style: 'whiteRail' },
@@ -6851,13 +6784,14 @@ const STREETS = [
       { sd: -1, s0: 3, s1: 15, style: 'rustRail' },
       { sd: -1, s0: 22, s1: 50, style: 'concrete' },
       { sd: -1, s0: 55, s1: 65, style: 'rustRail' },
-      { sd: -1, s0: 70, s1: 100, style: 'concrete' },
-      { sd: -1, s0: 100, s1: 124, style: 'fieldMesh', gate: false },
+      { sd: -1, s0: 70, s1: 82, style: 'concrete' },
+      { sd: -1, s0: 82, s1: 113, style: 'mzWeldMesh', gate: false },  // villetta su pilotis (via Marconi)
       { sd: 1, s0: 0, s1: 20, style: 'wildHedge', gate: false },
       { sd: 1, s0: 22, s1: 45, style: 'concrete' },
-      { sd: 1, s0: 70, s1: 90, style: 'wildHedge' },
-      { sd: 1, s0: 90, s1: 110, style: 'tallHedge' },
-      { sd: 1, s0: 110, s1: 124, style: 'wildHedge', gate: false },
+      { sd: 1, s0: 70, s1: 86, style: 'wildHedge' },
+      { sd: 1, s0: 86, s1: 97.4, style: 'mzLaurel', gate: false },    // casa beige d'angolo: lauro sullo zoccolo
+      { sd: 1, s0: 97.4, s1: 98.9, style: 'none' },                     // cancelletto verde (extras)
+      { sd: 1, s0: 98.9, s1: 113, style: 'wildHedge', gate: false },
     ],
     gardenTrees: 0.05,
     extras: zanellaExtras,
@@ -7885,6 +7819,17 @@ function buildStreet(scene, world, def, P, kit, ctx) {
         for (let x = x0 + 0.06; x < x1; x += 0.12) kit.box('metal', '#5e6266', x - 0.012, x + 0.012, 0.6, 1.35, -0.012, 0.012);
         kit.box('metal', '#5e6266', x0, x1, 1.33, 1.37, -0.025, 0.025);
         if (run.green) hedgeBox(kit, x0, x1, 0, 1.6 + rand() * 0.2, run.sd * 0.25, run.sd * 0.95, run.green, { ends });
+      } else if (run.style === 'mzWeldMesh') { // cordolo e pannelli grigi in rete elettrosaldata con le pieghe, paletti ogni 2 m (via Marconi, s 78-91)
+        kit.box('matte', '#cfcbc2', x0, x1, 0, 0.2, -0.1, 0.1);
+        for (let x = x0 + 0.05; x < x1; x += 0.1) kit.box('metal', '#80868a', x - 0.004, x + 0.004, 0.22, 1.42, -0.004, 0.004);
+        for (const yy of [0.24, 0.45, 0.66, 0.87, 1.08, 1.28, 1.4]) kit.box('metal', '#80868a', x0, x1, yy, yy + 0.008, -0.005, 0.005);
+        kit.box('metal', '#7a8084', x0, x1, 0.74, 0.79, -0.03, 0.0); // piega di rinforzo
+        if (i % 2 === 0) kit.box('metal', '#5e6468', x0 - 0.03, x0 + 0.03, 0, 1.5, -0.03, 0.03);
+      } else if (run.style === 'caneFence') { // cordolo e ringhiera "a canne" di tondini color ruggine chiaro (casa rosa di via Leopardi)
+        kit.box('matte', '#c6c0b2', x0, x1, 0, 0.32, -0.13, 0.13);
+        for (let x = x0 + 0.05; x < x1; x += 0.1) { const lean = (rand() - 0.5) * 0.03; kit.box('matte', '#c2b294', x - 0.012 + lean, x + 0.012 + lean, 0.32, 1.18 + (rand() - 0.5) * 0.06, -0.012, 0.012); }
+        for (const yy of [0.5, 1.02]) kit.box('matte', '#b3a183', x0, x1, yy, yy + 0.025, -0.02, 0.02);
+        if (i % 2 === 0) kit.box('matte', '#a8957a', x0 - 0.025, x0 + 0.025, 0.32, 1.25, -0.025, 0.025);
       } else if (run.style === 'mzConcrete') { // muro di contenimento in cemento a vista da 1,35 m, gettato a casseri (via Manzoni, s 17-35)
         kit.box('matte', '#bcb7ad', x0, x1, 0, 1.35, -0.16, 0.16);
         kit.box('matte', '#c8c3b9', x0 - 0.01, x1 + 0.01, 1.35, 1.4, -0.17, 0.17);
@@ -8043,7 +7988,7 @@ function buildStreet(scene, world, def, P, kit, ctx) {
         railing(kit, x0, x1, 0.5, 0, 1.0, 0.16, '#4a3a30');
       }
       // un po' di verde nei giardini
-      if (rand() < (def.gardenTrees ?? 0.05) && !['tallHedge', 'pebbleLow', 'balustrade', 'construction', 'brickPebbleTall', 'parkRail', 'pinkPillar', 'fieldMesh', 'panelWall', 'yellowWall', 'chainLink', 'shadeNet', 'tinGate', 'wire', 'guardrail', 'guardRust', 'brickWall', 'woodPicket', 'pipeRail', 'leyland', 'wildHedge', 'gabion', 'greyWall', 'tileWall', 'greenSheet', 'panelGate', 'ivyMesh'].includes(run.style)) {
+      if (rand() < (def.gardenTrees ?? 0.05) && !['tallHedge', 'pebbleLow', 'balustrade', 'construction', 'brickPebbleTall', 'parkRail', 'pinkPillar', 'fieldMesh', 'panelWall', 'yellowWall', 'chainLink', 'shadeNet', 'tinGate', 'wire', 'guardrail', 'guardRust', 'brickWall', 'woodPicket', 'pipeRail', 'leyland', 'wildHedge', 'gabion', 'greyWall', 'tileWall', 'greenSheet', 'panelGate', 'ivyMesh', 'caneFence'].includes(run.style)) {
         const gx = p.x + p.rx * 3.2, gy = p.y + p.ry * 3.2;
         if (!inBuilding(gx, gy) && !inBuilding(gx + p.rx * 1.5, gy + p.ry * 1.5)) {
           const r = rand();

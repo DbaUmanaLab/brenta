@@ -14,15 +14,27 @@
 import * as THREE from 'three';
 import {
   Mesh, PBRMaterial, DynamicTexture, Texture, Color3, Matrix, Vector3, PointLight, SpotLight, Light,
-  ShadowGenerator, MeshBuilder, SubMesh, MultiMaterial, ClusteredLightContainer, Frustum, Skeleton, Bone, VertexBuffer,
+  ShadowGenerator, MeshBuilder, SubMesh, MultiMaterial, ClusteredLightContainer, Frustum, Skeleton, Bone, VertexBuffer, Geometry,
 } from '@babylonjs/core';
 import { puddleHook, puddleable } from './puddles.js';
 import { roadHook } from './asphalt.js';
-import { E, pbr, Hook, geometryFrom, addCaster, removeCaster, addShadowGenerator } from './engine.js';
+import { E, pbr, Hook, geometryFrom, packAttributes, addCaster, removeCaster, addShadowGenerator, FAR_FOG } from './engine.js';
+import { GeoStore } from './geostore.js';
 
 // riquadri delle mesh statiche fuse e distanze massime di disegno: oltre FAR_FOG.far (engine.js) la nebbia lontana copre già tutto
 // (il riquadro si scarta quando il suo centro è oltre CHUNK_FAR: il bordo più vicino è a CHUNK_FAR - CHUNK·0.71)
 const CHUNK = 300, CHUNK_FAR = 470, INST_FAR = 300, SHADOW_CELL = 150, LINE_CELL = 120, LINE_FAR = 330;
+// distanza di disegno di un pezzo statico: oltre FAR_FOG.far la nebbia copre tutto, e Babylon misura dal centro della
+// sfera di contorno, quindi basta nebbia piena + raggio (+ FOG_PAD), mai oltre CHUNK_FAR (il caso peggiore di un riquadro pieno)
+const FOG_PAD = 15;
+// residenza in GPU dei pezzi statici, relativa alla loro distanza di disegno: si ricaricano RES_PRE metri prima di
+// diventare visibili, si scaricano oltre RES_HYST (il margine evita il va e vieni al confine). I proxy d'ombra hanno
+// SHADOW_PAD in più: un oggetto appena oltre la nebbia può gettare un'ombra lunga verso la camera (sole basso).
+// Letture: lotti di RES_BATCH record per transazione, RES_READS transazioni in volo; caricamenti in GPU fino a
+// RES_UPLOAD_BYTES per frame (almeno uno), perché un pezzo di centro paese può pesare parecchi MB
+// frame di quiete dopo i quali un materiale modificato torna congelato (vedi freezeMaterials)
+const FREEZE_QUIET = 30;
+const RES_PRE = 60, RES_HYST = 120, SHADOW_PAD = 100, RES_BATCH = 16, RES_READS = 2, RES_UPLOAD_BYTES = 16 << 20;
 
 const WRAP = { [THREE.RepeatWrapping]: Texture.WRAP_ADDRESSMODE, [THREE.ClampToEdgeWrapping]: Texture.CLAMP_ADDRESSMODE, [THREE.MirroredRepeatWrapping]: Texture.MIRROR_ADDRESSMODE };
 // le leggi di decadimento diverse da 2 (lampioni 1.6, torcia 1.4) sono riportate all'inverso del quadrato
@@ -60,6 +72,8 @@ export class Bridge {
     this.geos = new Map();      // BufferGeometry → { plain, colored } Geometry Babylon
     this.mats = new Map();      // Material → { m, last }
     this.texs = new Map();      // Texture → DynamicTexture/Texture
+    this.imgs = new WeakMap();  // immagine/canvas → [DynamicTexture per combinazione mipmap/flipY]: una sola copia in GPU
+    this.texBases = [];         // le DynamicTexture con un canvas proprio (vedi _freeCanvas)
     this.frame = 0;
     this._tmp = new Float32Array(16);
     this._ma = new THREE.Matrix4(); this._mb = new THREE.Matrix4();
@@ -67,6 +81,12 @@ export class Bridge {
     this.keep = null;           // Set di mesh statiche da non fondere con altre
     this.parts = new Map();     // mesh statica tenuta a parte → nodi Babylon dei suoi riquadri
     this.instCull = [];         // InstancedMesh statiche numerose: si disegnano solo le istanze vicine (_cullInstances)
+    this.toFree = [];           // mesh statiche i cui dati di vertice in RAM non servono più dopo l'upload (vedi freeCpuData)
+    this.cpuFree = false;
+    this.store = new GeoStore(); // geometrie dei riquadri non residenti, su disco (vedi _residency)
+    this.stream = [];           // riquadri statici che possono uscire dalla GPU: { node, id, c, res, stored, loading }
+    this.streamReady = [];      // riquadri letti dal disco, in attesa di tornare in GPU
+    this.streamReads = 0;
     this._cullAt = null;
   }
 
@@ -76,15 +96,30 @@ export class Bridge {
     let bt = this.texs.get(t);
     if (bt !== undefined) return bt;
     const img = t.image;
-    const w = img && (img.width || img.videoWidth), h = img && (img.height || img.videoHeight);
-    if (!img || !w || !h || (img.complete === false)) return null; // non ancora caricata: riprova al prossimo frame
-    let canvas = img;
-    if (!(img instanceof HTMLCanvasElement)) {
-      canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
-      canvas.getContext('2d').drawImage(img, 0, 0);
+    const mip = t.generateMipmaps !== false, flip = t.flipY !== false, slot = (mip ? 1 : 0) + (flip ? 2 : 0);
+    // i clone di three (stessa immagine, altro repeat/offset) condividono la texture in GPU: qui ne nasce solo un
+    // involucro Babylon coi suoi parametri di campionamento (wrap e anisotropia si impostano a ogni bind)
+    const base = img && this.imgs.get(img)?.[slot];
+    if (base) {
+      const it = base.getInternalTexture();
+      it.incrementReferences();
+      bt = new Texture(null, E.scene, { internalTexture: it, noMipmap: !mip, samplingMode: Texture.TRILINEAR_SAMPLINGMODE });
+      bt._base = base;
+    } else {
+      const w = img && (img.width || img.videoWidth), h = img && (img.height || img.videoHeight);
+      if (!img || !w || !h || (img.complete === false)) return null; // non ancora caricata: riprova al prossimo frame
+      let canvas = img;
+      if (!(img instanceof HTMLCanvasElement)) {
+        canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0);
+      }
+      bt = new DynamicTexture(t.name || 'tex', canvas, E.scene, mip, Texture.TRILINEAR_SAMPLINGMODE);
+      bt.update(flip, false);
+      let e = this.imgs.get(img); if (!e) this.imgs.set(img, (e = []));
+      e[slot] = bt;
+      this.texBases.push(bt);
+      if (this.cpuFree) this._freeCanvas(bt);
     }
-    bt = new DynamicTexture(t.name || 'tex', canvas, E.scene, t.generateMipmaps !== false, Texture.TRILINEAR_SAMPLINGMODE);
-    bt.update(t.flipY !== false, false);
     bt.wrapU = WRAP[t.wrapS] ?? Texture.CLAMP_ADDRESSMODE;
     bt.wrapV = WRAP[t.wrapT] ?? Texture.CLAMP_ADDRESSMODE;
     bt.uScale = t.repeat.x; bt.vScale = t.repeat.y;
@@ -130,12 +165,13 @@ export class Bridge {
     if (rec.pendingMap) {
       const t = this._tex(src.map);
       if (t) {
+        this._touch(rec);
         m.albedoTexture = t; rec.pendingMap = false;
         if (src.alphaTest > 0 || src.transparent) t.hasAlpha = true;
         this._alpha(rec);
       }
     }
-    if (rec.pendingEm) { const t = this._tex(src.emissiveMap); if (t) { m.emissiveTexture = t; rec.pendingEm = false; } }
+    if (rec.pendingEm) { const t = this._tex(src.emissiveMap); if (t) { this._touch(rec); m.emissiveTexture = t; rec.pendingEm = false; } }
   }
 
   _alpha(rec) {
@@ -156,6 +192,7 @@ export class Bridge {
     const c = src.color;
     if (c && (force || last.r !== c.r || last.g !== c.g || last.b !== c.b)) {
       last.r = c.r; last.g = c.g; last.b = c.b;
+      this._touch(rec);
       m.albedoColor.set(c.r, c.g, c.b);
     }
     const e = src.emissive;
@@ -163,18 +200,25 @@ export class Bridge {
       const k = src.emissiveIntensity ?? 1;
       if (force || last.er !== e.r || last.eg !== e.g || last.eb !== e.b || last.ek !== k) {
         last.er = e.r; last.eg = e.g; last.eb = e.b; last.ek = k;
+        this._touch(rec);
         m.emissiveColor.set(e.r * k, e.g * k, e.b * k);
       }
     }
     if (force || last.op !== src.opacity || last.tr !== src.transparent) {
       const modeChange = last.tr !== src.transparent || (last.op === 1) !== (src.opacity === 1);
       last.op = src.opacity; last.tr = src.transparent;
+      this._touch(rec);
       m.alpha = src.transparent ? src.opacity : 1;
       if (modeChange || force) this._alpha(rec);
     }
     if (src.map && !rec.pendingMap) {
       const bt = this.texs.get(src.map);
-      if (bt && bt._threeVersion !== src.map.version) { bt._threeVersion = src.map.version; if (bt.update) bt.update(src.map.flipY !== false, false); }
+      if (bt && bt._threeVersion !== src.map.version) {
+        bt._threeVersion = src.map.version;
+        const b = bt._base || bt; // l'aggiornamento va alla texture condivisa: tutti i clone vedono la stessa immagine
+        if (b._canvasFreed) console.warn('bridge: texture ridisegnata dopo il rilascio del canvas, ignorata:', src.map.name || b.name);
+        else if (b.update) b.update(src.map.flipY !== false, false);
+      }
     }
   }
 
@@ -183,7 +227,7 @@ export class Bridge {
     let e = this.geos.get(g);
     if (!e) { e = {}; this.geos.set(g, e); }
     const key = colors ? 'colored' : 'plain';
-    if (!e[key]) e[key] = geometryFrom(g, colors);
+    if (!e[key]) { e[key] = geometryFrom(g, colors); e[key]._src = g; e[key]._srcKey = key; }
     return e[key];
   }
 
@@ -332,6 +376,7 @@ export class Bridge {
       }
       if (ClusteredLightContainer.IsLightSupported(L)) { E.cluster.addLight(L); rec.clustered = true; }
     }
+    if (!rec.clustered) this._thawAll(); // una luce "vera" in più cambia i define dei materiali (vedi freezeMaterials)
     return rec;
   }
 
@@ -341,14 +386,44 @@ export class Bridge {
     root.updateMatrixWorld();
     this.frame++;
     if (this.pendMerge.length) this._flushMerge();
+    if (this.cpuFree && this.toFree.length) this._freeCpu();
     this._visit(root, true);
     this._cullInstances();
+    this._residency();
     for (const [o, rec] of this.recs) if (rec.seen !== this.frame) { this._dispose(rec); this.recs.delete(o); }
     for (const rec of this.mats.values()) {
       if (rec.native) continue;
+      rec.changed = false;
       if (rec.pendingMap || rec.pendingEm) this._matMaps(rec);
       this._matParams(rec, false);
+      // fermo da FREEZE_QUIET frame: di nuovo congelato (vedi freezeMaterials)
+      if (this.freeze && !rec.changed && !rec.m.checkReadyOnlyOnce && (rec.quiet = (rec.quiet || 0) + 1) > FREEZE_QUIET) rec.m.checkReadyOnlyOnce = true; // anche i materiali nati dopo
     }
+  }
+
+  /**
+   * Materiali congelati: Babylon ricontrolla a ogni frame, per ogni submesh, se il materiale è pronto (define, texture,
+   * luci) e riscrive i suoi parametri nell'uniform buffer; sono due terzi del tempo CPU di rendering (52 → 19 ms in
+   * auto). Congelati saltano entrambe le cose; luci, nebbia e uniform dei plugin (pozzanghere, asfalto, nebbia lontana)
+   * si aggiornano comunque a ogni cambio di materiale fra una draw call e l'altra. Chi li modifica passa da _touch, che
+   * li scongela prima del cambio (i setter di Babylon li marcano da ricontrollare); tornano congelati dopo FREEZE_QUIET
+   * frame fermi. Si usa checkReadyOnlyOnce direttamente: freeze()/unfreeze() chiamano markDirty, che scorre tutte le mesh.
+   */
+  freezeMaterials() {
+    this.freeze = true;
+    for (const rec of this.mats.values()) if (!rec.native) { rec.quiet = 0; rec.m.checkReadyOnlyOnce = true; }
+  }
+
+  /** il bridge sta per modificare il materiale: va scongelato prima, perché il cambio si veda */
+  _touch(rec) {
+    rec.changed = true; rec.quiet = 0;
+    if (rec.m.checkReadyOnlyOnce) rec.m.checkReadyOnlyOnce = false;
+  }
+
+  /** luci aggiunte o tolte cambiano i define dei materiali vicini: tutti scongelati finché non si riassestano */
+  _thawAll() {
+    if (!this.freeze) return;
+    for (const rec of this.mats.values()) if (!rec.native) this._touch(rec);
   }
 
   _visit(o, parentVis) {
@@ -400,6 +475,7 @@ export class Bridge {
   _dispose(rec) {
     if (rec.skip) return;
     if (rec.kind === 'light') {
+      if (rec.sg || !rec.clustered) this._thawAll(); // le luci nel cluster contano come una sola: non cambiano i define
       if (rec.sg) { rec.sg.dispose(); E.shadowGens.splice(E.shadowGens.indexOf(rec.sg), 1); }
       if (rec.clustered) E.cluster.removeLight(rec.node);
       rec.node.dispose(); return;
@@ -452,7 +528,11 @@ export class Bridge {
     rec.node.doNotSyncBoundingInfo = !rec.inst;
     // oltre questa distanza la nebbia li ha già cancellati. Babylon misura dal centro della sfera di contorno: i pezzi
     // molto più grandi di un riquadro (i triangoli del prato di base attraversano tutta la mappa) non si scartano mai
-    if (cull && rec.node.getBoundingInfo().boundingSphere.radiusWorld < CHUNK) rec.node.addLODLevel(CHUNK_FAR, null);
+    const r = rec.node.getBoundingInfo().boundingSphere.radiusWorld;
+    // i materiali senza nebbia (fog: false) non hanno la nebbia lontana: per loro resta il limite del riquadro pieno
+    const fogged = !(Array.isArray(o.material) ? o.material : [o.material]).some((mt) => mt.fog === false);
+    if (cull && r < CHUNK) { rec.node._far = fogged ? Math.min(CHUNK_FAR, FAR_FOG.far + r + FOG_PAD) : CHUNK_FAR; rec.node.addLODLevel(rec.node._far, null); }
+    if (!rec.inst && !rec.skel) this.toFree.push(rec.node); // le thin instance ricalcolano il contorno dalle posizioni: restano
     if (rec.inst && o.count > 50) this.instCull.push({ o, rec, all: new Float32Array(o.instanceMatrix.array), cols: o.instanceColor ? new Float32Array(o.instanceColor.array) : null, n: o.count });
     this.baked.set(o, rec);
     return rec;
@@ -496,6 +576,7 @@ export class Bridge {
       m.freezeWorldMatrix();
       m.addLODLevel(LINE_FAR, null);
       this.baked.set({ lineCell: true }, { kind: 'mesh', node: m, lines: true });
+      this.toFree.push(m);
     }
     this.baked.set(o, { skip: true }); // così sync non la ricrea, se il gruppo resta in scena per le sue luci
   }
@@ -620,18 +701,28 @@ export class Bridge {
           }
           vo += P.n;
         }
+        // le ombre degli opachi le fanno i proxy (vedi _shadowProxies): qui niente caster. Leggono le posizioni float
+        // in coordinate mondo, quindi prima dell'impacchettamento
+        const proxy = G.o.castShadow && !G.mat.alphaTest && !G.mat.alphaMap && !G.mat.transparent && !G.mat.map?.userData?.alpha;
+        if (proxy) this._shadowAdd(out.position, index, G.mat.side === THREE.DoubleSide, shadow);
+        // posizioni int16 (se il pezzo è abbastanza piccolo da restare sotto il millimetro) e normali int8 in GPU
+        const pk = packAttributes(out.position, out.normal, nv);
         const mg = new THREE.BufferGeometry();
-        for (const n of G.names) { const a = G.o.geometry.attributes[n]; mg.setAttribute(n, new THREE.BufferAttribute(out[n], a.itemSize, a.normalized)); }
+        for (const n of G.names) { const a = G.o.geometry.attributes[n]; mg.setAttribute(n, pk[n] || new THREE.BufferAttribute(out[n], a.itemSize, a.normalized)); }
         if (G.tint) mg.setAttribute('color', new THREE.BufferAttribute(out.color, 3));
         mg.setIndex(new THREE.BufferAttribute(index, 1));
         const m = new THREE.Mesh(mg, G.mat);
-        // le ombre degli opachi le fanno i proxy (vedi _shadowProxies): qui niente caster
-        const proxy = G.o.castShadow && !G.mat.alphaTest && !G.mat.alphaMap && !G.mat.transparent && !G.mat.map?.userData?.alpha;
-        if (proxy) this._shadowAdd(out.position, index, G.mat.side === THREE.DoubleSide, shadow);
+        if (pk.center) { m.position.fromArray(pk.center); m.scale.setScalar(pk.scale); }
         m.name = G.keep ? G.o.name : 'static'; m.castShadow = G.o.castShadow && !proxy; m.receiveShadow = G.o.receiveShadow; m.renderOrder = G.o.renderOrder;
         m.updateMatrixWorld(true);
         const rec = this._bakeOne(m, !G.mat.userData?.fogScale);
-        if (rec) nodes.push(rec.node);
+        // la mesh three fusa non serve a nessuno: tenerla come chiave terrebbe vivi i suoi array
+        if (rec) {
+          nodes.push(rec.node); this.baked.delete(m); this.baked.set({ merged: true }, rec);
+          // può uscire dalla GPU solo ciò che oltre CHUNK_FAR viene comunque scartato (non i monumenti con la nebbia
+          // attenuata né i pezzi enormi) e non le superfici dell'erba, che la maschera usa singolarmente
+          if (!G.keep && rec.node.getLODLevels().length) rec.node._stream = true;
+        }
       }
       if (G.keep) this.parts.set(G.o, nodes);
     }
@@ -640,23 +731,28 @@ export class Bridge {
   }
 
   /** triangoli (già in coordinate mondo) da aggiungere ai proxy d'ombra, per riquadri di SHADOW_CELL metri */
+  // indicizzati: i vertici condivisi fra triangoli dello stesso riquadro si scrivono una volta sola (srotolati
+  // pesavano 36 byte a triangolo più un indice identità)
   _shadowAdd(pos, index, double, buckets) {
-    const nt = index.length / 3, cell = new Float64Array(nt), count = new Map();
+    const nt = index.length / 3, byKey = new Map();
     for (let t = 0; t < nt; t++) {
       const a = index[t * 3] * 3, b = index[t * 3 + 1] * 3, c = index[t * 3 + 2] * 3;
       const x = (pos[a] + pos[b] + pos[c]) / 3, z = (pos[a + 2] + pos[b + 2] + pos[c + 2]) / 3;
       const key = ((Math.floor(x / SHADOW_CELL) + 5000) * 10000 + Math.floor(z / SHADOW_CELL) + 5000) * 2 + (double ? 1 : 0);
-      cell[t] = key; count.set(key, (count.get(key) || 0) + 1);
+      let L = byKey.get(key); if (!L) byKey.set(key, (L = [])); L.push(t);
     }
-    const fill = new Map();
-    for (const [key, n] of count) {
+    const nv = pos.length / 3;
+    if (!this._remap || this._remap.length < nv) this._remap = new Int32Array(Math.max(nv, 1 << 16)).fill(-1);
+    const R = this._remap;
+    for (const [key, tris] of byKey) {
       let B = buckets.get(key);
-      if (!B) buckets.set(key, (B = { double, chunks: [], n: 0 }));
-      const arr = new Float32Array(n * 9); B.chunks.push(arr); B.n += n; fill.set(key, { arr, o: 0 });
-    }
-    for (let t = 0; t < nt; t++) {
-      const F = fill.get(cell[t]);
-      for (let k = 0; k < 3; k++) { const v = index[t * 3 + k] * 3; F.arr[F.o++] = pos[v]; F.arr[F.o++] = pos[v + 1]; F.arr[F.o++] = pos[v + 2]; }
+      if (!B) buckets.set(key, (B = { double, chunks: [], nv: 0, ni: 0 }));
+      const loc = new Uint32Array(tris.length * 3), used = [];
+      let q = 0;
+      for (const t of tris) for (let k = 0; k < 3; k++) { const v = index[t * 3 + k]; if (R[v] < 0) { R[v] = used.length; used.push(v); } loc[q++] = R[v]; }
+      const P = new Float32Array(used.length * 3);
+      for (let i = 0; i < used.length; i++) { const v = used[i] * 3; P[i * 3] = pos[v]; P[i * 3 + 1] = pos[v + 1]; P[i * 3 + 2] = pos[v + 2]; R[used[i]] = -1; }
+      B.chunks.push({ P, I: loc }); B.nv += used.length; B.ni += loc.length;
     }
   }
 
@@ -667,9 +763,14 @@ export class Bridge {
    */
   _shadowProxies(buckets) {
     for (const B of buckets.values()) {
-      const n = B.n * 3, m = new Mesh('shadowProxy', E.scene), P = new Float32Array(n * 3);
-      let o = 0; for (const c of B.chunks) { P.set(c, o); o += c.length; }
-      const ix = new (n > 65535 ? Uint32Array : Uint16Array)(n); for (let i = 0; i < n; i++) ix[i] = i;
+      const m = new Mesh('shadowProxy', E.scene), P = new Float32Array(B.nv * 3);
+      const ix = new (B.nv > 65535 ? Uint32Array : Uint16Array)(B.ni);
+      let vo = 0, io = 0;
+      for (const c of B.chunks) {
+        P.set(c.P, vo * 3);
+        for (let i = 0; i < c.I.length; i++) ix[io++] = c.I[i] + vo;
+        vo += c.P.length / 3;
+      }
       m.setVerticesData(VertexBuffer.PositionKind, P, false);
       m.setIndices(ix);
       if (!this.proxyMats) {
@@ -679,6 +780,8 @@ export class Bridge {
       m.layerMask = E.MASK_LAYER; m.isPickable = false; m.receiveShadows = false;
       m.freezeWorldMatrix(); m.doNotSyncBoundingInfo = true;
       addCaster(m);
+      m._stream = true;
+      this.toFree.push(m);
     }
   }
 
@@ -706,6 +809,163 @@ export class Bridge {
     }
   }
 
+  /**
+   * Libera la RAM delle geometrie statiche: Babylon tiene una copia CPU di vertici e indici anche dopo averli
+   * caricati in GPU (serve solo a picking, collisioni Babylon e ripristino del contesto WebGL, che qui non si usano).
+   * Da chiamare a caricamento finito (le maschere di erba e foglie riusano queste geometrie mentre nascono);
+   * da lì in poi le mesh statiche cotte più tardi si liberano da sole al sync successivo.
+   */
+  freeCpuData() {
+    this.cpuFree = true;
+    this._freeCpu();
+    for (const bt of this.texBases) this._freeCanvas(bt);
+    console.info(`bridge: dati CPU rilasciati; riquadri che possono uscire dalla GPU: ${this.stream.length}; texture in GPU: ${this.texBases.length} (involucri ${this.texs.size})`);
+  }
+
+  /**
+   * Il canvas da cui è nata una texture resta vivo (con la sua superficie, accelerata in GPU in Chrome) anche dopo
+   * il caricamento: a contenuti costruiti nessuno lo ridisegna più, e ridotto a 1×1 restituisce quella memoria.
+   * La texture in GPU non cambia; un clone fatto più tardi la ritrova per immagine (this.imgs), senza leggere il canvas.
+   */
+  _freeCanvas(bt) {
+    const c = bt.getContext && bt._canvas;
+    if (!c || bt._canvasFreed) return;
+    bt._canvasFreed = true;
+    c.width = c.height = 1;
+    bt._canvas = null; bt._context = null;
+  }
+
+  _freeCpu() {
+    const list = this.toFree; this.toFree = [];
+    const save = [];
+    for (const m of list) {
+      const g = m.geometry;
+      if (!g || g._cpuFreed) continue;
+      if (m._stream) {
+        // prima di buttare la copia CPU la si archivia: servirà a ricaricare il riquadro quando torna vicino
+        const rec = this._snapshot(g);
+        if (rec) {
+          const bs = m.getBoundingInfo().boundingSphere;
+          // pezzi fusi: la loro distanza di disegno; proxy d'ombra (nessuno scarto proprio): nebbia + raggio + margine per le ombre lunghe
+          const far = m._far ?? Math.min(CHUNK_FAR, FAR_FOG.far + bs.radiusWorld + FOG_PAD) + SHADOW_PAD;
+          const S = { node: m, id: 's' + (this._streamId = (this._streamId || 0) + 1), c: bs.centerWorld.clone(), in: far + RES_PRE, out: far + RES_PRE + RES_HYST, res: true, stored: false, loading: false };
+          this.stream.push(S); save.push([S.id, rec]);
+        }
+      }
+      g._cpuFreed = true;
+      g.clearCachedData(); // indici e dati dei vertex buffer; contorno e conteggi restano (applyToMesh funziona ancora)
+      g._positionsCache = [];
+      m._internalAbstractMeshDataInfo._positions = null;
+      // via anche dalla cache three → Babylon: una mesh dinamica che riusa la stessa BufferGeometry ne crea una nuova
+      if (g._src) {
+        const e = this.geos.get(g._src);
+        if (e && e[g._srcKey] === g) { delete e[g._srcKey]; if (!e.plain && !e.colored) this.geos.delete(g._src); }
+        g._src = null;
+      }
+    }
+    if (save.length) {
+      const byId = new Map(this.stream.map((S) => [S.id, S]));
+      this.store.putAll(save).then((ids) => {
+        for (const id of ids) { const S = byId.get(id); if (S) S.stored = true; }
+        console.info(`bridge: ${ids.length}/${save.length} riquadri archiviati ${this.store.db ? 'su disco (IndexedDB)' : 'in memoria (IndexedDB non disponibile)'}; gestiti in tutto ${this.stream.length}`);
+      });
+    }
+  }
+
+  // ---------------------------------------------------------------- residenza in GPU
+  /** copia dei buffer così come stanno in GPU (tipi impacchettati compresi), per l'archivio */
+  _snapshot(g) {
+    const vbs = [];
+    for (const kind in g._vertexBuffers) {
+      const vb = g._vertexBuffers[kind], data = vb.getData();
+      if (!data || !ArrayBuffer.isView(data)) return null;
+      vbs.push({ kind, data, type: vb.type, size: vb.getSize(), stride: vb.byteStride, offset: vb.byteOffset, norm: vb.normalized });
+    }
+    const idx = g.getIndices(false, false);
+    if (!vbs.length || !idx || !ArrayBuffer.isView(idx)) return null;
+    return { vbs, idx, nv: g.getTotalVertices() };
+  }
+
+  /**
+   * a ogni frame: scarica dalla GPU i riquadri lontani (già archiviati) e ricarica quelli che tornano vicini,
+   * i più vicini per primi. Un riquadro fuori dalla GPU è una mesh spenta senza geometria: materiale, matrice
+   * congelata e livello di scarto restano.
+   */
+  _residency() {
+    const c = E.camera?.position;
+    if (!c || !this.stream.length) return;
+    this._residencyLog();
+    const want = this._want || (this._want = []);
+    want.length = 0;
+    for (const S of this.stream) {
+      const d = Math.hypot(S.c.x - c.x, S.c.y - c.y, S.c.z - c.z);
+      S.d = d; S.u = d - S.in; // urgenza: più è negativa, prima serve
+      if (S.res) { if (d > S.out && S.stored) this._evict(S); }
+      else if (!S.loading && d < S.in) want.push(S);
+    }
+    // letture a lotti, i più urgenti per primi
+    if (want.length && this.streamReads < RES_READS) {
+      want.sort((a, b) => a.u - b.u);
+      const batch = want.slice(0, RES_BATCH);
+      for (const S of batch) S.loading = true;
+      this.streamReads++;
+      this.store.getMany(batch.map((S) => S.id)).then((recs) => {
+        this.streamReads--;
+        batch.forEach((S, i) => this.streamReady.push([S, recs[i]]));
+      }, (e) => {
+        this.streamReads--;
+        console.warn('bridge: lettura di riquadri fallita', e);
+        for (const S of batch) { S.loading = false; S.failed = (S.failed || 0) + 1; if (S.failed > 3) S.stored = false; }
+      });
+    }
+    // in GPU fino a RES_UPLOAD_BYTES per frame, i più urgenti per primi
+    if (this.streamReady.length) {
+      this.streamReady.sort((a, b) => a[0].u - b[0].u);
+      let bytes = 0;
+      while (this.streamReady.length && (bytes === 0 || bytes < RES_UPLOAD_BYTES)) {
+        const [S, rec] = this.streamReady.shift();
+        S.loading = false;
+        if (!rec || S.d > S.out) continue; // nel frattempo si è allontanato: resta fuori
+        bytes += rec.idx.byteLength + rec.vbs.reduce((a, v) => a + v.data.byteLength, 0);
+        this._restore(S, rec);
+      }
+    }
+  }
+
+  /** in console il numero di riquadri in GPU quando cambia (al più ogni 2 s) */
+  _residencyLog() {
+    const now = performance.now();
+    if (now - (this._resLogAt || 0) < 2000) return;
+    // mancanti: già entro la distanza di disegno (quindi potenzialmente visibili) ma non ancora in GPU = streaming in ritardo
+    let n = 0, late = 0; for (const S of this.stream) { if (S.res) n++; else if (S.d !== undefined && S.d < S.in - RES_PRE) late++; }
+    if (n === this._resLogN && !late) return;
+    this._resLogAt = now; this._resLogN = n;
+    console.info(`bridge: riquadri in GPU ${n}/${this.stream.length} (scaricati ${this.stream.length - n}, in lettura ${this.streamReads}, pronti ${this.streamReady.length}, mancanti ${late})`);
+  }
+
+  _evict(S) {
+    const m = S.node;
+    m.setEnabled(false);
+    m.geometry?.dispose(); // vertex buffer e indici escono dalla GPU; la mesh resta, senza geometria
+    m.releaseSubMeshes(); // senza submesh i controlli di prontezza la saltano (niente varianti di shader per una mesh vuota)
+    S.res = false;
+  }
+
+  _restore(S, rec) {
+    const m = S.node, geo = new Geometry('gs' + S.id, E.scene, null, false);
+    const vb = (v) => new VertexBuffer(E.engine, v.data, v.kind, { updatable: false, size: v.size, type: v.type, normalized: v.norm, stride: v.stride, offset: v.offset, useBytes: true });
+    const pos = rec.vbs.find((v) => v.kind === VertexBuffer.PositionKind);
+    geo.setVerticesBuffer(vb(pos), rec.nv); // per primo: fissa il numero di vertici e il contorno
+    for (const v of rec.vbs) if (v !== pos) geo.setVerticesBuffer(vb(v));
+    geo.setIndices(rec.idx, rec.nv);
+    geo.applyToMesh(m);
+    // la copia CPU torna subito nell'archivio (il record resta lì per il prossimo scaricamento)
+    geo.clearCachedData(); geo._positionsCache = []; geo._cpuFreed = true;
+    m._internalAbstractMeshDataInfo._positions = null;
+    m.setEnabled(true);
+    S.res = true;
+  }
+
   /** finta scena da passare ai costruttori di contenuti statici: add() congela invece di aggiungere */
   staticScene(scene) { return { real: scene, add: (...objs) => { for (const o of objs) this.bake(o, scene); } }; }
 
@@ -725,6 +985,7 @@ export class Bridge {
   stats() {
     let meshes = 0, lights = 0;
     for (const r of this.recs.values()) { if (r.kind === 'mesh') meshes++; else if (r.kind === 'light') lights++; }
-    return { meshes, lights, baked: this.baked.size, materials: this.mats.size, textures: this.texs.size };
+    let resident = 0; for (const S of this.stream) if (S.res) resident++;
+    return { meshes, lights, baked: this.baked.size, materials: this.mats.size, textures: this.texs.size, streamed: this.stream.length, resident, onDisk: !!this.store.db };
   }
 }

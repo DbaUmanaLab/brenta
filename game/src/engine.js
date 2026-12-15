@@ -3,8 +3,9 @@
 // (x est, y su, z sud) restano identiche a quelle usate da sempre dal codice di gioco e dalla mappa.
 // Qui ci sono: creazione di engine/scena/camera, conversione delle geometrie e un plugin di materiale
 // generico ("Hook") con cui i moduli iniettano GLSL nei materiali PBR (vento, erba, fontana...).
+import * as THREE from 'three';
 import {
-  Engine, Scene, Color3, Color4, Matrix, Camera, Vector3, VertexData, Geometry, Mesh,
+  Engine, Scene, Color3, Color4, Matrix, Camera, Vector3, VertexData, VertexBuffer, Geometry, Mesh,
   MaterialPluginBase, ShaderLanguage, PBRMaterial, Material, Constants,
 } from '@babylonjs/core';
 
@@ -68,7 +69,9 @@ export class LookCamera extends Camera {
 
 /** crea engine, scena (destrorsa) e la camera di gioco */
 export function createEngine(canvas) {
-  const engine = new Engine(canvas, false, { stencil: true, powerPreference: 'high-performance', premultipliedAlpha: false }, true);
+  // doNotHandleContextLost: Babylon non tiene in RAM le copie delle sorgenti (RawTexture, buffer) per ricostruirle dopo
+  // una perdita del contesto WebGL; le geometrie statiche liberate dal bridge (freeCpuData) non sarebbero comunque ricostruibili
+  const engine = new Engine(canvas, false, { stencil: true, powerPreference: 'high-performance', premultipliedAlpha: false, doNotHandleContextLost: true }, true);
   engine.setHardwareScalingLevel(1 / Math.min(devicePixelRatio, 1.5));
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true;
@@ -109,8 +112,9 @@ export function vertexDataFrom(g, colors = false) {
   if (!g.attributes.normal) g.computeVertexNormals();
   const vd = new VertexData();
   const pos = g.attributes.position;
-  vd.positions = attrArray(pos, 3);
-  vd.normals = attrArray(g.attributes.normal, 3);
+  // gli attributi già impacchettati (packed) li aggiunge geometryFrom come buffer interi normalizzati
+  if (!packed(pos)) vd.positions = attrArray(pos, 3);
+  if (!packed(g.attributes.normal)) vd.normals = attrArray(g.attributes.normal, 3);
   if (g.attributes.uv) vd.uvs = attrArray(g.attributes.uv, 2);
   if (colors && g.attributes.color) vd.colors = attrArray(g.attributes.color, 4);
   if (g.index) vd.indices = g.index.array instanceof Uint32Array || g.index.array instanceof Uint16Array ? g.index.array : Uint32Array.from(g.index.array);
@@ -121,7 +125,76 @@ export function vertexDataFrom(g, colors = false) {
 let geoId = 0;
 /** Geometry Babylon condivisibile tra più mesh */
 export function geometryFrom(g, colors = false) {
-  return new Geometry('g' + geoId++, E.scene, vertexDataFrom(g, colors), false);
+  const A = g.attributes;
+  if (!A.position || !packed(A.position)) {
+    const geo = new Geometry('g' + geoId++, E.scene, vertexDataFrom(g, false), false);
+    if (packed(A.normal)) geo.setVerticesBuffer(packedBuffer(A.normal, VertexBuffer.NormalKind));
+    if (colors && A.color) geo.setVerticesBuffer(colorBuffer(A.color));
+    return geo;
+  }
+  // posizioni impacchettate: il buffer delle posizioni va messo per primo (fissa il numero di vertici e il contorno)
+  const geo = new Geometry('g' + geoId++, E.scene, null, false);
+  geo.setVerticesBuffer(packedBuffer(A.position, VertexBuffer.PositionKind));
+  vertexDataFrom(g, false).applyToGeometry(geo, false);
+  if (packed(A.normal)) geo.setVerticesBuffer(packedBuffer(A.normal, VertexBuffer.NormalKind));
+  if (colors && A.color) geo.setVerticesBuffer(colorBuffer(A.color));
+  return geo;
+}
+
+/**
+ * attributo impacchettato da packAttributes (bridge): xyz interi normalizzati in passo da 4 componenti
+ * (posizioni int16, normali int8; la quarta è solo allineamento)
+ */
+function packed(a) {
+  return !!a && a.normalized && a.itemSize === 4 && (a.array instanceof Int16Array || a.array instanceof Int8Array);
+}
+function packedBuffer(a, kind) {
+  const type = a.array instanceof Int16Array ? VertexBuffer.SHORT : VertexBuffer.BYTE;
+  return new VertexBuffer(E.engine, a.array, kind, { updatable: false, size: 3, stride: 4, type, normalized: true });
+}
+
+/** semiampiezza massima (m) per le posizioni a 16 bit: passo di quantizzazione ≤ 1 mm */
+const QUANT_MAX = 32.767;
+/**
+ * Impacchetta posizioni (già in coordinate mondo) e normali di una geometria statica per la GPU:
+ * posizioni int16 relative al centro del contorno con scala uniforme s (solo se il passo resta ≤ 1 mm),
+ * normali int8. Restituisce gli attributi three da usare e, per le posizioni, centro e scala da mettere
+ * nella matrice della mesh (uniforme: le normali non cambiano direzione, niente NONUNIFORMSCALING).
+ */
+export function packAttributes(P, N, nv) {
+  const r = {};
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+  for (let i = 0; i < nv * 3; i += 3) {
+    const x = P[i], y = P[i + 1], z = P[i + 2];
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
+  }
+  const s = Math.max((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2, 1e-3);
+  if (nv && s <= QUANT_MAX) {
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2, k = 32767 / s, q = new Int16Array(nv * 4);
+    for (let i = 0; i < nv; i++) {
+      q[i * 4] = Math.round((P[i * 3] - cx) * k); q[i * 4 + 1] = Math.round((P[i * 3 + 1] - cy) * k); q[i * 4 + 2] = Math.round((P[i * 3 + 2] - cz) * k);
+    }
+    r.position = new THREE.BufferAttribute(q, 4, true);
+    r.center = [cx, cy, cz]; r.scale = s;
+  }
+  if (N) {
+    const q = new Int8Array(nv * 4);
+    for (let i = 0; i < nv * 3; i++) q[(i / 3 | 0) * 4 + i % 3] = Math.round(Math.max(-1, Math.min(1, N[i])) * 127);
+    r.normal = new THREE.BufferAttribute(q, 4, true);
+  }
+  return r;
+}
+
+/** colori per vertice in rgba uint16 normalizzati: 8 byte a vertice invece di 16 in float (uint8 farebbe bande sugli scuri, che sono lineari) */
+function colorBuffer(a) {
+  const n = a.count, out = new Uint16Array(n * 4), get = [a.getX, a.getY, a.getZ, a.getW];
+  for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) {
+    const v = k < a.itemSize ? get[k].call(a, i) : 1;
+    // fuori da [0, 1] (colori "sovraesposti"): questa geometria resta in float
+    if (!(v >= 0 && v <= 1)) return new VertexBuffer(E.engine, attrArray(a, 4), VertexBuffer.ColorKind, false, false, 4);
+    out[i * 4 + k] = Math.round(v * 65535);
+  }
+  return new VertexBuffer(E.engine, out, VertexBuffer.ColorKind, { updatable: false, size: 4, type: VertexBuffer.UNSIGNED_SHORT, normalized: true });
 }
 
 /** mesh statica da una THREE.BufferGeometry già in coordinate mondo */

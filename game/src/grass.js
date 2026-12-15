@@ -149,7 +149,17 @@ export class Grass {
     // niente scene.fogEnabled = false: segnerebbe "sporchi" tutti i materiali della scena a ogni riquadro
     // (centinaia di ricompilazioni dei define); i materiali della maschera hanno già fogEnabled = false
     this.rtt.render(false);
-    const px = await this.rtt.readPixels(0, 0, this.pixels, true);
+    // lettura asincrona (WebGL2: pixel pack buffer + fence, come in leaves.js): readPixels sincrono fermava la CPU
+    // finché la GPU non finiva tutto il lavoro in coda, frame precedente compreso (picchi di ~200 ms guidando)
+    const eng = E.engine, gl = eng._gl;
+    let px = null;
+    if (eng.webGLVersion >= 2 && eng._readPixelsAsync) {
+      eng.bindFramebuffer(this.rtt.renderTarget);
+      const p = eng._readPixelsAsync(0, 0, RES, RES, gl.RGBA, gl.UNSIGNED_BYTE, this.pixels);
+      eng.unBindFramebuffer(this.rtt.renderTarget);
+      if (p) px = await p;
+    }
+    if (!px) px = await this.rtt.readPixels(0, 0, this.pixels, true);
     return px || this.pixels;
   }
 

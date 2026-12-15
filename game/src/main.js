@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createEngine, E } from './engine.js';
 import { Bridge } from './bridge.js';
+import { prof } from './profiler.js';
 import { buildWorld } from './world.js';
 import { loadBrenta } from './brenta.js';
 import { Player } from './player.js';
@@ -100,6 +101,9 @@ const leaves = new Leaves(world, statics);
 await step('near');
 const trees = new NearTrees();
 await trees.ready;
+await bridge.store.ready; // archivio su disco dei riquadri lontani (vedi geostore.js)
+bridge.freeCpuData(); // le maschere di erba e foglie sono nate: le geometrie statiche possono restare solo in GPU
+bridge.freezeMaterials(); // i materiali del bridge saltano i controlli per draw call finché non cambiano (vedi bridge.js)
 const game = { scene, camera, engine: E.engine, babylon: E.scene, bridge, post, sky, precip, puddles, grass, leaves, trees, world, player, enemies, env, ui, input, audio, vehicle };
 const story = new Story(game);
 const locator = new Locator(world);
@@ -290,7 +294,7 @@ function countFps(now, ms) {
   if (now - fpsT0 < 500) return;
   const fps = (fpsN * 1000) / (now - fpsT0);
   adaptResolution(fps, now);
-  fpsEl.textContent = `${fps.toFixed(0)} fps  ${(1000 / fps).toFixed(1)} ms\npeggiore ${fpsWorst.toFixed(0)} ms\nrisoluzione ${Math.round(RES[resI] * 100)}%`;
+  fpsEl.textContent = `${fps.toFixed(0)} fps  ${(1000 / fps).toFixed(1)} ms\npeggiore ${fpsWorst.toFixed(0)} ms\nrisoluzione ${Math.round(RES[resI] * 100)}%` + prof.report();
   fpsEl.className = fps < 25 ? 'bad' : fps < 45 ? 'slow' : '';
   fpsN = 0; fpsT0 = now; fpsWorst = 0;
 }
@@ -323,6 +327,7 @@ function adaptResolution(fps, now) {
 function frame() {
   const now = performance.now();
   countFps(now, now - lastT);
+  prof.start();
   const dt = Math.min(0.05, (now - lastT) / 1000), realDt = Math.min(0.25, (now - lastT) / 1000); // l'intro va a tempo reale anche se i frame rallentano
   lastT = now;
   if (game.arcade) { input.endFrame(); return; } // si gioca al cabinato del patronato: il mondo aspetta
@@ -330,8 +335,11 @@ function frame() {
     // intro cinematica: la telecamera e la luce le guida intro.js, il gioco aspetta
     intro.update(realDt);
     animateLandmarks(world, now / 1000);
+    prof.mark('intro: camera e testi');
     updateLamps(dt, intro.focus);
+    prof.mark('intro: lampioni');
     env.update(realDt, intro.focus); // la luce va col tempo dell'intro
+    prof.mark('intro: luce e nebbia');
     updateWater();
   } else if (started && !story.ended) {
     // pannelli
@@ -399,20 +407,28 @@ function frame() {
     env.update(dt, player.pos);
     animateLandmarks(world, now / 1000);
   }
+  prof.mark('logica di gioco');
   // atmosfera: cielo, precipitazioni, raggi
   const c = env.cur;
   sky.update(dt, camera, c, env.fogHDR);
   precip.update(dt, camera, c.rain, c.ash, env.fogHDR, c.snow ?? 0, c.wind ?? 0.2);
   puddles.update(dt, precip.level);
+  prof.mark('cielo, pioggia, pozzanghere');
   const focus = intro.active ? intro.focus : player.pos;
   grass.update(dt, camera, focus);
+  prof.mark('erba');
   leaves.update(dt, camera, focus);
+  prof.mark('foglie');
   trees.update(dt, camera.position);
   updateHedges(dt, camera.position);
+  prof.mark('alberi e siepi');
   // copia della scena logica in Babylon, poi rendering
   bridge.sync(scene);
+  prof.mark('bridge.sync');
   post.update(camera, env, sky.sunDir);
   post.render();
+  prof.mark('rendering (CPU, render target compresi)');
+  prof.end();
   input.endFrame();
 }
 E.engine.runRenderLoop(frame);

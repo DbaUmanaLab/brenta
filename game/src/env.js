@@ -120,7 +120,8 @@ export class Env {
     this.sun.intensity = c.sunI;
     this.sun.direction.set(-c.dir.x, -c.dir.y, -c.dir.z);
     // la curva ACES di Babylon non include il fattore 1/0.6 di quella di three
-    scene.imageProcessingConfiguration.exposure = c.exposure / 0.6;
+    // sulla configurazione della sola post-process di tone mapping (vedi post.js): quella della scena la osservano tutti i materiali
+    (E.toneIPC || scene.imageProcessingConfiguration).exposure = c.exposure / 0.6;
     if (playerPos) {
       this.sun.position.set(playerPos.x + c.dir.x * 150, playerPos.y + c.dir.y * 150, playerPos.z + c.dir.z * 150);
       this.moon.position.set(playerPos.x - 300, playerPos.y + 260, playerPos.z - 420);

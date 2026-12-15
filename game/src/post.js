@@ -61,8 +61,16 @@ export class Post {
     };
     this.raysOn = true;
 
-    // 3) tone mapping ACES + esposizione
-    this.tone = new ImageProcessingPostProcess('tone', 1, camera, Texture.BILINEAR_SAMPLINGMODE, engine, false, Constants.TEXTURETYPE_HALF_FLOAT, ipc);
+    // 3) tone mapping ACES + esposizione, con una configurazione tutta sua (E.toneIPC). Quella della scena la osservano
+    //    tutti i materiali: ogni suo cambio (l'esposizione durante l'alba, a ogni frame) li marcava tutti "sporchi"
+    //    scorrendo tutte le mesh per ciascuno (materiali × mesh: centinaia di ms per frame). Quella della scena resta
+    //    ferma: serve solo a dire ai materiali che il tone mapping lo fa la post-process (applyByPostProcess)
+    const tipc = (E.toneIPC = new ImageProcessingConfiguration());
+    tipc.toneMappingEnabled = true;
+    tipc.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
+    tipc.exposure = ipc.exposure;
+    tipc.isEnabled = true;
+    this.tone = new ImageProcessingPostProcess('tone', 1, camera, Texture.BILINEAR_SAMPLINGMODE, engine, false, Constants.TEXTURETYPE_HALF_FLOAT, tipc);
     // 4) antialiasing sull'immagine finale
     this.fxaa = new FxaaPostProcess('fxaa', 1, camera, Texture.BILINEAR_SAMPLINGMODE, engine, false, Constants.TEXTURETYPE_UNSIGNED_BYTE);
     this.strength = 0;
