@@ -69,6 +69,9 @@ class Profiler {
     this.max.set(name, Math.max(ms, this.max.get(name) ?? 0)); // anche a 0 ms (risoluzione del timer): report() lo legge sempre
   }
 
+  /** lavoro asincrono fuori da frame() (callback di IndexedDB, letture dalla GPU...): sotto-voce di "fuori da frame()" */
+  async(name, ms) { if (this.on) this._add('  ↳ ' + name, ms); }
+
   /** inizio di frame() */
   start() {
     if (!this.on) return;
@@ -120,7 +123,7 @@ class Profiler {
     let cpu = 0;
     L.push('  media    max  fase');
     for (const [k, ms] of this.sec) {
-      const out = k.startsWith('fuori');
+      const out = k.startsWith('fuori') || k.startsWith('  ↳');
       if (!out) cpu += ms;
       L.push(`${f(ms)}  ${this.max.get(k).toFixed(1).padStart(5)}  ${k}`);
     }
@@ -139,6 +142,21 @@ class Profiler {
       if (list.length > 10) L.push(`${f(rest)}  ${String(Math.round(restDc / n)).padStart(5)} dc  altri ${list.length - 10}`);
     }
     L.push(`draw call ${Math.round(this.dc / n)} · mesh attive ${Math.round(this.active / n)} · triangoli ${(this.tris / n / 1e6).toFixed(2)} M`);
+    // shader compilati nell'intervallo: ogni compilazione può costare decine di ms (picchi)
+    const fx = Object.keys(E.engine._compiledEffects || {}).length;
+    if (this._fx !== undefined) L.push(`shader nuovi nell'intervallo: ${fx - this._fx} (totale ${fx})`);
+    this._fx = fx;
+    // materiali NON congelati fra le mesh disegnate: sono quelli che Babylon ricontrolla a ogni draw call
+    const hot = new Map();
+    for (const m of E.scene.getActiveMeshes().data ?? []) {
+      if (!m?.material) continue;
+      const mats = m.material.subMaterials || [m.material];
+      for (const mt of mats) if (mt && !mt.checkReadyOnlyOnce) { const k = mt.name || mt.getClassName(); hot.set(k, (hot.get(k) || 0) + 1); }
+    }
+    const hotTop = [...hot].sort((a, b) => b[1] - a[1]).slice(0, 6);
+    L.push(`materiali non congelati in vista: ${[...hot.values()].reduce((a, b) => a + b, 0)} mesh` + (hotTop.length ? ` · ${hotTop.map(([k, c]) => `${k} ×${c}`).join(', ')}` : ''));
+    const fz = E.bridge?.freezeStats?.();
+    if (fz) L.push(`materiali bridge congelati ${fz.frozen}/${fz.n}` + (fz.top.length ? ` · scongelati: ${fz.top.map(([k, c]) => `${k} ×${c}`).join(', ')}` : ''));
     L.push('triangoli per gruppo di mesh (camera principale):');
     for (const [k, e] of this._topMeshes()) L.push(`${(e.tris / 1e6).toFixed(2).padStart(5)} M  ×${String(e.n).padEnd(4)} ${k}`);
     this._reset();

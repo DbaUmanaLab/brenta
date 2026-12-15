@@ -10,7 +10,10 @@ import { MirrorTexture, Plane, Vector2, Constants, RawTexture, Frustum, Matrix }
 import { E, Hook } from './engine.js';
 
 const Y = 0.03;           // quota del piano d'acqua (le strade stanno a pochi centimetri da terra)
-const RANGE = 90;        // le mesh oltre questa distanza non si specchiano
+const RANGE = 60;        // le mesh oltre questa distanza non si specchiano (a risoluzione 0.3 oltre sono pochi pixel)
+// mesh che non si specchiano, per nome: tanti draw call per un riflesso che sotto le increspature non si distingue.
+// Restano cielo, edifici, lampioni e finestre illuminate, cioè quello che di notte si vede nelle pozzanghere
+const NO_MIRROR_MESH = /^(parkedCars|tree|grassTile|leafTile|hedge)/;
 const NO_MIRROR = new Set(['grass', 'leaves', 'hedgeLeaves']);
 
 const U = {
@@ -100,7 +103,7 @@ export class Puddles {
     const scene = E.scene;
     this.wet = 0; this.t = 0; this.on = false;
     const mir = (this.mirror = new MirrorTexture('puddleMirror', { ratio: 0.3 }, scene, false, Constants.TEXTURETYPE_HALF_FLOAT));
-    mir.refreshRate = 2; // riflesso aggiornato a frame alterni: con le increspature non si nota
+    mir.refreshRate = 3; // riflesso aggiornato ogni 3 frame: con le increspature non si nota (costava ~35 ms a render)
     mir.mirrorPlane = new Plane(0, -1, 0, Y);
     // le RenderTargetTexture non scartano le mesh fuori vista: ogni secondo scelgo le mesh vicine (senza erba, foglie
     // e siepi), a ogni rendering tengo quelle nel frustum della camera specchiata
@@ -111,7 +114,7 @@ export class Puddles {
       if (performance.now() - lastPick > 1000) {
         lastPick = performance.now(); near.length = 0;
         for (const m of scene.meshes) {
-          if (!m.material || NO_MIRROR.has(m.material.name) || !(m.layerMask & E.MAIN_LAYER) || !m.subMeshes?.length) continue;
+          if (!m.material || NO_MIRROR.has(m.material.name) || NO_MIRROR_MESH.test(m.name) || !(m.layerMask & E.MAIN_LAYER) || !m.subMeshes?.length) continue;
           const bs = m.getBoundingInfo().boundingSphere, p = bs.centerWorld;
           if (m.infiniteDistance || Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z) - bs.radiusWorld < RANGE) near.push(m);
         }
@@ -126,6 +129,39 @@ export class Puddles {
     const black = RawTexture.CreateRGBATexture(new Uint8Array([0, 0, 0, 255]), 1, 1, scene);
     mir.onBeforeRenderObservable.add(() => { S.puddleMirror.value = black; });
     mir.onAfterRenderObservable.add(() => { S.puddleMirror.value = mir; });
+  }
+
+  /**
+   * Compila in anticipo le varianti di shader dello specchio. Nello specchio ogni materiale usa una variante col piano
+   * di taglio, diversa da quella della scena: senza questo passo si compilavano la prima volta che entravano nel riflesso,
+   * cioè sotto la pioggia mentre si guida, con render dello specchio da centinaia di ms. Va chiamato a caricamento,
+   * quando tutte le mesh statiche sono ancora in GPU (prima che la residenza del ponte scarichi quelle lontane): lo
+   * specchio si disegna con tutte le mesh che può riflettere, finché non nascono più shader nuovi.
+   */
+  async prewarm(maxMs = 8000) {
+    const scene = E.scene, mir = this.mirror, eng = E.engine;
+    if (!scene.activeCamera) return;
+    const all = scene.meshes.filter((m) => m.material && !NO_MIRROR.has(m.material.name) && !NO_MIRROR_MESH.test(m.name) &&
+      (m.layerMask & E.MAIN_LAYER) && m.subMeshes?.length && m.isEnabled());
+    const custom = mir.getCustomRenderList, lod = scene.customLODSelector;
+    mir.getCustomRenderList = () => all;
+    scene.customLODSelector = (m) => m; // anche le mesh oltre la loro distanza di disegno: servono le loro varianti
+    const count = () => Object.keys(eng._compiledEffects || {}).length;
+    const t0 = performance.now(), n0 = count();
+    let last = -1, still = 0;
+    try {
+      while (performance.now() - t0 < maxMs) {
+        mir.render(false);
+        await new Promise((r) => setTimeout(r, 30)); // i programmi si compilano in parallelo: si dà tempo al driver
+        const n = count();
+        still = n === last ? still + 1 : 0; last = n;
+        if (still >= 3) break; // tre giri senza shader nuovi: pronte
+      }
+    } finally {
+      mir.getCustomRenderList = custom;
+      scene.customLODSelector = lod;
+    }
+    console.info(`puddles: varianti dello specchio pronte, ${last - n0} shader in ${Math.round(performance.now() - t0)} ms (${all.length} mesh)`);
   }
 
   /** dt; rain = intensità della pioggia in corso 0..1 */

@@ -229,6 +229,10 @@ export function bakeStaticCars(scene) {
     m.freezeWorldMatrix();
     m.doNotSyncBoundingInfo = true;
     m.addLODLevel(250, null);
+    // materiali del pack: nessuno li modifica a runtime (i fari dell'auto del giocatore sono un clone, vedi opticsMarco).
+    // Congelati, Babylon salta i controlli di prontezza a ogni draw call (vedi Bridge.freezeMaterials); diretto su
+    // checkReadyOnlyOnce perché freeze() chiama markDirty, che scorre tutte le mesh
+    mat.checkReadyOnlyOnce = true;
   }
   STATIC.length = 0;
 }

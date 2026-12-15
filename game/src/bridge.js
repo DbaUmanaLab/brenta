@@ -34,7 +34,7 @@ const FOG_PAD = 15;
 // RES_UPLOAD_BYTES per frame (almeno uno), perché un pezzo di centro paese può pesare parecchi MB
 // frame di quiete dopo i quali un materiale modificato torna congelato (vedi freezeMaterials)
 const FREEZE_QUIET = 30;
-const RES_PRE = 60, RES_HYST = 120, SHADOW_PAD = 100, RES_BATCH = 16, RES_READS = 2, RES_UPLOAD_BYTES = 16 << 20;
+const RES_PRE = 60, RES_HYST = 120, SHADOW_PAD = 100, RES_BATCH = 16, RES_READS = 2, RES_UPLOAD_BYTES = 6 << 20;
 
 const WRAP = { [THREE.RepeatWrapping]: Texture.WRAP_ADDRESSMODE, [THREE.ClampToEdgeWrapping]: Texture.CLAMP_ADDRESSMODE, [THREE.MirroredRepeatWrapping]: Texture.MIRROR_ADDRESSMODE };
 // le leggi di decadimento diverse da 2 (lampioni 1.6, torcia 1.4) sono riportate all'inverso del quadrato
@@ -417,6 +417,7 @@ export class Bridge {
   /** il bridge sta per modificare il materiale: va scongelato prima, perché il cambio si veda */
   _touch(rec) {
     rec.changed = true; rec.quiet = 0;
+    if (this.freeze) { const k = rec.m.name || '?'; (this.touches ||= new Map()).set(k, (this.touches.get(k) || 0) + 1); } // per il profilo
     if (rec.m.checkReadyOnlyOnce) rec.m.checkReadyOnlyOnce = false;
   }
 
@@ -980,6 +981,15 @@ export class Bridge {
     for (const r of this.recs.values()) if (r.kind === 'mesh' && !r.lines) out.push(r.node);
     for (const r of this.baked.values()) if (r.kind === 'mesh' && !r.lines) out.push(r.node);
     return out;
+  }
+
+  /** per il profilo: materiali del bridge congelati / totali, e i più scongelati dall'ultima chiamata (poi azzera) */
+  freezeStats() {
+    let n = 0, frozen = 0;
+    for (const rec of this.mats.values()) if (!rec.native) { n++; if (rec.m.checkReadyOnlyOnce) frozen++; }
+    const top = [...(this.touches || [])].sort((a, b) => b[1] - a[1]).slice(0, 4);
+    this.touches = new Map();
+    return { n, frozen, top };
   }
 
   stats() {

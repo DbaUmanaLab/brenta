@@ -9,6 +9,7 @@ import {
 } from '@babylonjs/core';
 import { E, pbr, Hook, LookCamera } from './engine.js';
 import { poissonDisk } from './poisson.js';
+import { prof } from './profiler.js';
 
 const TILE = 16, RES = 32, RADIUS = 38;
 // altezza (m) e tinta per tipo di terreno
@@ -172,7 +173,9 @@ export class Grass {
     this.busy = true;
     this._mask(tx, tz).then((px) => {
       this.busy = false;
+      const t = performance.now();
       if (this.tiles.has(key)) this._fill(key, tx, tz, new Uint8Array(px.buffer || px));
+      prof.async('erba: riempimento riquadro', performance.now() - t);
     }, (e) => { console.warn('maschera erba', e); this.busy = false; this.tiles.delete(key); });
   }
 

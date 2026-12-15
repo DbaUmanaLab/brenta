@@ -4,6 +4,8 @@
 // all'apertura. Se IndexedDB non c'è o fallisce (navigazione privata, quota), i dati restano in memoria: tutto
 // funziona lo stesso, solo senza il risparmio.
 
+import { prof } from './profiler.js';
+
 const DB = 'the-river-geo', STORE = 'g';
 const BATCH_BYTES = 48 << 20; // una transazione per ~48 MB: IndexedDB clona i dati alla put, così il picco resta contenuto
 
@@ -73,7 +75,8 @@ export class GeoStore {
     const tx = this.db.transaction(STORE, 'readonly'), st = tx.objectStore(STORE), out = new Array(ids.length);
     ids.forEach((id, i) => {
       if (this.mem.has(id)) { out[i] = this.mem.get(id); return; }
-      const r = st.get(id); r.onsuccess = () => { out[i] = r.result; };
+      // r.result deserializza il record sul thread principale (MB di array): è qui che si paga la lettura
+      const r = st.get(id); r.onsuccess = () => { const t = performance.now(); out[i] = r.result; prof.async('streaming: lettura dal disco', performance.now() - t); };
     });
     return done(tx).then(() => out);
   }

@@ -53,7 +53,7 @@ const LOAD_STEPS = [
   ['ground', 'Terreno e acque', 400], ['roads', 'Strade', 500], ['houses', 'Case', 1500], ['landmarks', 'Duomo, piazze e monumenti', 1500],
   ['streets', 'Vie del centro', 3000], ['civic', 'Palazzi e negozi', 4000], ['roggia', 'Roggia e via degli Alpini', 800],
   ['trees', 'Alberi, lampioni e arredi', 1000], ['brenta', 'Argini e ponti', 800], ['sync', 'Preparazione della scena', 3000],
-  ['grass', 'Erba e foglie', 1500], ['near', 'Alberi vicini', 500], ['intro', 'Preparazione dell\'intro', 2500],
+  ['grass', 'Erba e foglie', 1500], ['near', 'Alberi vicini', 500], ['mirror', 'Riflessi delle pozzanghere', 3000], ['intro', 'Preparazione dell\'intro', 2500],
 ];
 const loadBar = (() => {
   const KEY = 'brenta.loadTimes', fill = document.getElementById('load-fill'), label = document.getElementById('load-step'), pct = document.getElementById('load-pct');
@@ -101,6 +101,8 @@ const leaves = new Leaves(world, statics);
 await step('near');
 const trees = new NearTrees();
 await trees.ready;
+await step('mirror');
+await puddles.prewarm(); // varianti di shader dello specchio, finché tutte le statiche sono in GPU (vedi puddles.js)
 await bridge.store.ready; // archivio su disco dei riquadri lontani (vedi geostore.js)
 bridge.freeCpuData(); // le maschere di erba e foglie sono nate: le geometrie statiche possono restare solo in GPU
 bridge.freezeMaterials(); // i materiali del bridge saltano i controlli per draw call finché non cambiano (vedi bridge.js)
