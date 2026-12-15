@@ -103,6 +103,10 @@ await step('near');
 const trees = new NearTrees();
 await trees.ready;
 await step('mirror');
+// le luci nate dopo la prima copia (torcia con ombra del giocatore, alone, lanterne, fari) devono essere già in Babylon:
+// cambiano i define di tutti i materiali, e senza questa copia le varianti precompilate qui sotto non servirebbero
+// (la prima luce "vera" in più al primo frame ricompilava decine di shader, vedi i log "shader compilati in gioco")
+bridge.sync(scene);
 await puddles.prewarm(); // varianti di shader dello specchio, finché tutte le statiche sono in GPU (vedi puddles.js)
 await prewarmWaters(world.waters.map(([w]) => w)); // idem per riflesso e rifrazione dell'acqua (vedi water.js)
 await bridge.store.ready; // archivio su disco dei riquadri lontani (vedi geostore.js)
@@ -449,6 +453,7 @@ E.engine.runRenderLoop(frame);
 await step('intro');
 await intro.warmup();
 loadBar.done();
+E.shaderLog = true; // a caricamento finito ogni nuovo shader compilato finisce in console (vedi engine.js)
 story.placePlayerAt('casa');
 player.updateCamera(1, camera);
 document.getElementById('loading').classList.add('hidden');

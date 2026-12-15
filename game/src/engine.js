@@ -68,6 +68,33 @@ export class LookCamera extends Camera {
 }
 
 /** crea engine, scena (destrorsa) e la camera di gioco */
+// elenco delle compilazioni di shader a gioco avviato, raccolte e scritte in console una volta al secondo
+const shaderNew = [];
+const defSet = (d) => new Set(String(d || '').split('\n').map((l) => l.replace('#define ', '').trim()).filter(Boolean));
+function logShader(fx, a) {
+  const n = fx.name, base = typeof n === 'string' ? n : n?.vertex || n?.vertexElement || n?.fragment || 'custom';
+  const o = a[1] && !Array.isArray(a[1]) ? a[1] : null, mine = defSet(o ? o.defines : a[4]);
+  // il motivo della compilazione: differenza di define rispetto alla variante già esistente più simile
+  let best = null, bestN = Infinity;
+  for (const e of Object.values(E.engine._compiledEffects || {})) {
+    if (e === fx || e.name !== fx.name) continue;
+    const d = defSet(e.defines); let k = 0;
+    for (const x of mine) if (!d.has(x)) k++;
+    for (const x of d) if (!mine.has(x)) k++;
+    if (k < bestN) { bestN = k; best = d; }
+  }
+  let why = 'prima variante';
+  if (best) {
+    const plus = [...mine].filter((x) => !best.has(x)), minus = [...best].filter((x) => !mine.has(x));
+    why = [...plus.map((x) => '+' + x), ...minus.map((x) => '-' + x)].join(' ');
+  }
+  shaderNew.push(`${base} @${E.curRTT || 'camera'}  ${why}`);
+  if (shaderNew.length === 1) setTimeout(() => {
+    console.info(`shader compilati in gioco: ${shaderNew.length} (totale ${Object.keys(E.engine._compiledEffects || {}).length})\n  ` + shaderNew.join('\n  '));
+    shaderNew.length = 0;
+  }, 1000);
+}
+
 export function createEngine(canvas) {
   // doNotHandleContextLost: Babylon non tiene in RAM le copie delle sorgenti (RawTexture, buffer) per ricostruirle dopo
   // una perdita del contesto WebGL; le geometrie statiche liberate dal bridge (freeCpuData) non sarebbero comunque ricostruibili
@@ -78,7 +105,10 @@ export function createEngine(canvas) {
   const createEffect = engine.createEffect;
   engine.createEffect = function (...a) {
     const fx = createEffect.apply(this, a);
-    if (fx && !fx._pinned) { fx._pinned = true; fx._refCount++; }
+    if (fx && !fx._pinned) {
+      fx._pinned = true; fx._refCount++;
+      if (E.shaderLog) logShader(fx, a); // compilazione a gioco avviato: cosa manca al precaricamento
+    }
     return fx;
   };
   engine.setHardwareScalingLevel(1 / Math.min(devicePixelRatio, 1.5));

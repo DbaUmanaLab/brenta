@@ -88,12 +88,21 @@ export async function prewarmWaters(waters, maxMs = 6000) {
   const t0 = performance.now(), n0 = count(), lod = scene.customLODSelector;
   scene.customLODSelector = (m) => m; // anche le mesh oltre la loro distanza di disegno
   let last = -1, still = 0;
+  const cleanup = [];
   try {
     for (const mesh of waters) {
       const m = mesh.material;
       if (!m) continue;
       await m.forceCompilationAsync(mesh).catch(() => {}); // fissa anche la mesh di riferimento del piano d'acqua
       const rtts = [m.reflectionTexture, m.refractionTexture].filter(Boolean);
+      // Babylon prepara la lista di una render target una volta sola: le mesh non ancora pronte al primo giro (shader
+      // in compilazione) restavano fuori per sempre e le loro varianti nascevano in gioco. Con una lista "custom" la
+      // lista si rifà a ogni giro, come per lo specchio delle pozzanghere.
+      for (const r of rtts) {
+        const prev = r.getCustomRenderList;
+        r.getCustomRenderList = () => r.renderList;
+        cleanup.push(() => { r.getCustomRenderList = prev; r._defaultRenderListPrepared = false; });
+      }
       still = 0;
       while (performance.now() - t0 < maxMs) {
         for (const r of rtts) r.render(false);
@@ -105,6 +114,7 @@ export async function prewarmWaters(waters, maxMs = 6000) {
     }
   } finally {
     scene.customLODSelector = lod;
+    for (const f of cleanup) f();
   }
   console.info(`water: varianti dei riflessi pronte, ${count() - n0} shader in ${Math.round(performance.now() - t0)} ms (${waters.length} specchi d'acqua)`);
 }

@@ -20,6 +20,19 @@ class Profiler {
     this.dc = 0; this.active = 0; this.tris = 0;
     this._t = 0;
     this.frozen = false;
+    // ogni render target, anche a profilo spento: nome corrente per i log degli shader compilati in gioco (engine.js),
+    // tempi e draw call col profilo attivo
+    const P = this, render = RenderTargetTexture.prototype.render;
+    RenderTargetTexture.prototype.render = function (...a) {
+      const prev = E.curRTT; E.curRTT = this.name || '?';
+      try {
+        if (!P.on) return render.apply(this, a);
+        const t = performance.now(), d = E.engine._drawCalls.current;
+        const r = render.apply(this, a);
+        P._rtt(this.name || '?', performance.now() - t, E.engine._drawCalls.current - d);
+        return r;
+      } finally { E.curRTT = prev; }
+    };
     addEventListener('keydown', (e) => {
       if (e.code === 'F9') { e.preventDefault(); this.toggle(); }
       // esperimento (solo col profilo attivo): materiali congelati, per capire quanto pesa la loro preparazione per draw call.
@@ -45,13 +58,6 @@ class Profiler {
     // dove finisce il tempo "fuori da frame()": chiusura del frame di Babylon (flush, query GPU) o attesa del browser
     E.engine.onEndFrameObservable.add(() => { if (this.on) this._engEnd = performance.now(); });
     E.engine.onBeginFrameObservable.add(() => { if (this.on) this._engBegin = performance.now(); });
-    const P = this, render = RenderTargetTexture.prototype.render;
-    RenderTargetTexture.prototype.render = function (...a) {
-      if (!P.on) return render.apply(this, a);
-      const t = performance.now(), d = E.engine._drawCalls.current;
-      render.apply(this, a);
-      P._rtt(this.name || '?', performance.now() - t, E.engine._drawCalls.current - d);
-    };
   }
 
   _freeze(on) {
