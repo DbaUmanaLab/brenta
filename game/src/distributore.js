@@ -4,10 +4,11 @@
 // Riferimenti: catena marconiEst (viachiesa.js), x = s lungo via Marconi verso nord-est, z = distanza dall'asse
 // (positiva verso sud-est, il lato del distributore).
 import * as THREE from 'three';
-import { W, facadeFrame, flatCap, hipRoof, obb, palazzo, mulberry } from './landmarks.js';
+import { W, facadeFrame, flatCap, hipRoof, obb, mulberry } from './landmarks.js';
 import { addTree, leafTint } from './trees.js';
 import { hedgeBox } from './hedges.js';
 import { insegna } from './insegne.js';
+import { villaEuropaBuild } from './villaeuropa.js';
 
 const RED = '#c8202a', WHITE = '#f1f0ec', BLUE = '#1f5fb8';
 
@@ -87,21 +88,7 @@ function barBuild(kit, bd, ctx) {
   bd.h = H + 0.8; if (bd.collider) bd.collider.height = bd.h;
 }
 
-// ================================================================ B. villa moderna di fronte (OSM 367670357): bianca, pilastri grigi,
-// tetto a padiglione grigio scuro con le gronde lunghe e sottili, il camino alto; dietro la siepe alta sul muretto
-function villaPillars(kit, d) {
-  const { L, groundH } = d;
-  for (const x of [L * 0.28, L * 0.62]) kit.box('matte', '#7d8287', x - 0.22, x + 0.22, 0, d.L > 8 ? 6.1 : 3, 0, 0.3);
-  kit.box('glass', '#2c343a', L * 0.32, L * 0.58, 0.1, groundH - 0.3, 0.0, 0.04);
-  kit.box('matte', '#7d8287', L * 0.3, L * 0.6, groundH - 0.25, groundH - 0.05, 0, 0.35);
-}
-function villaBuild(kit, bd, ctx) {
-  palazzo(kit, ctx, bd, { h: 6.4, floors: 2, groundH: 3.1, wall: '#eeede8', trim: '#e4e3de', frame: '#4a4e52', shutter: null, winW: 1.3, winH: 1.5, spacing: 3.8, roof: 'hip', roofCol: '#3d4145', eave: 1.6, pitch: 0.4, chimneys: 0, plinth: '#8e9296', noBand: true, mainDir: [0.67, -0.74], decorate: villaPillars });
-  kit.base = new THREE.Matrix4();
-  const [x, y] = [481.2, 458.5]; // camino alto bianco col cappello grigio (Street View)
-  kit.box('plaster', '#f2f2ee', x - 0.4, x + 0.4, 6.0, 10.2, -y - 0.4, -y + 0.4); kit.box('matte', '#6a6e72', x - 0.55, x + 0.55, 10.2, 10.32, -y - 0.55, -y + 0.55); kit.box('matte', '#6a6e72', x - 0.25, x + 0.25, 10.32, 10.6, -y - 0.25, -y + 0.25);
-  bd.h = 8.6; if (bd.collider) bd.collider.height = bd.h;
-}
+// ================================================================ B. la villa d'angolo di fronte (OSM 367670357) è in villaeuropa.js
 
 // ================================================================ C. supermercato (OSM 367670557)
 // corpo basso bianco con due strisce blu, nastro di finestre alte, coronamento blu arrotondato; l'angolo sud-ovest è un
@@ -159,7 +146,7 @@ function superBuild(kit, bd, ctx) {
 
 // D. le palazzine dei negozi a est di via Pascoli sono in negozi.js
 
-export const DS_CUSTOM = { 367675471: barBuild, 367670357: villaBuild, 367670557: superBuild };
+export const DS_CUSTOM = { 367675471: barBuild, 367670357: villaEuropaBuild, 367670557: superBuild };
 
 // ================================================================ arredi dei lotti (chiamato da meExtras al posto del vecchio distributore)
 export function distributoreLots(o, H) {

@@ -105,7 +105,11 @@ export class Player {
 
     // in acqua?
     this.inWater = this.world.isWater(this.pos.x, this.pos.z, this.pos.y);
-    this.rig.root.position.y = this.pos.y + (this.inWater ? -0.35 : 0);
+    // quota visibile: insegue quella fisica in pochi centesimi di secondo, così i gradini di cordoli e marciapiedi
+    // (che groundY restituisce a scatto) non fanno sobbalzare personaggio e telecamera; i salti grandi si prendono subito
+    if (this.visY == null || Math.abs(this.pos.y - this.visY) > 1.2) this.visY = this.pos.y;
+    else this.visY += (this.pos.y - this.visY) * (1 - Math.exp(-dt * 18));
+    this.rig.root.position.y = this.visY + (this.inWater ? -0.35 : 0);
 
     // rumore: corsa forte, camminata media, accovacciato quasi nulla; l'ambiente lo maschera
     const n = this.bike ? 24 : this.speed < 0.2 ? 0 : this.crouch ? 1.5 : this.speed > 4.5 ? 16 : 7;
@@ -144,7 +148,7 @@ export class Player {
   }
 
   updateCamera(dt, camera, o = {}) {
-    const head = new THREE.Vector3(this.pos.x, this.pos.y + (o.height ?? (this.crouch ? 1.25 : 1.6)), this.pos.z);
+    const head = new THREE.Vector3(this.pos.x, (this.visY ?? this.pos.y) + (o.height ?? (this.crouch ? 1.25 : 1.6)), this.pos.z);
     const dist = o.dist ?? (this.crouch ? 2.8 : 3.4);
     const cp = Math.cos(this.camPitch), sp = Math.sin(this.camPitch);
     const back = new THREE.Vector3(Math.sin(this.camYaw) * cp, -sp, Math.cos(this.camYaw) * cp);

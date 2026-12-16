@@ -577,6 +577,71 @@ def _():
     d.rectangle([0, h - 70, w, h], fill=hexc('#f2ece6')); draw_text(im, (w / 2, h - 35), 'SHOWROOM', font('arialbd.ttf', 44), BORD, sp=6)
     return sheen(grain(im, 5), 40)
 
+@sign('ve_civico')
+def _():  # civico in lettere di alluminio chiaro sul pilastro antracite della villa di Quartiere Europa
+    w, h = 256, 384; im = canvas(w, h)
+    draw_text(im, (w / 2 + 6, h / 2 + 8), '1', font('bahnschrift.ttf', 330), (20, 20, 20, 150))
+    draw_text(im, (w / 2, h / 2), '1', font('bahnschrift.ttf', 330), '#e4e6e8')
+    return im
+# ================================================================ zona industriale del fai-da-te (zonaindustriale.js)
+def sunlogo(d, cx, cy, r, col='#f2b51c'):
+    import math as _m
+    for k in range(12):
+        a = k * _m.pi / 6; d.line([(cx + _m.cos(a) * r * 1.25, cy + _m.sin(a) * r * 1.25), (cx + _m.cos(a) * r * 1.8, cy + _m.sin(a) * r * 1.8)], fill=hexc(col), width=max(3, int(r / 5)))
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=hexc(col))
+@sign('zi_coperture')
+def _():  # striscione sul cancello delle coperture: telo antracite, sole giallo
+    w, h = 1024, 256; im = canvas(w, h, '#2d3136'); vgrad(im, (0, 0, w, h), '#363a40', '#25282c'); d = ImageDraw.Draw(im)
+    sunlogo(d, 120, 120, 34); draw_text(im, (600, 104), 'COPERTURE VENETE', font('ariblk.ttf', 70), '#f4f4f2', sp=2, maxw=780)
+    draw_text(im, (600, 186), 'tetti · lattonerie · isolamenti', font('arial.ttf', 34), '#c9ccd0'); return sheen(grain(im, 5), 25)
+@sign('zi_coperture_targa')
+def _():  # targa sul muro all'ingresso
+    w, h = 512, 384; im = canvas(w, h, '#2d3136'); d = ImageDraw.Draw(im); frame(im, '#9aa0a6', 8)
+    sunlogo(d, 256, 120, 40); draw_text(im, (256, 240), 'COPERTURE', font('ariblk.ttf', 64), '#f4f4f2', maxw=440); draw_text(im, (256, 310), 'VENETE', font('ariblk.ttf', 50), '#f2b51c')
+    screws(im, 24, 7); return sheen(grain(im, 4), 35)
+@sign('zi_coperture_bianca')
+def _():  # insegna sulla palazzina bianca del capannone grigio
+    w, h = 1024, 256; im = canvas(w, h, '#f2f2ee'); d = ImageDraw.Draw(im)
+    sunlogo(d, 110, 128, 30); draw_text(im, (580, 110), 'COPERTURE VENETE', font('ariblk.ttf', 68), '#2d3136', maxw=800); draw_text(im, (580, 190), 'magazzino e uffici', font('arial.ttf', 34), '#5a5e62')
+    return grain(im, 3)
+@sign('zi_freccia')
+def _():  # cartello verde su due pali all'angolo del piazzale
+    w, h = 384, 896; im = canvas(w, h, '#1f7a3e'); vgrad(im, (0, 0, w, h), '#2a8a48', '#1a6a36'); d = ImageDraw.Draw(im); frame(im, '#e8f0e8', 10, 6)
+    sunlogo(d, 192, 150, 46, '#f4f4f2')
+    for i, t in enumerate(['COPERTURE', 'VENETE']): draw_text(im, (192, 320 + i * 70), t, font('ariblk.ttf', 54), '#f4f4f2', maxw=330)
+    d.line([(50, 450), (w - 50, 450)], fill=(240, 240, 236, 255), width=4)
+    for i, t in enumerate(['tetti', 'lattonerie', 'grondaie', 'isolamenti']): draw_text(im, (192, 510 + i * 56), t, font('arial.ttf', 40), '#e8f0e8')
+    arrow(d, 290, 790, 1.4, '#f4f4f2', left=False); return sheen(grain(im, 5), 30)
+@sign('zi_recuperi')
+def _():  # scritta sul fianco del cassone scarrabile verde
+    w, h = 1024, 220; im = canvas(w, h); d = ImageDraw.Draw(im)
+    for k, c in enumerate(['#f4f4f2', '#8ad04a']): d.arc([30 + k * 30, 40, 170 + k * 30, 180], 200 + k * 180, 340 + k * 180, fill=hexc(c), width=16)
+    draw_text(im, (600, 110), 'ECO RECUPERI', font('ariblk.ttf', 96), '#f4f4f2', maxw=760); return im
+@sign('zi_arredi')
+def _():  # logo della ditta sulla testata uffici: ellisse verde e scritta grigia in corsivo
+    w, h = 1024, 320; im = canvas(w, h); d = ImageDraw.Draw(im)
+    d.ellipse([60, 60, 964, 260], outline=hexc('#2f9b46'), width=14); d.arc([90, 40, 934, 240], 190, 350, fill=hexc('#7a8a90'), width=6)
+    draw_text(im, (512, 160), 'Arredi Brenta', font('georgiai.ttf', 96), '#6a7478', maxw=720); return im
+@sign('zi_brico')
+def _():  # insegna del fai-da-te: cassone nero col nome e il cartellino rosso, pannello beige col nome del paese
+    w, h = 2048, 320; im = canvas(w, h, '#1c1c1e'); d = ImageDraw.Draw(im)
+    d.rectangle([1180, 0, w, h], fill=hexc('#e4d6b4')); d.rectangle([1180, 0, 1190, h], fill=hexc('#b9a984'))
+    draw_text(im, (450, 160), 'BRICO', font('ariblk.ttf', 200), '#f4f4f2', sp=4, maxw=700)
+    rrect(im, (880, 70, 1130, 250), 14, '#d42a26'); draw_text(im, (1005, 125), 'fai', font('arialbd.ttf', 66), '#ffffff'); draw_text(im, (1005, 195), 'da te', font('arialbd.ttf', 60), '#ffffff')
+    draw_text(im, (1614, 160), 'FONTANIVA', font('ariblk.ttf', 150), '#4a3a28', sp=8, maxw=820); return sheen(grain(im, 4), 30)
+@sign('zi_brico_banner')
+def _():  # striscione sulla recinzione del parcheggio
+    w, h = 1024, 256; im = canvas(w, h, '#f6f6f2'); d = ImageDraw.Draw(im); eyelets(im) if 'eyelets' in globals() else None
+    rrect(im, (40, 50, 420, 206), 10, '#1c1c1e'); draw_text(im, (230, 128), 'BRICO', font('ariblk.ttf', 96), '#f4f4f2')
+    draw_text(im, (720, 100), 'ferramenta · giardino', font('arialbd.ttf', 46), '#1c1c1e', maxw=560); draw_text(im, (720, 170), 'ingresso parcheggio  →', font('arial.ttf', 40), '#d42a26', maxw=560)
+    return wrinkles(sheen(grain(im, 4), 25)) if 'wrinkles' in globals() else im
+@sign('zi_outlet')
+def _():  # lettere rosse sul coronamento del blocco vetrato
+    w, h = 1024, 200; im = canvas(w, h); draw_text(im, (512, 100), 'OUTLET CASA', font('ariblk.ttf', 130), '#d42a26', sp=6, maxw=980); return im
+@sign('zi_ingresso')
+def _():
+    w, h = 512, 128; im = canvas(w, h, '#1c1c1e'); draw_text(im, (256, 64), 'INGRESSO', font('arialbd.ttf', 64), '#f4f4f2', sp=8); return grain(im, 3)
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for name, fn in S.items():

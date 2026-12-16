@@ -272,10 +272,20 @@ export function animate(rig, dt, opts = {}) {
     a.elbow.rotation.x = -(0.15 + 0.15 * walk + 0.7 * run) - Math.max(0, -f) * 0.3; // f < 0: braccio avanti
   }
   if (L.mud) { rig.arms[0].sh.rotation.z = 0.3 + Math.sin(ph * 0.7) * 0.2; rig.arms[1].sh.rotation.z = -0.3 - Math.sin(ph * 0.5) * 0.2; }
-  // bacino: scende quanto si accorcia la gamba d'appoggio; in corsa sobbalza nella fase di volo; respiro da fermo
+  // bacino: scende quanto si accorcia la gamba d'appoggio; in corsa sobbalza nella fase di volo; respiro da fermo.
+  // L'altezza istantanea della gamba più lunga ha spigoli e doppi tuffi a ogni passo (in corsa fino a 14 cm in un
+  // dodicesimo di ciclo: il personaggio tremava); se ne tiene la media e la seconda armonica, cioè un molleggio liscio
+  // con un minimo per passo. Anche il volo è un seno al quadrato, senza lo spigolo di |sin| all'appoggio.
+  void vmax;
+  const legV = (q) => { let v = 0; for (let i = 0; i < 2; i++) { const p = q + i * Math.PI, fwd = A * Math.sin(p) + c * 0.85, sw = Math.cos(p) > 0;
+    const knee = walk * (sw ? Kswing * Math.pow(Math.cos(p), 1.4) : Kstance * Math.sin(-p * 2 + Math.PI) ** 2) + 0.06 * walk + c * 1.55;
+    v = Math.max(v, T * Math.cos(fwd) + S * Math.cos(fwd - knee)); } return v; };
+  let m0 = 0, a2 = 0, b2 = 0; const NS = 16;
+  for (let k = 0; k < NS; k++) { const q = k * Math.PI / NS, v = legV(q); m0 += v / NS; a2 += 2 * v * Math.cos(2 * q) / NS; b2 += 2 * v * Math.sin(2 * q) / NS; }
+  const vs = m0 + a2 * Math.cos(2 * ph) + b2 * Math.sin(2 * ph);
   const t = performance.now() / 1000, base = rig.hipY ?? 0.95 * s;
-  const flight = run * Math.abs(Math.sin(ph)) * 0.05 * s;
-  rig.hips.position.y = base - (T + S - vmax) + flight + Math.sin(t * 1.6) * 0.004 * (1 - walk);
+  const flight = run * Math.sin(ph) ** 2 * 0.05 * s;
+  rig.hips.position.y = base - (T + S - vs) + flight + Math.sin(t * 1.6) * 0.004 * (1 - walk);
   rig.hips.rotation.x = lean;
   rig.hips.rotation.y = Math.sin(ph) * (0.05 + 0.05 * run) * walk;
   rig.hips.rotation.z = Math.cos(ph) * 0.03 * walk;

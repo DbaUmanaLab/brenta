@@ -19,6 +19,10 @@ import { DEALER_CUSTOM, dealerLot } from './concessionaria.js';
 import { CONDO_CUSTOM, BLOCK_SHED_ID, condoPrepare } from './condominio.js';
 import { insegna } from './insegne.js';
 import { NEGOZI_CUSTOM, negoziLot, G_ID } from './negozi.js';
+import { villaEuropaLot } from './villaeuropa.js';
+import { vialeEst } from './mallviale.js';
+import { IND_CUSTOM, industriaLot, CASA_ID as IND_CASA, ECO_ID as IND_ECO, BIG_ID as IND_BIG, LONG_ID as IND_LONG, SHACK_ID as IND_SHACK, BRICO_ID as IND_BRICO } from './zonaindustriale.js';
+import { CASEF_CUSTOM, caseFronteLot, A_ID as CF_A, B_ID as CF_B, B2_ID as CF_B2 } from './casefronte.js';
 
 // ---------------------------------------------------------------- asse stradale
 class Chain {
@@ -2883,18 +2887,13 @@ const SV_SPECS = {
   367674713: { h: 7.0, floors: 2, wall: '#ecebe4', trim: '#7a5a40', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, longBalcony: [1], railCol: '#3a3a38' },
   367670127: { h: 8.2, floors: 2, groundH: 4.0, ground: 'garage', garage: '#d8d8d4', garages: 2, wall: '#c9c7c0', trim: '#8a8a86', shutter: '#cfcdc6', shutterType: 'roller', roof: 'flat' },
   // Quartiere Europa
-  367670357: { h: 6.4, floors: 2, wall: '#d8d2c2', trim: '#4a4e52', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#3e4246', eave: 1.4, pitch: 0.15 },
   367675061: { h: 9.1, floors: 3, wall: '#ece2c4', trim: '#f4eedc', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, longBalcony: [1, 2], railCol: '#3a3a38' },
   367670585: { h: 6.4, floors: 2, wall: '#e6dccb', trim: '#c98d68', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, balconies: true, railCol: '#3a3a38' },
   367670582: { h: 8.0, floors: 2, groundH: 3.2, wall: '#efe6cc', trim: '#f4eedc', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, longBalcony: [1], railCol: '#3a3a38' },
   // via Marconi oltre via Carducci, lato sud-est (rilievo 2023-2025): ville dietro le siepi
-  367670180: { h: 7.2, floors: 2, wall: '#c9a17a', trim: '#efe6d6', shutter: '#5a3a26', shutterType: 'wood', ...CH_ROOF },
-  367675953: { h: 7.0, floors: 2, wall: '#dcb569', trim: '#f4ecda', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, balcony: true, railCol: '#3a3a38' },
-  367670668: { h: 7.0, floors: 2, wall: '#dcb569', trim: '#f4ecda', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF },
   367675941: { h: 4.4, floors: 1, wall: '#d9994f', trim: '#f2e6d0', shutter: '#5a3a26', shutterType: 'roller', ...CH_ROOF },
   367670036: { h: 6.8, floors: 2, groundH: 3.0, wall: '#e0904a', trim: '#f2ece0', shutter: null, ...CH_ROOF, pitch: 0.24, balcony: true, railCol: '#2e2e2e' },
   // lato nord-ovest davanti al parcheggio: la vecchia casa bianca col portico a pilastri accanto al piazzale della ditta
-  367672001: { h: 7.2, floors: 2, groundH: 3.2, wall: '#e9e7e0', trim: '#c94a2e', shutter: null, ...CH_ROOF, roofCol: '#a4583e' },
   367670612: { h: 7.4, floors: 2, wall: '#ece6d6', trim: '#f4efe4', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF },
   // Quartiere Europa: file di garage
   367671042: EU_GARAGE,
@@ -4810,7 +4809,7 @@ function piazzettaCavalleria({ kit, col, scene, pole, planeMesh, tryTree }) { //
 }
 
 const SPECS = { ...VC_SPECS, ...VV_SPECS, ...MC_SPECS, ...RM_SPECS, ...DT_SPECS, ...MG_SPECS, ...GX_SPECS, ...VR_SPECS, ...ME_SPECS, ...MB_SPECS, ...CH_SPECS, ...MZ_SPECS, ...SV_SPECS, ...SUD_SPECS, ...BP_SPECS, ...FN_SPECS, ...CQ_SPECS, ...PZ_SPECS, ...MZE_SPECS };
-const CUSTOM = { 367671231: clockPavilion, 367670895: greenhouse, ...MALL_CUSTOM, ...DEALER_CUSTOM, ...NEGOZI_CUSTOM, ...CONDO_CUSTOM, ...MC_CUSTOM, ...VR_CUSTOM, ...MB_CUSTOM, ...SUD_CUSTOM, ...PZ_CUSTOM, ...MZE_CUSTOM, ...DS_CUSTOM };
+const CUSTOM = { 367671231: clockPavilion, 367670895: greenhouse, ...MALL_CUSTOM, ...DEALER_CUSTOM, ...NEGOZI_CUSTOM, ...CASEF_CUSTOM, ...IND_CUSTOM, ...CONDO_CUSTOM, ...MC_CUSTOM, ...VR_CUSTOM, ...MB_CUSTOM, ...SUD_CUSTOM, ...PZ_CUSTOM, ...MZE_CUSTOM, ...DS_CUSTOM };
 const FENCE_STYLE = {
   367670644: 'pebble', 367673365: 'pebble', 367670120: 'hedge',
   367671560: 'brickPebble', 367674105: 'hedge', 367671057: 'modern', 367672707: 'modern', 367670084: 'modern',
@@ -5512,7 +5511,7 @@ function meExtras(o) { // via Marconi est
   const r = mulberry(6161), I = () => { kit.base = new THREE.Matrix4(); };
   const outR = (s) => { const co = cycleOff(chain.at(s), 1); return co ? co + 1.3 : W2 + 0.8; }; // oltre la ciclabile
   // lampioni sul lato della ciclabile; a due bracci davanti ai negozi
-  for (let s = 8; s < chain.len - 5; s += 34) if (s < 236 || s > 300) lamp(s, 1, outR(s));
+  for (let s = 8; s < chain.len - 5; s += 34) if (s < 236 || s > 300) lamp(s, 1, s > 300 && s < 420 ? W2 + 1.2 : outR(s)); // davanti alle case oltre via Carducci stanno nell'aiuola
   for (let s = 246; s < 300; s += 24) { const { q, x, y } = at(s, 1, W2 + 1.1); /* nell'aiuola fra strada e ciclabile */ if (!inBuilding(x, y) && otherDist(x, y) > 2) { twinLamp(kit, x, y, q.tx, q.ty); col.addPolygon(boxPolyRot(x, -y, 0.2, 0.2, 0), 9); } }
   pole(...facing(100, 1, outR(100), false), ['limit30']);
 
@@ -5567,10 +5566,11 @@ function meExtras(o) { // via Marconi est
   }
   // --- concessionaria (s 296-328): piazzale, ringhiera, cancello, insegne e auto in vendita (concessionaria.js)
   dealerLot({ kit, col, scene, at, local, flat });
+  caseFronteLot(o, { at }); // case di fronte al condominio: siepi, cancelli, giardini (casefronte.js)
   // --- condominio bianco e orti (s 340-405)
   flat(394, 406, -1, W2 + 2, W2 + 14, '#6a5444', 0.04);
   for (let s = 395; s < 405; s += 1.4) for (let k = 0; k < 6; k++) { const { x, y } = at(s, -1, W2 + 3 + k * 1.8); const g = new THREE.IcosahedronGeometry(0.28, 0); g.translate(x, 0.25, -y); kit.add('leaf', g, ['#5f8f3a', '#4a7a34'][k % 2]); }
-  for (const [s, off] of [[352, 6], [380, 8], [398, 5]]) tree(s, 1, W2 + off, 'broad', 7 + r() * 2, 0.9, '#4a7a34');
+  tree(398, 1, W2 + 5, 'broad', 7 + r() * 2, 0.9, '#4a7a34');
   // oltre via Carducci (rilievo 2023-2025): lagerstroemie fiorite nell'aiuola fra strada e ciclabile, il pino e l'acero rosso
   // dietro il cancello grigio, la palma della villa gialla, l'abete davanti alla casa arancione
   for (let s = 302; s < 352; s += 8.5) {
@@ -5579,7 +5579,6 @@ function meExtras(o) { // via Marconi est
   }
   tree(409, -1, W2 + 9, 'stone', 12, 1.2, '#3f6a2e');
   tree(414, -1, W2 + 6, 'broad', 5, 0.6, '#9a2a2a');
-  tree(392, 1, W2 + 9, 'palm', 7, 0.9, '#5a8a3a');
   tree(402, 1, W2 + 10, 'fir', 10, 0.9, '#3a5a32');
   done();
 }
@@ -6083,10 +6082,8 @@ function fogazzaroExtras(o) { // via Fogazzaro: campi e capannoni a est, poi sie
   done();
 }
 function europaExtras(o) { // Quartiere Europa: condomini, file di garage
-  const { kit, tryTree, W2 } = o;
-  const { at, lamp, done } = streetHelpers(o);
-  const r = mulberry(8313);
-  for (const s of [6, 12, 18]) { const { x, y } = at(s, -1, W2 + 4); tryTree(x, y, (px, pz) => cypress(kit, px, pz, 8 + r() * 3)); }
+  const { lamp, done } = streetHelpers(o);
+  villaEuropaLot(o, streetHelpers(o)); // muro antracite, cancelli, giardino e SUV della villa d'angolo
   for (let s = 14; s < o.chain.len - 6; s += 36) lamp(s, 1);
   done();
 }
@@ -6187,7 +6184,7 @@ function mallExtras(o) { // parcheggio, aiuole, alberi, lampioni, auto, totem, r
   for (let y = 566; y < 612; y += 0.3) { const x = 837.6 - (y - 566) * 0.12; kit.box('metal', '#2a2a2a', x - 0.02, x + 0.02, 0, 1.8, -y - 0.02, -y + 0.02); }
   for (let y = 566; y < 612; y += 2.5) { const x = 837.6 - (y - 566) * 0.12; kit.box('metal', '#2a2a2a', x - 0.05, x + 0.05, 0, 1.9, -y - 0.05, -y + 0.05); }
   I(); col.addPolygon([[837.6, -566], [832.1, -612], [831.9, -612], [837.4, -566]], 1.8);
-  for (const [x, y] of [[851, 600], [852, 585], [853, 572]]) tree(x, y, 6);
+  vialeEst({ kit, col, scene, inBuilding }); // viale di servizio verso il capannone di palestra e discount (mallviale.js)
   // rotatoria del viale di servizio: aiuola erbosa con due pali
   { const c = [846.5, 536.8], pts = []; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; pts.push([c[0] + Math.cos(a) * 6.5, c[1] + Math.sin(a) * 6.5]); } ground(pts, '#5f8a3a', 0.1); parkLamp(c[0] - 1.5, c[1]); parkLamp(c[0] + 1.5, c[1] + 0.5); col.addPolygon(pts.map(([x, y]) => [x, -y]), 0.2); }
   // pilone grigio delle insegne sull'aiuola dell'accesso est, totem lime del discount sul viale di servizio (rilievo 2025)
@@ -6270,16 +6267,16 @@ function mallExtras(o) { // parcheggio, aiuole, alberi, lampioni, auto, totem, r
   };
   signPole(74, o.W2 + 2.4, 1.5, 2.1, 1.2, insegna('vc_market'));
   {
-    const T = local(165, -1, o.W2 + 6); kit.base = T;
+    const T = local(165, -1, o.W2 + 1.6); kit.base = T; // fuori dalla rete del cortile
     kit.box('matte', '#8a3a24', -0.25, 0.25, 0, 5.8, -0.25, 0.25);                  // palo rosso ruggine piegato a L
     kit.box('matte', '#8a3a24', -0.25, 1.4, 5.5, 6.0, -0.25, 0.25);
     kit.box('dark', '#2a2a2c', -1.6, 1.6, 6.0, 8.2, -0.15, 0.15);                    // cartellone
     I();
     for (const sd of [-1, 1]) panelMesh(T, 0, 7.1, sd * 0.16, 3.0, 2.0, insegna('vc_vendesi'), sd < 0 ? Math.PI : 0);
-    const p = at(165, -1, o.W2 + 6); col.addPolygon(boxPolyRot(p.x, -p.y, 0.3, 0.3, 0), 8.2);
+    const p = at(165, -1, o.W2 + 1.6); col.addPolygon(boxPolyRot(p.x, -p.y, 0.3, 0.3, 0), 8.2);
   }
   {
-    const T = local(200, -1, o.W2 + 7); kit.base = T;
+    const T = local(200, -1, o.W2 + 1.5); kit.base = T; // davanti alla rete, all'angolo del piazzale del recupero
     kit.box('matte', '#c9cbcc', -1.0, 1.0, 0, 9.0, -0.35, 0.35);
     kit.box('matte', '#2a2a2c', -1.05, 1.05, 7.0, 9.0, -0.38, 0.38);
     kit.box('matte', '#2f8a3a', -1.05, 1.05, 5.4, 6.9, -0.38, 0.38);
@@ -6288,8 +6285,9 @@ function mallExtras(o) { // parcheggio, aiuole, alberi, lampioni, auto, totem, r
       panelMesh(T, 0, 8.0, sd * 0.39, 1.95, 1.9, insegna('vc_brico'), sd < 0 ? Math.PI : 0);
       panelMesh(T, 0, 6.15, sd * 0.39, 1.95, 1.4, insegna('vc_giardino'), sd < 0 ? Math.PI : 0);
     }
-    const p = at(200, -1, o.W2 + 7); col.addPolygon(boxPolyRot(p.x, -p.y, 1.0, 0.4, 0), 9);
+    const p = at(200, -1, o.W2 + 1.5); col.addPolygon(boxPolyRot(p.x, -p.y, 1.0, 0.4, 0), 9);
   }
+  industriaLot(o, { at }); // zona artigianale di fronte al centro: piazzali, recinzioni, parcheggio del fai-da-te
   done();
 }
 
@@ -6582,7 +6580,7 @@ const STREETS = [
   {
     key: 'marconiEst', W2: 3.25,
     route: [[342, 297], [652.7, 577.0]], // da via Verdi verso nord-est (vertice OSM dopo l'ampliamento della mappa a est): destra = sud-est
-    claim: [1421123465, BLOCK_SHED_ID, 367670251, 367671067, G_ID], // condominio bianco e rimessa in blocchi (condominio.js), officina della concessionaria e retro dei negozi (baricentri oltre 34 m)
+    claim: [1421123465, BLOCK_SHED_ID, 367670251, 367671067, G_ID, CF_A, CF_B, CF_B2], // condominio bianco e rimessa in blocchi (condominio.js), officina della concessionaria e retro dei negozi (baricentri oltre 34 m)
     prepare: condoPrepare, // rampa dell'autorimessa scavata nel terreno
     sidewalk: (q, s) => (s > 4 ? 1 : false),
     fence: () => true,
@@ -6606,9 +6604,7 @@ const STREETS = [
       { sd: 1, s0: 136, s1: 236, style: 'none' },                      // distributore
       { sd: 1, s0: 236, s1: 312, style: 'none' },                      // negozi
       // oltre via Carducci (rilievo 2023-2025): siepi davanti alle ville, la villa con la palma e il cancello fra i pilastri, fotinie
-      { sd: 1, s0: 314, s1: 334, style: 'hedge' },
-      { sd: 1, s0: 336, s1: 372, style: 'tallHedge', gate: false },
-      { sd: 1, s0: 374, s1: 396, style: 'hedge' },
+      { sd: 1, s0: 312, s1: 398, style: 'none' },                      // case di fronte al condominio: siepi, cancelli e ringhiere in casefronte.js
       { sd: 1, s0: 398, s1: 418, style: 'photinia', gate: false },
     ],
     junctionFrom: 10,
@@ -6848,7 +6844,7 @@ const STREETS = [
   {
     key: 'marconiMall', W2: 3.25, // via Marconi davanti al centro commerciale (rilievo Street View 2025): sd +1 = sud-est (parcheggio)
     route: [[652.7, 577.0], [810.3, 716.8]],
-    claim: [367669951, 296337182],
+    claim: [367669951, 296337182, IND_CASA, IND_ECO, IND_BIG, IND_LONG, IND_SHACK, IND_BRICO],
     sidewalk: null, fence: () => false, junctionFrom: 12,
     zebraS: [126], // passaggio pedonale col cartello sul braccio a sbalzo (mallExtras)
     cycleFence: true, fenceOff: 2.6, // a nord-ovest il muro sta oltre una banchina erbosa di 2,5 m; a sud-est oltre la ciclabile
@@ -6857,9 +6853,7 @@ const STREETS = [
       { sd: -1, s0: 1, s1: 70, style: 'mcStoneLaurel', gate: false },
       { sd: -1, s0: 76, s1: 112, style: 'mcStoneLaurel', gate: false },
       { sd: -1, s0: 114, s1: 124, style: 'galvMesh', gate: false },
-      { sd: -1, s0: 126, s1: 150, style: 'greyWall' },
-      { sd: -1, s0: 152, s1: 185, style: 'galvMesh', gate: false },
-      { sd: -1, s0: 186, s1: 206, style: 'galvMesh', gate: false },  // piazzale dei camion
+      { sd: -1, s0: 125, s1: 211, style: 'none' },                     // zona artigianale: muri, reti e cancelli in zonaindustriale.js
       // lato sud-est fino a via Petrarca: siepe bassa davanti alla casa arancione
       { sd: 1, s0: 1, s1: 38, style: 'hedge', gate: false },
     ],
@@ -6954,7 +6948,7 @@ const STREETS = [
     match: (r) => r.name === 'Quartiere Europa',
     sidewalk: null, fence: (q, s) => s > 4 && s < 92, junctionFrom: 6,
     zones: [
-      { sd: -1, s0: 3, s1: 24, style: 'hedge', gate: false },
+      { sd: -1, s0: 3, s1: 25.9, style: 'none' },                      // villa d'angolo: muro, cancelli e siepi in villaeuropa.js
       { sd: -1, s0: 26, s1: 92, style: 'concrete' },
       { sd: 1, s0: 0, s1: 60, style: 'none' },                         // parcheggio del negozio
       { sd: 1, s0: 60, s1: 92, style: 'none' },                        // garage
