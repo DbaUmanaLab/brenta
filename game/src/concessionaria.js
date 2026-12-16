@@ -11,6 +11,7 @@
 //    strada laterale, cancello scorrevole aperto, auto in vendita in file, totem e insegne, fari del piazzale.
 // Terne di facciata (facadeFrame): x lungo il muro da sinistra a destra per chi guarda da fuori, z verso fuori, y su.
 import * as THREE from 'three';
+import { insegna } from './insegne.js';
 import { W, edgesOf, facadeFrame, boxPolyRot } from './landmarks.js';
 import { Collision } from './collision.js';
 import { makeCarModel, addStaticCar } from './vehicle.js';
@@ -27,7 +28,7 @@ const ANNEX_E = [[564.6, 537.8], [568.4, 538.0], [567.08, 548.5], [563.3, 548.1]
 // colori (rilievo 2023-2025)
 const NAVY = '#1c2b4e', FASCIA_W = '#eef0ef', FASCIA_G = '#d3d6d8', PILLAR = '#a2a8ae', ALU = '#3a3f45';
 const OFF_WALL = '#7f878f', OFF_PLINTH = '#5f666d', PARAPET = '#b3b8bd', ROOF = '#45494e', SHUT = '#e7e9ea', FRAME = '#dfe2e4';
-const ANNEX = '#5a6067', COPE = '#9ba1a7', RAIL = '#8b9196';
+const ANNEX = '#4b5159', COPE = '#a9aeb3', RAIL = '#8b9196';
 
 // ---------------------------------------------------------------- utilità
 const TEXS = new Map();
@@ -45,13 +46,13 @@ export function decal(scene, M, x, y, z, w, h, tex, ry = 0) {
   scene.add(m);
 }
 let CLEAR = null; // vetro trasparente del salone: si vedono le auto esposte
-function flushGlass(scene, G) {
+export function flushGlass(scene, G) {
   if (!G.length) return;
   CLEAR ||= new THREE.MeshStandardMaterial({ color: '#b5c7cf', roughness: 0.05, metalness: 0.25, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide });
   for (const g of G) { const m = new THREE.Mesh(g, CLEAR); m.renderOrder = 2; scene.add(m); }
   G.length = 0;
 }
-function pane(G, M, x0, x1, y0, y1, z, t = 0.02) {
+export function pane(G, M, x0, x1, y0, y1, z, t = 0.02) {
   const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, t); g.translate((x0 + x1) / 2, (y0 + y1) / 2, z); g.applyMatrix4(M); G.push(g);
 }
 export function extrude(kit, polyData, h0, h1, mat, color) {
@@ -66,90 +67,19 @@ const covered = (e, polys) => inPolys(e.mid[0] + e.N[0] * 0.6, e.mid[1] + e.N[1]
 const cyl = (r0, r1, h, n = 12) => new THREE.CylinderGeometry(r0, r1, h, n);
 function geo(kit, mat, g, color, x, y, z) { g.translate(x, y, z); kit.add(mat, g, color); }
 
-// ---------------------------------------------------------------- insegne (canvas)
-function shield(g, x, y, s, stroke, fill) { // stemma generico: scudo con una "A" stilizzata
-  g.save(); g.translate(x, y); g.scale(s, s);
-  g.beginPath(); g.moveTo(-40, -48); g.lineTo(40, -48); g.lineTo(40, 6); g.quadraticCurveTo(40, 38, 0, 56); g.quadraticCurveTo(-40, 38, -40, 6); g.closePath();
-  if (fill) { g.fillStyle = fill; g.fill(); }
-  g.lineWidth = 7; g.strokeStyle = stroke; g.stroke();
-  g.beginPath(); g.moveTo(-20, 30); g.lineTo(0, -30); g.lineTo(20, 30); g.moveTo(-11, 8); g.lineTo(11, 8); g.lineWidth = 8; g.stroke();
-  g.restore();
-}
-function lettering(g, w, text, font, spacing, mark) { // marchio a sinistra e scritta, centrati sulla fascia
-  g.font = font; g.letterSpacing = spacing; g.textBaseline = 'middle';
-  const tw = g.measureText(text).width, x0 = (w - (110 + tw)) / 2;
-  mark(x0 + 45); return x0 + 110;
-}
-const navyFasciaTex = () => ctex('cd:navy', 1024, 128, (g, w, h) => {
-  const x = lettering(g, w, 'AUTOMOBILI', 'bold 74px Arial', '10px', (cx) => shield(g, cx, 64, 1.0, '#f4f5f6'));
-  g.fillStyle = '#f4f5f6'; g.fillText('AUTOMOBILI', x, 68);
-});
-const whiteFasciaTex = () => ctex('cd:white', 1024, 128, (g, w, h) => {
-  const x = lettering(g, w, 'ASSISTENZA', 'bold 70px Arial', '6px', (cx) => {
-    g.strokeStyle = '#8d9297'; g.lineWidth = 9; g.beginPath(); g.arc(cx, 64, 42, 0, 7); g.stroke();
-    g.fillStyle = '#c8202c'; g.beginPath(); g.arc(cx, 64, 22, 0, 7); g.fill();
-  });
-  g.fillStyle = '#c8202c'; g.fillText('ASSISTENZA', x, 68);
-});
-const wallEmblemTex = () => ctex('cd:wall', 512, 512, (g, w, h) => {
-  shield(g, 256, 210, 2.6, '#f4f5f6');
-  g.fillStyle = '#f4f5f6'; g.font = 'bold 64px Arial'; g.textAlign = 'center'; g.letterSpacing = '8px'; g.fillText('AUTOMOBILI', 256, 440);
-});
-const hoursTex = () => ctex('cd:hours', 256, 320, (g, w, h) => {
-  g.fillStyle = '#f4f5f6'; g.textAlign = 'center'; g.font = 'bold 34px Arial'; g.fillText('ORARI', w / 2, 46);
-  g.font = '22px Arial';
-  ['lun - ven', '8.30 - 12.30', '14.30 - 19.00', '', 'sabato', '9.00 - 12.30'].forEach((t, i) => g.fillText(t, w / 2, 96 + i * 34));
-  g.fillRect(40, 62, w - 80, 3);
-});
-const bannerTex = (k) => ctex('cd:banner' + k, 256, 600, (g, w, h) => {
-  g.fillStyle = k ? '#f2f3f4' : NAVY; g.fillRect(0, 0, w, h);
-  g.fillStyle = k ? '#c8202c' : '#f4f5f6'; g.textAlign = 'center';
-  if (!k) { shield(g, w / 2, 110, 1.3, '#f4f5f6'); g.font = 'bold 40px Arial'; g.fillText('NUOVI', w / 2, 260); g.fillText('MODELLI', w / 2, 310); g.font = '26px Arial'; g.fillText('vieni a provarli', w / 2, 380); }
-  else { g.font = 'bold 44px Arial'; g.fillText('TASSO', w / 2, 170); g.font = 'bold 150px Arial'; g.fillText('0%', w / 2, 320); g.fillStyle = NAVY; g.font = '26px Arial'; g.fillText('finanziamenti', w / 2, 400); g.fillText('su tutta la gamma', w / 2, 436); }
-  g.fillStyle = k ? NAVY : '#c8202c'; g.fillRect(0, h - 40, w, 40);
-});
-const officinaTex = () => ctex('cd:officina', 512, 96, (g, w, h) => {
-  g.fillStyle = '#f4f5f6'; g.font = 'bold 66px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.letterSpacing = '8px'; g.fillText('OFFICINA', w / 2, h / 2 + 3);
-});
-export const plaqueTex = (text, bg, fg) => ctex('cd:pl' + text + bg, 256, 96, (g, w, h) => {
-  g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.font = 'bold 30px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2, w - 16);
-});
-const usatoTex = () => ctex('cd:usato', 256, 360, (g, w, h) => {
-  g.fillStyle = '#f6f6f4'; g.fillRect(0, 0, w, h);
-  g.strokeStyle = '#8d9297'; g.lineWidth = 12; g.beginPath(); g.arc(w / 2, 120, 70, 0, 7); g.stroke();
-  g.fillStyle = '#c8202c'; g.beginPath(); g.arc(w / 2, 120, 36, 0, 7); g.fill();
-  g.font = 'bold 62px Arial'; g.textAlign = 'center'; g.fillText('USATO', w / 2, 262);
-  g.fillStyle = '#6a7076'; g.font = '28px Arial'; g.fillText('garantito', w / 2, 306);
-});
-const centroTex = () => ctex('cd:centro', 512, 420, (g, w, h) => {
-  g.fillStyle = '#383b3f'; g.fillRect(0, 0, w, h);
-  g.strokeStyle = '#55595e'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10);
-  g.fillStyle = '#d0202c'; // "A" rossa a nastro
-  g.beginPath(); g.moveTo(256, 50); g.lineTo(330, 200); g.lineTo(296, 200); g.lineTo(256, 118); g.lineTo(216, 200); g.lineTo(182, 200); g.closePath(); g.fill();
-  g.fillRect(214, 150, 84, 18);
-  g.fillStyle = '#f4f5f6'; g.font = 'bold 84px Arial'; g.textAlign = 'center'; g.fillText('Autocentro', w / 2, 300);
-  g.font = '30px Arial'; g.fillStyle = '#b9bec3'; g.letterSpacing = '6px'; g.fillText('VENDITA  ·  ASSISTENZA', w / 2, 360);
-});
-const poleTex = () => ctex('cd:pole', 256, 600, (g, w, h) => {
-  g.fillStyle = NAVY; g.fillRect(0, 0, w, h);
-  shield(g, w / 2, 120, 1.5, '#f4f5f6');
-  g.save(); g.translate(w / 2 + 22, 520); g.rotate(-Math.PI / 2); g.fillStyle = '#f4f5f6'; g.font = 'bold 58px Arial'; g.letterSpacing = '6px'; g.fillText('AUTOMOBILI', 0, 0); g.restore();
-});
-const bannerOffTex = () => ctex('cd:bannerOff', 1024, 256, (g, w, h) => {
-  g.fillStyle = '#f6f6f4'; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#1d3f8a'; g.fillRect(0, 0, w, 30); g.fillRect(0, h - 30, w, 30);
-  g.font = 'bold 120px Arial'; g.textBaseline = 'middle'; g.fillText('OFFICINA', 60, h / 2 + 4);
-  g.fillStyle = '#c8202c'; g.beginPath(); g.moveTo(700, 95); g.lineTo(880, 95); g.lineTo(880, 55); g.lineTo(980, 128); g.lineTo(880, 201); g.lineTo(880, 161); g.lineTo(700, 161); g.closePath(); g.fill();
-  for (const x of [18, w - 18]) for (const y of [50, h - 50]) { g.fillStyle = '#9a9a9a'; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); } // occhielli
-});
-const passoTex = () => ctex('cd:passo', 256, 384, (g, w, h) => {
-  g.fillStyle = '#f6f6f4'; g.fillRect(0, 0, w, h); g.strokeStyle = '#222'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
-  g.fillStyle = '#c8202c'; g.beginPath(); g.arc(w / 2, 120, 86, 0, 7); g.fill();
-  g.fillStyle = '#1d4f9a'; g.beginPath(); g.arc(w / 2, 120, 66, 0, 7); g.fill();
-  g.strokeStyle = '#c8202c'; g.lineWidth = 18; g.beginPath(); g.moveTo(w / 2 - 47, 73); g.lineTo(w / 2 + 47, 167); g.stroke();
-  g.fillStyle = '#222'; g.textAlign = 'center'; g.font = 'bold 34px Arial'; g.fillText('PASSO', w / 2, 260); g.fillText('CARRABILE', w / 2, 298);
-  g.font = '22px Arial'; g.fillText('aut. n. 137', w / 2, 344);
-});
+// ---------------------------------------------------------------- insegne (texture disegnate, scripts/insegne.py)
+const navyFasciaTex = () => insegna('cd_fascia_blu');
+const whiteFasciaTex = () => insegna('cd_fascia_bianca');
+const wallEmblemTex = () => insegna('cd_parete');
+const hoursTex = () => insegna('cd_orari');
+const bannerTex = (k) => insegna('cd_rollup_' + k);
+const officinaTex = () => insegna('cd_officina');
+export const plaqueTex = (text) => insegna(text === 'OFFICINA' ? 'cd_targa_officina' : 'cd_targa_accettazione');
+const usatoTex = () => insegna('cd_usato');
+const centroTex = () => insegna('cd_autocentro');
+const poleTex = () => insegna('cd_stele');
+const bannerOffTex = () => insegna('cd_striscione_officina');
+const passoTex = () => insegna('cd_passo');
 
 // ---------------------------------------------------------------- pezzi di facciata (nella terna corrente kit.base)
 export function win(kit, x, y, w, h, { roll = 0.35, door = false, sill = true, frame = FRAME, glass = '#283038', shutter = SHUT } = {}) {
@@ -192,6 +122,14 @@ export function sectional(kit, x0, x1, h, open = 0) { // portone sezionale a pan
 export function wallLamp(kit, x, y) {
   kit.box('dark', '#2e3236', x - 0.14, x + 0.14, y, y + 0.1, 0, 0.3);
   kit.box('matte', '#fff6d8', x - 0.11, x + 0.11, y - 0.005, y, 0.04, 0.27);
+}
+function barred(kit, x, y, w, hh) { // finestra con l'inferriata a sbarre verticali e il davanzale
+  kit.box('glass', '#2a343c', x - w / 2, x + w / 2, y, y + hh, 0, 0.02);
+  kit.box('matte', '#d9dcde', x - w / 2 - 0.06, x + w / 2 + 0.06, y - 0.06, y + hh + 0.06, 0, 0.04);
+  kit.box('glass', '#2a343c', x - w / 2, x + w / 2, y, y + hh, 0.04, 0.045);
+  kit.box('matte', '#b9bcbe', x - w / 2 - 0.1, x + w / 2 + 0.1, y - 0.1, y - 0.04, 0, 0.14);
+  for (let k = x - w / 2 + 0.1; k < x + w / 2 - 0.05; k += 0.12) kit.box('dark', '#2e3236', k - 0.01, k + 0.01, y - 0.02, y + hh + 0.02, 0.08, 0.1);
+  for (const yy of [y + 0.05, y + hh - 0.05]) kit.box('dark', '#2e3236', x - w / 2 - 0.04, x + w / 2 + 0.04, yy - 0.015, yy + 0.015, 0.08, 0.11);
 }
 function bollard(kit, x, z) {
   geo(kit, 'matte', cyl(0.09, 0.09, 1.0), '#e2b51c', x, 0.5, z);
@@ -391,7 +329,7 @@ function office(kit, bd, ctx) {
 function annex(kit, bd, ctx) {
   const sc = ctx.scene;
   const others = [SHOWROOM_P, OFFICE_P].map((p) => p.map(W));
-  const pieces = [[ANNEX_W, 3.8, 'w'], [ANNEX_N, 5.0, 'n'], [ANNEX_E, 3.8, 'e']];
+  const pieces = [[ANNEX_W, 3.8, 'w'], [ANNEX_N, 4.0, 'n'], [ANNEX_E, 3.8, 'e']];
   for (const [P, h, tag] of pieces) {
     extrude(kit, P, 0, h, 'matte', ANNEX);
     const blind = [...others, ...pieces.filter((q) => q[0] !== P).map((q) => q[0].map(W))];
@@ -402,14 +340,18 @@ function annex(kit, bd, ctx) {
       kit.box('matte', '#454a50', -0.02, L + 0.02, 0, 0.35, 0.02, 0.04);
       kit.box('matte', COPE, -0.05, L + 0.05, h, h + 0.1, -0.3, 0.07);
       const east = e.N[0] > 0.7, south = e.N[1] > 0.7, north = e.N[1] < -0.7, west = e.N[0] < -0.7;
-      if (tag === 'e' && east) { // accettazione officina verso la strada laterale
-        win(kit, 2.0, 1.0, 1.4, 1.3, { roll: 0, frame: ALU, sill: true });
-        glassDoor(kit, 4.9, 1.1, 2.3, { y: 0.05 });
-        kit.box('matte', '#9aa0a6', 4.1, 5.7, 2.55, 2.65, 0, 0.9);                     // pensilina
-        decal(sc, e.M, 6.05, 1.75, 0.03, 0.5, 0.19, plaqueTex('ACCETTAZIONE', '#1d3f8a', '#f4f5f6'));
-        wallLamp(kit, 4.9, 2.9);
-        win(kit, 7.8, 1.0, 1.4, 1.3, { roll: 0, frame: ALU });
-        kit.box('matte', '#e9eaeb', 9.0, 9.8, 0.5, 1.1, 0.02, 0.32);                    // pompa di calore
+      if (tag === 'e' && east) { // fronte sulla strada laterale (rilievo 2025): pluviale, porta di servizio, finestre con l'inferriata, bocca di lupo
+        kit.box('metal', '#7d838a', 0.22, 0.32, 0, h + 0.05, 0.02, 0.12); kit.box('metal', '#7d838a', 0.18, 0.36, 0.0, 0.25, 0.02, 0.3); // pluviale col gomito
+        // porta di servizio: telaio scuro, vetro a tutta altezza, soglia in pietra e targa blu
+        kit.box('matte', '#2b2f33', 1.55, 2.65, 0.08, 2.38, 0, 0.06); kit.box('glass', '#2a3640', 1.65, 2.55, 0.2, 2.28, 0.06, 0.07);
+        kit.box('matte', '#2b2f33', 1.65, 2.55, 1.05, 1.11, 0.06, 0.08); kit.box('metal', '#c4c8cc', 2.38, 2.42, 0.95, 1.25, 0.08, 0.13);
+        kit.box('matte', '#b9b6ae', 1.45, 2.75, 0, 0.08, 0, 0.42); decal(sc, e.M, 3.05, 1.7, 0.03, 0.34, 0.34, insegna('cd_marchio_blu'));
+        barred(kit, 4.8, 1.25, 0.9, 0.95);                       // finestrella del bagno
+        barred(kit, 7.5, 1.2, 1.7, 1.0);                         // finestra dell'ufficio
+        kit.box('dark', '#26292c', 6.9, 8.1, 0, 0.85, 0.02, 0.32); kit.box('matte', '#3a3e42', 6.85, 8.15, 0.85, 0.9, 0.02, 0.36); // bocca di lupo dello scantinato
+        for (let x = 6.98; x < 8.06; x += 0.09) kit.box('metal', '#5d6267', x - 0.012, x + 0.012, 0.05, 0.82, 0.31, 0.34);
+        kit.box('matte', '#e9eaeb', 9.05, 9.85, 0.25, 0.95, 0.02, 0.34); kit.box('dark', '#45494d', 9.2, 9.7, 0.4, 0.8, 0.34, 0.35); // unità esterna del condizionatore
+        kit.box('matte', '#eceeef', 5.9, 6.25, 2.75, 2.97, 0.02, 0.2); kit.box('dark', '#1e2124', 6.0, 6.15, 2.8, 2.9, 0.2, 0.26); // telecamera
       }
       if (tag === 'e' && south) { // testata verso il piazzale
         glassDoor(kit, 1.15, 1.0, 2.3, { y: 0.05 });
@@ -421,21 +363,49 @@ function annex(kit, bd, ctx) {
         kit.box('dark', '#3a3e42', 0, L, h + 1.06, h + 1.12, -0.19, -0.12);
         for (let x = 0; x <= L; x += Math.max(1.4, L / Math.ceil(L / 1.8))) kit.box('dark', '#3a3e42', x - 0.03, x + 0.03, h + 0.1, h + 1.12, -0.19, -0.12);
       }
-      if (tag === 'n' && east) { // l'officina: portone sezionale alzato a metà verso la strada laterale
-        sectional(kit, 0.9, 4.7, 3.7, 2.4);
-        kit.box('matte', '#1d3f8a', 0.9, 4.7, 3.95, 4.65, 0.02, 0.16);
-        decal(sc, e.M, 2.8, 4.3, 0.165, 3.4, 0.64, officinaTex());
-        glassDoor(kit, 6.3, 1.0, 2.2, { y: 0.05, frame: '#5a6068' });
-        wallLamp(kit, 2.8, 4.75); wallLamp(kit, 7.3, 2.6);
-        bollard(kit, 0.5, 0.35); bollard(kit, 5.1, 0.35);
-        kit.box('matte', '#c62828', 7.5, 7.85, 1.3, 1.65, 0.02, 0.05);                    // cartello dell'estintore
-        kit.box('matte', '#b02020', 7.55, 7.8, 0.9, 1.25, 0.06, 0.2);
+      if (tag === 'n' && east) { // portale dell'accettazione in fondo a nord: cornice grigio chiaro in rilievo col varco scuro e la scritta
+        const P0 = L - 4.3, P1 = L - 0.75, PH = h + 0.45, PC = '#c6cacd';
+        kit.box('metal', '#7d838a', 0.25, 0.35, 0, h + 0.05, 0.02, 0.12);                // pluviale all'attacco con l'ala est
+        kit.box('plaster', PC, P0, P1, 0, PH, 0.02, 0.4);                                 // massa del portale
+        kit.box('matte', '#b4b8bb', P0 - 0.03, P1 + 0.03, PH, PH + 0.08, 0, 0.44);        // scossalina del portale
+        kit.box('dark', '#15171a', P0 + 0.45, P1 - 0.45, 0, 3.35, 0.39, 0.405);          // varco
+        kit.box('matte', '#3d4247', P0 + 0.5, P1 - 0.5, 0, 3.3, 0.12, 0.16);             // portone in fondo al varco
+        for (let y = 0.55; y < 3.3; y += 0.55) kit.box('dark', '#2a2e32', P0 + 0.5, P1 - 0.5, y - 0.015, y + 0.015, 0.16, 0.17);
+        for (const x of [P0 + 0.45, P1 - 0.45]) kit.box('matte', '#aeb2b5', x - 0.03, x + 0.03, 0, 3.35, 0.36, 0.42); // spallette
+        kit.box('matte', '#aeb2b5', P0 + 0.42, P1 - 0.42, 3.32, 3.38, 0.36, 0.42);
+        kit.box('matte', '#9da1a4', P0 + 0.45, P1 - 0.45, 0, 0.04, 0.0, 1.1);            // soglia in cemento
+        decal(sc, e.M, (P0 + P1) / 2, 3.88, 0.405, 2.9, 0.72, insegna('cd_accettazione'));
+        decal(sc, e.M, P0 - 0.45, 3.15, 0.03, 0.42, 0.42, insegna('cd_marchio_blu'));   // targa del marchio sul muro scuro
+        decal(sc, e.M, P1 - 0.2, 1.65, 0.405, 0.26, 0.26, insegna('cd_marchio_bianco'));
+        kit.box('matte', '#f2f3f3', P1 - 0.34, P1 - 0.06, 1.05, 1.3, 0.405, 0.43);       // citofono
+        wallLamp(kit, (P0 + P1) / 2, 3.42);
+        barred(kit, 1.8, 1.2, 1.5, 1.0);                                                  // finestra fra l'ala est e il portale
+        bollard(kit, P0 - 0.25, 0.55); bollard(kit, P1 + 0.25, 0.55);
+        kit.box('matte', '#c62828', P1 + 0.1, P1 + 0.42, 1.3, 1.62, 0.02, 0.05);          // cartello dell'estintore
       }
       if (tag === 'n' && north) { for (const x of [5, 12]) sectional(kit, x, x + 4, 3.7); for (const x of [17.5, 20, 22.5]) win(kit, x, 2.6, 1.6, 0.8, { roll: 0, frame: ALU, sill: false }); }
       if (west) for (let x = 1.6; x < L - 1.2; x += 2.6) win(kit, x, 2.5, 1.8, 0.7, { roll: 0, frame: ALU, sill: false }); // finestre a nastro
       if (tag === 'w' && west) { kit.box('metal', '#8f959b', L - 1.6, L - 0.6, 0, 2.15, 0, 0.05); kit.box('matte', '#1f8a3a', L - 1.3, L - 0.9, 2.3, 2.5, 0.02, 0.05); }
     }
   }
+  // terrazza sull'ala est: parabole, tavolino con le sedie, faro su palo col braccio verso la strada
+  { const Ee = framesOf(ANNEX_E).find((e) => e.N[0] > 0.7), y0 = 3.8; kit.base = Ee.M;
+    for (const [x, r] of [[1.6, 0.32], [2.5, 0.38], [3.4, 0.3]]) {
+      kit.box('metal', '#9aa0a5', x - 0.03, x + 0.03, y0, y0 + 0.9, -3.1, -3.04); kit.box('metal', '#9aa0a5', x - 0.25, x + 0.25, y0, y0 + 0.04, -3.3, -2.85);
+      const g = new THREE.CylinderGeometry(r, r * 0.92, 0.06, 16); g.rotateX(Math.PI / 2 - 0.5); g.rotateY(0.6); geo(kit, 'matte', g, '#e9eaeb', x, y0 + 0.95, -2.95);
+      kit.box('dark', '#3a3e42', x - 0.02, x + 0.02, y0 + 0.9, y0 + 1.0, -2.95, -2.6); }
+    kit.box('dark', '#3a3e42', 7.2, 8.2, y0 + 0.72, y0 + 0.76, -2.4, -1.6); kit.box('dark', '#3a3e42', 7.67, 7.73, y0, y0 + 0.72, -2.03, -1.97); // tavolino
+    for (const [x, z] of [[6.75, -2.0], [8.65, -2.0]]) { kit.box('dark', '#4a4e52', x - 0.22, x + 0.22, y0 + 0.43, y0 + 0.47, z - 0.22, z + 0.22); kit.box('dark', '#4a4e52', x - 0.22, x + 0.22, y0 + 0.47, y0 + 0.9, z + (x < 7.5 ? -0.22 : 0.18), z + (x < 7.5 ? -0.18 : 0.22));
+      for (const dx of [-0.18, 0.18]) for (const dz of [-0.18, 0.18]) kit.box('dark', '#4a4e52', x + dx - 0.015, x + dx + 0.015, y0, y0 + 0.43, z + dz - 0.015, z + dz + 0.015); }
+    for (const x of [5.2, 9.6]) { kit.box('matte', '#8a8e90', x - 0.25, x + 0.25, y0, y0 + 0.45, -0.75, -0.3); const g = new THREE.IcosahedronGeometry(0.38, 1); g.translate(x, y0 + 0.75, -0.52); kit.add('leaf', g, '#4f6e3a'); } // vasi
+    kit.box('metal', '#8f959b', 4.4, 4.52, y0, y0 + 4.6, -0.6, -0.48); kit.box('metal', '#8f959b', 4.42, 4.5, y0 + 4.45, y0 + 4.53, -0.54, 0.9); // faro su palo
+    kit.box('dark', '#3a3e42', 4.26, 4.66, y0 + 4.2, y0 + 4.5, 0.75, 1.15); kit.box('matte', '#fff4d6', 4.29, 4.63, y0 + 4.19, y0 + 4.2, 0.78, 1.12); }
+  // STOP all'uscita dell'accettazione, sull'aiuoletta col cordolo
+  { const Ne = framesOf(ANNEX_N).find((e) => e.N[0] > 0.7); kit.base = Ne.M; const x = Ne.L - 2.6;
+    kit.box('matte', '#c9c6be', x - 0.9, x + 0.9, 0, 0.15, 2.2, 3.4); kit.box('leaf', '#6f8a46', x - 0.8, x + 0.8, 0.15, 0.2, 2.3, 3.3);
+    kit.box('metal', '#9aa0a5', x - 0.035, x + 0.035, 0.15, 2.6, 2.76, 2.84);
+    decal(sc, Ne.M, x, 2.25, 2.86, 0.6, 0.6, insegna('cd_stop'));
+    kit.box('metal', '#8a8e92', x - 0.27, x + 0.27, 1.98, 2.52, 2.84, 2.85); }
   kit.base = new THREE.Matrix4();
   bd.h = 5.2; if (bd.collider) bd.collider.height = bd.h;
 }
@@ -584,7 +554,5 @@ export function dealerLot(o) {
     col.addPolygon(boxPolyRot(x, -y, 0.95, 2.1, rot), 1.4);
     if (++n > 46) break;
   }
-  // l'auto in accettazione davanti al portone dell'officina
-  { const m = makeCarModel('#f1f2f1', 'wagon'), x = 569.4, y = 551.2, rot = Math.atan2(-0.99, 0.14); m.position.set(x, 0.02, -y); m.rotation.y = rot; addStaticCar(m); col.addPolygon(boxPolyRot(x, -y, 0.95, 2.1, rot), 1.4); }
   I();
 }

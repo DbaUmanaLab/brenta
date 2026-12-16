@@ -17,6 +17,8 @@ import { DS_CUSTOM, distributoreLots } from './distributore.js';
 import { MALL_CUSTOM } from './marconimall.js';
 import { DEALER_CUSTOM, dealerLot } from './concessionaria.js';
 import { CONDO_CUSTOM, BLOCK_SHED_ID, condoPrepare } from './condominio.js';
+import { insegna } from './insegne.js';
+import { NEGOZI_CUSTOM, negoziLot, G_ID } from './negozi.js';
 
 // ---------------------------------------------------------------- asse stradale
 class Chain {
@@ -2458,8 +2460,6 @@ const ME_SPECS = {
   367672950: { h: 7.6, floors: 2, wall: '#f2efe8', trim: '#e9e4da', shutter: '#8a6a4a', shutterType: 'roller', balcony: true, railCol: '#f2f2ee', ...ME_ROOF },
   367673856: { h: 7.0, floors: 2, wall: '#f4f4f0', trim: '#d9d9d4', shutter: '#5a5e62', shutterType: 'roller', roof: 'flat' },
   367674992: { h: 7.4, floors: 2, groundH: 3.0, blank: true, wall: '#d8d2c6', trim: '#bdb9b0', roof: 'flat', decorate: gxRawFrame },
-  367671666: { ...ME_SHOPS, wall: '#ece6da' },
-  367675970: { ...ME_SHOPS, wall: '#e9dcc4' },
   367674264: { ...ME_SHOPS, wall: '#f0ece4', floors: 3, h: 10 },
 };
 
@@ -2824,8 +2824,6 @@ const SV_SPECS = {
   367675531: { h: 7.5, floors: 2, groundH: 3.6, ground: 'showroom', wall: '#efeee8', trim: '#b8b8b2', shutter: '#cfcdc6', shutterType: 'roller', roof: 'flat' },
   367674139: { h: 7.0, floors: 2, wall: '#b9bab6', trim: '#e2e2de', shutter: '#5a5e62', shutterType: 'roller', roof: 'hip', roofCol: '#6e6a64', eave: 1.4, pitch: 0.15 },
   367675333: { h: 7.2, floors: 2, groundH: 3.2, wall: '#efe6d6', trim: '#e08a4a', plinth: '#e08a4a', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, balcony: true, railCol: '#efeee8', decorate: outerStair('#efeee8', '#efeee8') },
-  367671067: { h: 6.8, floors: 2, groundH: 3.4, ground: 'showroom', wall: '#f0efea', trim: '#d8d6cf', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, roofCol: '#6e6a64' },
-  367674487: { h: 8.0, floors: 2, groundH: 3.6, ground: 'shops', wall: '#ece6d6', trim: '#f4efe4', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, longBalcony: [1], railCol: '#3a3a38' },
   // via Cittadella Vigodarzere
   367672884: { h: 8.6, floors: 2, groundH: 3.8, wall: '#cdb88c', trim: '#bfae88', shutter: '#6a4a30', shutterType: 'wood', ...CH_GABLE, roofCol: '#8a5a44', decorate: oldHouse },
   367674694: { h: 7.0, floors: 2, wall: '#b89a7a', trim: '#a88a6a', shutter: '#6a4a30', shutterType: 'wood', ...CH_GABLE, roofCol: '#9a5a44' },
@@ -2842,8 +2840,6 @@ const SV_SPECS = {
   367671070: { h: 7.6, floors: 2, groundH: 3.2, wall: '#efede6', trim: '#e2ddd2', shutter: '#a83a2a', shutterType: 'roller', ...CH_ROOF, longBalcony: [1], railCol: '#efede6', decorate: awningFront('#e9e6de') },
   367671967: { h: 8.8, floors: 3, groundH: 2.8, wall: '#d6cdbf', trim: '#c46a50', plinth: '#c46a50', shutter: '#e9e6de', shutterType: 'roller', ...CH_ROOF, longBalcony: [1], railCol: '#3a3a38', decorate: winAwnings(['#2e6a5a', '#e9e6de'], [0, 1]) },
   367671825: { h: 8.8, floors: 3, groundH: 2.8, wall: '#e6d4b8', trim: '#d88a50', plinth: '#d88a50', shutter: '#e9e6de', shutterType: 'roller', ...CH_ROOF, longBalcony: [1], railCol: '#3a3a38', decorate: winAwnings(['#c8703a', '#efe9de'], [0, 1]) },
-  367671510: { h: 2.9, floors: 1, groundH: 2.9, blank: true, wall: '#c4c0b6', trim: '#aeaaa0', roof: 'flat' },
-  367675019: { h: 7.4, floors: 2, wall: '#e8dca0', trim: '#f2ead0', shutter: '#8a6a4a', shutterType: 'roller', roof: 'flat' },
   367675878: { h: 6.5, floors: 2, groundH: 3.2, ground: 'garage', garage: '#b8b2a0', garages: 2, wall: '#e4dcb8', trim: '#cfc6a8', shutter: '#cfcdc6', shutterType: 'roller', roof: 'flat' },
   367675415: { h: 3.0, floors: 1, groundH: 3.0, blank: true, wall: '#c9c4b8', trim: '#aeaaa0', roof: 'gable', roofCol: '#9a9a96', eave: 0.3, pitch: 0.15 },
   367674703: { h: 7.0, floors: 2, wall: '#d8cbb8', trim: '#4e4640', plinth: '#8a3a2a', shutter: '#5a4a40', shutterType: 'roller', roof: 'hip', roofCol: '#4e4640', eave: 1.8, pitch: 0.05 },
@@ -4814,7 +4810,7 @@ function piazzettaCavalleria({ kit, col, scene, pole, planeMesh, tryTree }) { //
 }
 
 const SPECS = { ...VC_SPECS, ...VV_SPECS, ...MC_SPECS, ...RM_SPECS, ...DT_SPECS, ...MG_SPECS, ...GX_SPECS, ...VR_SPECS, ...ME_SPECS, ...MB_SPECS, ...CH_SPECS, ...MZ_SPECS, ...SV_SPECS, ...SUD_SPECS, ...BP_SPECS, ...FN_SPECS, ...CQ_SPECS, ...PZ_SPECS, ...MZE_SPECS };
-const CUSTOM = { 367671231: clockPavilion, 367670895: greenhouse, ...MALL_CUSTOM, ...DEALER_CUSTOM, ...CONDO_CUSTOM, ...MC_CUSTOM, ...VR_CUSTOM, ...MB_CUSTOM, ...SUD_CUSTOM, ...PZ_CUSTOM, ...MZE_CUSTOM, ...DS_CUSTOM };
+const CUSTOM = { 367671231: clockPavilion, 367670895: greenhouse, ...MALL_CUSTOM, ...DEALER_CUSTOM, ...NEGOZI_CUSTOM, ...CONDO_CUSTOM, ...MC_CUSTOM, ...VR_CUSTOM, ...MB_CUSTOM, ...SUD_CUSTOM, ...PZ_CUSTOM, ...MZE_CUSTOM, ...DS_CUSTOM };
 const FENCE_STYLE = {
   367670644: 'pebble', 367673365: 'pebble', 367670120: 'hedge',
   367671560: 'brickPebble', 367674105: 'hedge', 367671057: 'modern', 367672707: 'modern', 367670084: 'modern',
@@ -5517,7 +5513,7 @@ function meExtras(o) { // via Marconi est
   const outR = (s) => { const co = cycleOff(chain.at(s), 1); return co ? co + 1.3 : W2 + 0.8; }; // oltre la ciclabile
   // lampioni sul lato della ciclabile; a due bracci davanti ai negozi
   for (let s = 8; s < chain.len - 5; s += 34) if (s < 236 || s > 300) lamp(s, 1, outR(s));
-  for (let s = 246; s < 300; s += 24) { const { q, x, y } = at(s, 1, outR(s)); if (!inBuilding(x, y) && otherDist(x, y) > 2) { twinLamp(kit, x, y, q.tx, q.ty); col.addPolygon(boxPolyRot(x, -y, 0.2, 0.2, 0), 9); } }
+  for (let s = 246; s < 300; s += 24) { const { q, x, y } = at(s, 1, W2 + 1.1); /* nell'aiuola fra strada e ciclabile */ if (!inBuilding(x, y) && otherDist(x, y) > 2) { twinLamp(kit, x, y, q.tx, q.ty); col.addPolygon(boxPolyRot(x, -y, 0.2, 0.2, 0), 9); } }
   pole(...facing(100, 1, outR(100), false), ['limit30']);
 
   // --- distributore (s 140-232, lato sud-est), rilievo Street View 2023: piazzale aperto dietro la striscia d'erba con le barriere,
@@ -5537,7 +5533,8 @@ function meExtras(o) { // via Marconi est
     }
     const p = at(145, 1, W2 + 3.2); col.addPolygon(boxPolyRot(p.x + TX, -p.y - TY, 0.5, 1.8, Math.atan2(p.q.ty, p.q.tx)), 7.5);
   }
-  distributoreLots(o, { streetHelpers, boxPolyRot }); // pensiline, officina, autolavaggio, bar, villa, supermercato, negozi (distributore.js)
+  distributoreLots(o, { streetHelpers, boxPolyRot }); // pensiline, officina, autolavaggio, bar, villa, supermercato (distributore.js)
+  negoziLot(o, { local, at, facing, flat, stall }); // piazzale, ciclabile, archetti e attraversamenti davanti ai negozi (negozi.js)
   // barriere a U rosse sul bordo della striscia d'erba, aperte agli ingressi
   for (let s = 140; s < 230; s += 2) {
     if ((s > 146 && s < 158) || (s > 188 && s < 200) || (s > 214 && s < 226)) continue;
@@ -6207,7 +6204,7 @@ function mallExtras(o) { // parcheggio, aiuole, alberi, lampioni, auto, totem, r
     const P = [['', '#e9ebec', '#2f9b46', 'Supermercato'], ['', '#17243a', '#f0a51e', 'MODA'], ['', '#c8202c', '#f4f4f0', 'Calzature'], ['', '#f4f4f0', '#3a3a3a', 'Bar'], ['', '#f4f4f0', '#1d4f9a', 'Farmacia'], ['', '#f4f4f0', '#3a3a3a', 'ORARI 8:30 - 20:00']];
     P.forEach(([, bg, fg, t], i) => {
       const y0 = 11.6 - i * 1.75;
-      for (const sd of [-1, 1]) panelMesh(M, 0, y0, sd * 0.46, 1.9, 1.5, textTex(t, { bg, fg, w: 256, h: 202, font: t.length > 12 ? 'bold 26px Arial' : 'bold 40px Arial' }), sd < 0 ? Math.PI : 0);
+      for (const sd of [-1, 1]) panelMesh(M, 0, y0, sd * 0.46, 1.9, 1.5, insegna('vc_pylon_' + i), sd < 0 ? Math.PI : 0);
     });
     col.addPolygon(boxPolyRot(x, -y, 1.15, 0.5, a), 13.5);
   };
@@ -6220,8 +6217,8 @@ function mallExtras(o) { // parcheggio, aiuole, alberi, lampioni, auto, totem, r
     kit.box('matte', '#c8202c', -0.2, 0.2, 3.6, 5.3, -1.6, 0.1);
     I();
     for (const sd of [-1, 1]) {
-      panelMesh(M, sd * 0.21, 6.7, -0.75, 1.9, 2.4, textTex('Discount', { bg: '#cddc2c', fg: '#2f9b46', w: 256, h: 324, font: 'bold italic 54px Arial' }), sd * Math.PI / 2);
-      panelMesh(M, sd * 0.21, 4.45, -0.75, 1.6, 1.6, textTex('OFFERTE', { bg: '#c8202c', fg: '#f4f4f0', w: 256, h: 256, font: 'bold 52px Arial' }), sd * Math.PI / 2);
+      panelMesh(M, sd * 0.21, 6.7, -0.75, 1.9, 2.4, insegna('vc_discount_totem'), sd * Math.PI / 2);
+      panelMesh(M, sd * 0.21, 4.45, -0.75, 1.6, 1.6, insegna('vc_offerte'), sd * Math.PI / 2);
     }
     col.addPolygon(boxPolyRot(x, -y + 0.75, 0.25, 1.0, 0), 8);
   }
@@ -6233,7 +6230,7 @@ function mallExtras(o) { // parcheggio, aiuole, alberi, lampioni, auto, totem, r
     for (const x0 of [-3.62, 3.62]) kit.box('matte', '#c8202c', x0 - 0.04, x0 + 0.04, 1.1, 2.1, -1.0, 1.0);
     for (let k = -3.1; k < 3.2; k += 0.5) kit.box('metal', '#c8c8c4', k - 0.2, k + 0.2, 0.3, 1.0, -0.42, 0.42);
     I();
-    for (const sx of [-1, 1]) panelMesh(M, sx * 3.67, 1.6, 0, 1.9, 0.95, textTex('PREZZI BASSI', { bg: '#c8202c', fg: '#f4f4f0', w: 256, h: 128, font: 'bold 40px Arial' }), sx * Math.PI / 2);
+    for (const sx of [-1, 1]) panelMesh(M, sx * 3.67, 1.6, 0, 1.9, 0.95, insegna('vc_prezzibassi'), sx * Math.PI / 2);
     col.addPolygon(boxPolyRot(x, -y, 3.6, 1.1, a), 2.5);
   };
   for (const [x, y, a] of shelters) cartShelter(x, y, a);
@@ -6271,14 +6268,14 @@ function mallExtras(o) { // parcheggio, aiuole, alberi, lampioni, auto, totem, r
     for (const sd of [-1, 1]) panelMesh(T, 0, y0 + h / 2, sd * 0.09, w - 0.1, h - 0.1, tex, sd < 0 ? Math.PI : 0);
     const p = at(s, -1, off); col.addPolygon(boxPolyRot(p.x, -p.y, w / 2, 0.15, 0), y0 + h);
   };
-  signPole(74, o.W2 + 2.4, 1.5, 2.1, 1.2, textTex('MARKET', { bg: '#1f8a4a', fg: '#f4f4f0', w: 256, h: 358, font: 'bold 52px Arial' }));
+  signPole(74, o.W2 + 2.4, 1.5, 2.1, 1.2, insegna('vc_market'));
   {
     const T = local(165, -1, o.W2 + 6); kit.base = T;
     kit.box('matte', '#8a3a24', -0.25, 0.25, 0, 5.8, -0.25, 0.25);                  // palo rosso ruggine piegato a L
     kit.box('matte', '#8a3a24', -0.25, 1.4, 5.5, 6.0, -0.25, 0.25);
     kit.box('dark', '#2a2a2c', -1.6, 1.6, 6.0, 8.2, -0.15, 0.15);                    // cartellone
     I();
-    for (const sd of [-1, 1]) panelMesh(T, 0, 7.1, sd * 0.16, 3.0, 2.0, textTex('VENDESI', { bg: '#f4f4f0', fg: '#c8202c', w: 384, h: 256, font: 'bold 64px Arial' }), sd < 0 ? Math.PI : 0);
+    for (const sd of [-1, 1]) panelMesh(T, 0, 7.1, sd * 0.16, 3.0, 2.0, insegna('vc_vendesi'), sd < 0 ? Math.PI : 0);
     const p = at(165, -1, o.W2 + 6); col.addPolygon(boxPolyRot(p.x, -p.y, 0.3, 0.3, 0), 8.2);
   }
   {
@@ -6288,8 +6285,8 @@ function mallExtras(o) { // parcheggio, aiuole, alberi, lampioni, auto, totem, r
     kit.box('matte', '#2f8a3a', -1.05, 1.05, 5.4, 6.9, -0.38, 0.38);
     I();
     for (const sd of [-1, 1]) {
-      panelMesh(T, 0, 8.0, sd * 0.39, 1.95, 1.9, textTex('BRICO', { bg: '#2a2a2c', fg: '#f4f4f0', w: 256, h: 248, font: 'bold 64px Arial' }), sd < 0 ? Math.PI : 0);
-      panelMesh(T, 0, 6.15, sd * 0.39, 1.95, 1.4, textTex('GIARDINO', { bg: '#2f8a3a', fg: '#f4f4f0', w: 256, h: 184, font: 'bold 44px Arial' }), sd < 0 ? Math.PI : 0);
+      panelMesh(T, 0, 8.0, sd * 0.39, 1.95, 1.9, insegna('vc_brico'), sd < 0 ? Math.PI : 0);
+      panelMesh(T, 0, 6.15, sd * 0.39, 1.95, 1.4, insegna('vc_giardino'), sd < 0 ? Math.PI : 0);
     }
     const p = at(200, -1, o.W2 + 7); col.addPolygon(boxPolyRot(p.x, -p.y, 1.0, 0.4, 0), 9);
   }
@@ -6585,7 +6582,7 @@ const STREETS = [
   {
     key: 'marconiEst', W2: 3.25,
     route: [[342, 297], [652.7, 577.0]], // da via Verdi verso nord-est (vertice OSM dopo l'ampliamento della mappa a est): destra = sud-est
-    claim: [1421123465, BLOCK_SHED_ID], // condominio bianco e rimessa in blocchi (condominio.js)
+    claim: [1421123465, BLOCK_SHED_ID, 367670251, 367671067, G_ID], // condominio bianco e rimessa in blocchi (condominio.js), officina della concessionaria e retro dei negozi (baricentri oltre 34 m)
     prepare: condoPrepare, // rampa dell'autorimessa scavata nel terreno
     sidewalk: (q, s) => (s > 4 ? 1 : false),
     fence: () => true,
@@ -6596,9 +6593,7 @@ const STREETS = [
       { sd: -1, s0: 135, s1: 150, style: 'none' },                     // vialetto col cedro
       { sd: -1, s0: 150, s1: 188, style: 'pebbleLow', gate: false },   // muro in sassi sotto i cedri
       { sd: -1, s0: 190, s1: 221, style: 'none' },                     // villa moderna: muretto e siepe alta (distributore.js)
-      { sd: -1, s0: 236, s1: 262, style: 'pipeRail', gate: false },    // parcheggio del supermercato
-      { sd: -1, s0: 262, s1: 272, style: 'none' },
-      { sd: -1, s0: 272, s1: 300, style: 'pipeRail', gate: false },
+      { sd: -1, s0: 236, s1: 300, style: 'pipeRail', gate: false },    // parcheggio del supermercato: ringhiera continua (si entra dalla strada di servizio)
       { sd: -1, s0: 300, s1: 330, style: 'none' },                     // concessionaria (concessionaria.js)
       { sd: -1, s0: 331.5, s1: 388, style: 'ccWeldMesh', gate: false }, // parcheggio e prato del condominio bianco: rete elettrosaldata bianca
       { sd: -1, s0: 390, s1: 404, style: 'mesh', gate: false },        // orti lungo il fosso, rete verde
@@ -6617,6 +6612,7 @@ const STREETS = [
       { sd: 1, s0: 398, s1: 418, style: 'photinia', gate: false },
     ],
     junctionFrom: 10,
+    zebraS: [235], // strisce davanti ai negozi, col palo a sbraccio e il cartello luminoso (negozi.js)
     polesFrom: false,
     gardenTrees: 0.05,
     extras: meExtras,
@@ -7445,8 +7441,8 @@ function buildStreet(scene, world, def, P, kit, ctx) {
   };
   ctx.scene = scene;
   ctx.sign = (F, x, y, z, w, h, text, o = {}) => {
-    const tex = textTex(text, { ...o, w: 512, h: o.h ?? Math.round(512 * h / w) });
-    const m = planeMesh(w, h, tex, !o.bg);
+    const tex = o.img ? insegna(o.img) : textTex(text, { ...o, w: 512, h: o.h ?? Math.round(512 * h / w) });
+    const m = planeMesh(w, h, tex, o.img ? !!o.alpha : !o.bg);
     m.matrix.copy(F.M).multiply(new THREE.Matrix4().makeTranslation(x, y, z));
     scene.add(m); flat.push(m);
   };

@@ -13,6 +13,7 @@
 //    linea elettrica; la rete elettrosaldata bianca lungo via Marconi è lo stile di recinzione 'ccWeldMesh' (viachiesa.js).
 // Terna del condominio: a verso est lungo la testata sud, b verso nord lungo il fronte est, origine nell'angolo sud-ovest.
 import * as THREE from 'three';
+import { insegna } from './insegne.js';
 import { W, edgesOf, facadeFrame, boxPolyRot } from './landmarks.js';
 import { makeCarModel, addStaticCar } from './vehicle.js';
 import { addGroundHole, addGroundLayer } from './underpass.js';
@@ -71,28 +72,10 @@ function collide(col, P, Q, h = 1.5, hw = 0.15) {
 }
 
 // ---------------------------------------------------------------- texture
-const numberTex = () => ctex('co:num', 128, 128, (g, w, h) => {
-  g.fillStyle = '#2a5a9a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f4f4f2'; g.lineWidth = 6; g.strokeRect(8, 8, w - 16, h - 16);
-  g.fillStyle = '#f4f4f2'; g.font = 'bold 72px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('12', w / 2, h / 2 + 4);
-});
-const mailTex = () => ctex('co:mail', 256, 256, (g, w, h) => {
-  g.fillStyle = '#4a4f55'; g.fillRect(0, 0, w, h);
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) {
-    const x = 10 + c * 82, y = 10 + r * 60; g.fillStyle = '#5c6268'; g.fillRect(x, y, 74, 52);
-    g.fillStyle = '#202326'; g.fillRect(x + 10, y + 8, 54, 6); g.fillStyle = '#e8e8e4'; g.fillRect(x + 20, y + 26, 34, 12);
-  }
-});
-const intercomTex = () => ctex('co:intercom', 96, 256, (g, w, h) => {
-  g.fillStyle = '#b9bdc0'; g.fillRect(0, 0, w, h); g.fillStyle = '#1c1e20'; g.fillRect(18, 14, 60, 44);
-  for (let i = 0; i < 8; i++) { g.fillStyle = '#e9ebec'; g.fillRect(14, 72 + i * 20, 52, 14); g.fillStyle = '#6a6e72'; g.beginPath(); g.arc(76, 79 + i * 20, 6, 0, 7); g.fill(); }
-});
-const wheelTex = (bg) => ctex('co:wheel' + bg, 128, 128, (g, w, h) => {
-  if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); }
-  g.fillStyle = '#f4f4f2'; g.strokeStyle = '#f4f4f2'; g.lineWidth = 9;
-  g.beginPath(); g.arc(64, 28, 10, 0, 7); g.fill();
-  g.beginPath(); g.moveTo(60, 42); g.lineTo(60, 78); g.lineTo(88, 78); g.lineTo(98, 104); g.stroke();
-  g.beginPath(); g.arc(58, 84, 26, 0.6, 3.9); g.stroke();
-});
+const numberTex = () => insegna('co_civico');
+const mailTex = () => insegna('co_cassette');
+const intercomTex = () => insegna('co_citofono');
+const wheelTex = (bg) => insegna(bg ? 'co_disabili' : 'co_disabili_terra');
 
 // ---------------------------------------------------------------- recinzioni e cancelli (terna di un tratto: x lungo, z di traverso)
 const WALL_C = '#cfccc4', BOARD = '#f2f2f0', POST = '#e4e4e2';
@@ -420,14 +403,7 @@ function site(kit, sc, col) {
   }
 }
 function meshLeafAt(kit, P, Q) { const fr = segFrame(P, Q); kit.base = fr.M; meshLeaf(kit, 0.05, fr.L - 0.05, 0.06, 1.3); for (const x of [0, fr.L - 0.05]) kit.box('metal', '#e8e8e6', x, x + 0.05, 0, 1.35, -0.03, 0.03); }
-const passoTexLocal = () => ctex('cd:passo', 256, 384, (g, w, h) => { // stessa chiave del cartello della concessionaria
-  g.fillStyle = '#f6f6f4'; g.fillRect(0, 0, w, h); g.strokeStyle = '#222'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
-  g.fillStyle = '#c8202c'; g.beginPath(); g.arc(w / 2, 120, 86, 0, 7); g.fill();
-  g.fillStyle = '#1d4f9a'; g.beginPath(); g.arc(w / 2, 120, 66, 0, 7); g.fill();
-  g.strokeStyle = '#c8202c'; g.lineWidth = 18; g.beginPath(); g.moveTo(w / 2 - 47, 73); g.lineTo(w / 2 + 47, 167); g.stroke();
-  g.fillStyle = '#222'; g.textAlign = 'center'; g.font = 'bold 34px Arial'; g.fillText('PASSO', w / 2, 260); g.fillText('CARRABILE', w / 2, 298);
-  g.font = '22px Arial'; g.fillText('aut. n. 137', w / 2, 344);
-});
+const passoTexLocal = () => insegna('cd_passo');
 
 // ---------------------------------------------------------------- rimessa in blocchi di cemento col tetto in coppi
 function blockShed(kit, bd, ctx) {

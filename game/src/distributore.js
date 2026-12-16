@@ -7,40 +7,9 @@ import * as THREE from 'three';
 import { W, facadeFrame, flatCap, hipRoof, obb, palazzo, mulberry } from './landmarks.js';
 import { addTree, leafTint } from './trees.js';
 import { hedgeBox } from './hedges.js';
+import { insegna } from './insegne.js';
 
 const RED = '#c8202a', WHITE = '#f1f0ec', BLUE = '#1f5fb8';
-const TEXS = new Map();
-function ctex(key, w, h, draw) {
-  if (TEXS.has(key)) return TEXS.get(key);
-  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; TEXS.set(key, t); return t;
-}
-const txt = (text, bg, fg, font, w = 512, h = 96) => ctex(`ds:${text}:${bg}:${fg}:${font}:${w}:${h}`, w, h, (g) => {
-  if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); }
-  g.fillStyle = fg; g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2, w - 20);
-});
-const roundel = () => ctex('ds:roundel', 256, 256, (g) => { // marchio generico del distributore: disco rosso, anello bianco, fascia
-  g.fillStyle = RED; g.beginPath(); g.arc(128, 128, 124, 0, 7); g.fill();
-  g.fillStyle = '#fff'; g.beginPath(); g.arc(128, 128, 96, 0, 7); g.fill();
-  g.fillStyle = RED; g.beginPath(); g.arc(128, 128, 82, 0, 7); g.fill();
-  g.fillStyle = '#fff'; g.fillRect(20, 104, 216, 48); g.fillStyle = RED; g.font = 'bold 40px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('CARBURANTI', 128, 129, 200);
-});
-const banner = () => ctex('ds:banner', 512, 180, (g, w, h) => { // striscione blu del supermercato con le onde chiare
-  g.fillStyle = '#1d4fa8'; g.fillRect(0, 0, w, h);
-  g.strokeStyle = 'rgba(120,170,235,0.45)'; g.lineWidth = 3;
-  for (let k = 0; k < 9; k++) { g.beginPath(); for (let x = 0; x <= w; x += 8) g.lineTo(x, 20 + k * 20 + Math.sin(x / 50 + k) * 12); g.stroke(); }
-  g.fillStyle = '#fff'; g.font = 'bold italic 54px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText('PREZZI BASSI', w / 2, 62, w - 30); g.fillText('SEMPRE', w / 2, 122, w - 30);
-});
-const entrata = () => ctex('ds:entrata', 512, 96, (g, w, h) => {
-  g.fillStyle = '#f2cf2e'; g.fillRect(0, 0, w, h); g.strokeStyle = '#1d4fa8'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
-  g.fillStyle = '#1d4fa8'; g.beginPath(); g.moveTo(24, 48); g.lineTo(84, 14); g.lineTo(84, 34); g.lineTo(130, 34); g.lineTo(130, 62); g.lineTo(84, 62); g.lineTo(84, 82); g.fill();
-  g.font = 'bold 66px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ENTRATA', 318, 50, 360);
-});
-const vtext = (text, bg, fg) => ctex(`ds:v:${text}:${bg}`, 128, 640, (g, w, h) => { // scritta verticale del totem
-  g.fillStyle = bg; g.fillRect(0, 0, w, h); g.save(); g.translate(w / 2, h / 2); g.rotate(-Math.PI / 2);
-  g.fillStyle = fg; g.font = 'bold italic 74px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 0, 4, h - 40); g.restore();
-});
 
 // box di una faccia di edificio (riferimento facadeFrame): pilastri, vetri, fasce
 const plane = (ctx, M, x, y, z, w, h, tex, rot = 0) => ctx.plane({ M: rot ? M.clone().multiply(new THREE.Matrix4().makeTranslation(x, y, z)).multiply(new THREE.Matrix4().makeRotationY(rot)) : M }, rot ? 0 : x, rot ? 0 : y, rot ? 0 : z, w, h, tex);
@@ -83,9 +52,9 @@ function barBuild(kit, bd, ctx) {
     kit.box('dark', '#5a5e62', 8.4, 9.4, 0, 2.2, 0, 0.05); }
   // spigolo smussato con la porta d'ingresso e il fronte nord verso via Marconi
   { const e = E[2]; kit.base = e.M; glassBay(kit, 0.35, e.L - 0.35, 0.12, 2.65, '#9aa0a5', 1.3); kit.box('dark', '#1e2428', e.L / 2 - 0.65, e.L / 2 + 0.65, 0.12, 2.35, 0.05, 0.08); kit.box('metal', '#c9cdd0', e.L / 2 - 0.03, e.L / 2 + 0.03, 0.9, 1.3, 0.08, 0.14); pillar(0.2); pillar(e.L - 0.2);
-    ctx.sign(e, e.L / 2, 3.3, 0.17, Math.min(3.6, e.L - 0.4), 0.48, 'BAR', { bg: '#f4f4f0', fg: RED, font: 'bold 76px Arial' }); }
+    ctx.sign(e, e.L / 2, 3.3, 0.17, Math.min(3.6, e.L - 0.4), 0.48, 'BAR', { img: 'ds_bar' }); }
   { const e = E[3]; kit.base = e.M; glassBay(kit, 0.25, e.L - 0.25, 0.12, 2.65, '#9aa0a5', 1.6); pillar(e.L - 0.2);
-    ctx.sign(e, e.L / 2, 3.3, 0.17, e.L - 0.3, 0.42, 'CAFFETTERIA', { bg: '#f4f4f0', fg: RED, font: 'bold 60px Arial' }); }
+    ctx.sign(e, e.L / 2, 3.3, 0.17, e.L - 0.3, 0.42, 'CAFFETTERIA', { img: 'ds_caffetteria' }); }
   // lato est su via Pascoli (e4): servizio fino a x 14, poi il bar con due vetrate
   { const e = E[4]; kit.base = e.M;
     for (const x of [2.5, 6.0, 9.5]) { kit.box('dark', '#2e3438', x - 0.45, x + 0.45, 1.25, 2.2, 0, 0.03); for (let k = x - 0.4; k < x + 0.45; k += 0.13) kit.box('metal', '#5a5e60', k, k + 0.02, 1.25, 2.2, 0.03, 0.05); kit.box('matte', '#d9d6cf', x - 0.52, x + 0.52, 1.18, 1.25, 0, 0.06); }
@@ -93,7 +62,7 @@ function barBuild(kit, bd, ctx) {
     kit.box('dark', '#5a5e62', 12.6, 13.5, 0, 2.2, 0, 0.05);
     for (let i = 0; i < 3; i++) { const x0 = 14.3 + i * 4.15; if (i < 2) glassBay(kit, x0 + 0.25, x0 + 3.9, 0.9, 2.65, '#9aa0a5', 1.3); pillar(x0); }
     pillar(e.L - 0.2);
-    ctx.sign(e, 20.5, 3.3, 0.17, 5.2, 0.42, 'BAR  CAFFETTERIA', { bg: '#f4f4f0', fg: RED, font: 'bold 56px Arial' }); }
+    ctx.sign(e, 20.5, 3.3, 0.17, 5.2, 0.42, 'BAR  CAFFETTERIA', { img: 'ds_bar_caffetteria' }); }
   { const e = E[5]; kit.base = e.M; kit.box('metal', '#8f9293', 0.3, 0.4, 0, 3.3, 0.04, 0.14); }    // pluviale
   // tende bianche sul dehors (lato ovest del bar): telo inclinato, mantovana, montanti e trave
   { const e = E[1]; kit.base = e.M; const D = 3.4, x0 = 0.35, x1 = 10.6, sl = Math.atan(0.55 / D);
@@ -168,8 +137,8 @@ function superBuild(kit, bd, ctx) {
     kit.box('plaster', '#d9aa94', bE, L, 0, SUP_H - 0.3, 0, 0.1); for (let y = 0.25; y < SUP_H - 0.4; y += 0.25) kit.box('matte', '#c8957e', bE, L, y, y + 0.02, 0.1, 0.105);
     kit.box('glass', '#26303a', 4.2, 7.8, 0.02, 2.6, 0.0, 0.05); kit.box('metal', '#b9bdc0', 4.15, 7.85, 2.6, 2.75, 0, 0.08); kit.box('metal', '#b9bdc0', 5.97, 6.03, 0.02, 2.6, 0.05, 0.08); // porte automatiche
     kit.box('matte', '#d9d6cf', 3.6, 8.4, 0, 0.04, 0, 1.6);
-    plane(ctx, e.M, 6.0, 3.98, 0.2, 2.9, 0.54, entrata());
-    for (const x of [11.6, 21.4]) { plane(ctx, e.M, x, 1.7, 0.06, 4.8, 1.68, banner()); kit.box('metal', '#9aa0a5', x - 2.45, x + 2.45, 2.52, 2.56, 0.02, 0.07); }
+    plane(ctx, e.M, 6.0, 3.98, 0.2, 2.9, 0.54, insegna('sup_entrata'));
+    for (const x of [10.95, 18.05]) { plane(ctx, e.M, x, 1.7, 0.06, 4.8, 1.68, insegna('sup_striscione')); /* al centro delle campate tra le lesene (0.3 + 7.1 k) */ kit.box('metal', '#9aa0a5', x - 2.45, x + 2.45, 2.52, 2.56, 0.02, 0.07); }
     for (let i = 0; i < 7; i++) { const x = 9 + r() * (bE - 10), y = 3.05 + r() * 0.2; kit.box('matte', '#f8f8f4', x, x + 0.3, y, y + 0.42, 0.04, 0.05); } // avvisi appesi ai vetri
     kit.box('matte', '#2a5ab8', bE + 1.4, bE + 2.5, 0, 2.2, 0.1, 0.14);                        // porta blu
     kit.box('metal', '#9aa0a5', bE + 0.6, bE + 0.75, 2.6, 2.75, 0.1, 0.45); kit.box('matte', '#e8e8e4', bE + 0.55, bE + 0.85, 2.45, 2.65, 0.4, 0.6); // telecamera
@@ -188,89 +157,9 @@ function superBuild(kit, bd, ctx) {
   bd.h = SUP_H + 1.2; if (bd.collider) bd.collider.height = bd.h;
 }
 
-// ================================================================ D. palazzina dei negozi a est di via Pascoli (OSM 367671666, 367674487, 367671067)
-// a nord lo showroom d'angolo su via Marconi con la terrazza e la pergola, al centro la palazzina di due piani col tetto
-// a padiglione (negozio di stufe, tapparelle marroni), a sud lo showroom basso dai grandi vetri col fotovoltaico
-const D7 = [[544, 439.1], [526, 436.8], [526.2, 438.4], [542.1, 451.1]];
-const D10 = [[546, 423.4], [528, 421.2], [526, 436.8], [544, 439.1]];
-const D5 = [[546.4, 408.8], [530.2, 407.3], [528.8, 421.3], [545, 423.3]];
-const BROWN_SH = '#6e4a32';
-const rollWin = (kit, x, y, w, h, down, col = BROWN_SH) => { // finestra con la tapparella in legno (davanti al muro)
-  kit.box('glass', '#2a343c', x - w / 2, x + w / 2, y, y + h, 0.0, 0.02); kit.box('matte', '#e8e6e0', x - w / 2 - 0.08, x + w / 2 + 0.08, y - 0.07, y, 0, 0.08);
-  kit.box('slats', col, x - w / 2, x + w / 2, y + h * (1 - down), y + h, 0.02, 0.04); kit.box('matte', '#e4e2dc', x - w / 2 - 0.04, x + w / 2 + 0.04, y + h, y + h + 0.22, 0, 0.06);
-  for (const s of [-1, 1]) kit.box('matte', '#8a8e90', x + s * (w / 2 + 0.02) - 0.02, x + s * (w / 2 + 0.02) + 0.02, y, y + h, 0, 0.05); // guide
-};
-function shopBlock(kit, bd, ctx) {
-  const r = mulberry(5353);
-  // ---- corpo centrale (D10), due piani e tetto a padiglione
-  { const E = edgeFrames(D10), H = 7.1, gh = 3.7;
-    for (const e of E) { kit.base = e.M; const L = e.L; const y0 = e.i === 2 ? 3.95 : e.i === 0 ? 4.65 : 0; // a nord lo showroom, a sud quello basso
-      kit.box('plaster', '#f2f1ec', 0, L, y0, H, -0.25, 0); kit.box('matte', '#e6e4de', -0.05, L + 0.05, H - 0.25, H, 0, 0.1); }
-    { const e = E[1]; kit.base = e.M; const L = e.L; // ovest su via Pascoli (x da nord)
-      kit.box('matte', '#d8d6d0', 0, L, gh - 0.1, gh + 0.1, 0, 0.12);
-      kit.box('metal', '#a9acad', 0.6, 3.6, 0.02, 2.9, 0, 0.06); for (let y = 0.2; y < 2.9; y += 0.12) kit.box('metal', '#8f9293', 0.6, 3.6, y, y + 0.02, 0.06, 0.07);
-      kit.box('matte', '#5a3a26', 4.3, 5.9, 0, 2.5, 0.0, 0.05); kit.box('glass', '#3a4650', 4.5, 5.7, 1.0, 2.3, 0.05, 0.06); kit.box('metal', '#c9cdd0', 5.6, 5.65, 1.0, 1.4, 0.06, 0.12); // portoncino
-      { const g = new THREE.ConeGeometry(1.35, 0.42, 4, 1); g.rotateY(Math.PI / 4); g.scale(1.25, 1, 0.75); g.translate(5.1, 2.95, 0.55); kit.add('roof', g, '#7a4a32'); kit.box('matte', '#6a4030', 3.9, 6.3, 2.62, 2.74, 0, 1.05); } // pensilina
-      glassBay(kit, 6.4, 9.6, 0.15, 2.85, '#8d9297', 1.6); kit.box('metal', '#a9acad', 10.2, 13.6, 0.02, 2.9, 0, 0.06); for (let y = 0.2; y < 2.9; y += 0.12) kit.box('metal', '#8f9293', 10.2, 13.6, y, y + 0.02, 0.06, 0.07);
-      kit.box('matte', '#f7f7f4', 6.3, 13.6, 2.98, 3.5, 0, 0.12);
-      ctx.sign(e, 9.9, 3.24, 0.13, 6.8, 0.48, 'CAMINETTI & STUFE', { bg: '#f7f7f4', fg: '#3a2a22', font: 'bold 56px Arial' });
-      kit.box('matte', '#d23a1a', 6.6, 7.05, 3.02, 3.46, 0.13, 0.14);
-      for (const [x, d] of [[1.8, 0.5], [6.5, 0.85], [10.3, 0.2], [13.6, 0.6]]) rollWin(kit, x, gh + 0.95, 1.3, 1.45, d);
-      kit.box('metal', '#8f9293', L - 0.3, L - 0.2, 0, H - 0.2, 0.04, 0.14);
-      for (const x of [3.95, 10.0]) { kit.box('matte', '#8a6a4a', x - 0.3, x + 0.3, 0, 0.55, 0.3, 0.9); const g = new THREE.IcosahedronGeometry(0.45, 1); g.scale(1, 1.3, 1); g.translate(x, 1.05, 0.6); kit.add('leaf', g, '#4a6a34'); } // vasi
-    }
-    { const e = E[2]; kit.base = e.M; for (const [x, d] of [[3.0, 0.3], [7.0, 1.0], [11.5, 0.5]]) rollWin(kit, x, 4.65, 1.2, 1.4, d); kit.box('glass', '#2a343c', 13.5, 15.0, 4.0, 6.3, -0.12, -0.1); kit.box('slats', BROWN_SH, 13.5, 15.0, 5.9, 6.3, -0.09, -0.07); } // verso la terrazza
-    { const e = E[3]; kit.base = e.M; for (const [x, d] of [[2.5, 1], [6.5, 0.4], [10.5, 0.7], [13.5, 1]]) { rollWin(kit, x, gh + 0.95, 1.2, 1.4, d); rollWin(kit, x, 1.0, 1.2, 1.3, 1); } }
-    kit.base = new THREE.Matrix4();
-    hipRoof(kit, 'roof', '#9a5a44', obb(D10.map(W)), H + 0.25, { eave: 0.9, pitch: 0.32 });
-    flatCap(kit, 'dark', '#4a3f38', D10.map(W), H - 0.02);
-  }
-  // ---- showroom d'angolo (D7): vetrate su via Marconi, insegna, terrazza con parapetto e pergola
-  { const E = edgeFrames(D7), H = 3.95;
-    for (const e of E) { if (e.i === 0) continue; kit.base = e.M; const L = e.L;
-      kit.box('plaster', '#f2f1ec', 0, L, 0, H + 1.0, -0.25, 0);
-      kit.box('matte', '#e6e4de', -0.05, L + 0.05, H + 0.95, H + 1.05, -0.3, 0.08);
-      if (e.i === 1) { kit.box('glass', '#34404a', 0.2, L - 0.2, 0.1, 2.9, 0, 0.04); continue; }
-      if (e.i === 2) { glassBay(kit, 0.4, L - 0.5, 0.1, 2.95, '#6a6e72', 2.2);
-        kit.box('matte', '#f7f7f4', 0.2, L - 0.2, 3.05, 3.85, 0, 0.14); kit.box('matte', '#4a2a22', L * 0.5 - 3.4, L * 0.5 + 3.4, 3.15, 3.75, 0.14, 0.16);
-        ctx.sign(e, L * 0.5, 3.45, 0.17, 6.4, 0.5, 'ARREDAMENTI', { bg: '#4a2a22', fg: '#f0e6d8', font: 'bold 58px Arial' });
-        for (const x of [2.8, L - 3.2]) { kit.box('matte', '#4a2a22', x - 1.0, x + 1.0, 3.3, 3.6, 0.14, 0.16); }
-        continue; }
-      glassBay(kit, 0.5, L * 0.55, 0.1, 2.9, '#6a6e72', 2.0); kit.box('dark', '#5a5e62', L * 0.7, L * 0.7 + 1.1, 0, 2.3, 0, 0.05);
-    }
-    kit.base = new THREE.Matrix4(); flatCap(kit, 'matte', '#b9a596', D7.map(W), H + 0.03);
-    // pergola in legno sulla terrazza con i vasi
-    const c = D7.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]), q = edgeFrames(D7)[2];
-    kit.base = q.M.clone().multiply(new THREE.Matrix4().makeTranslation(0, H, 0));
-    for (const x of [4, 7.5, 11]) for (const z of [-1.0, -4.2]) kit.box('matte', '#6a4a30', x - 0.08, x + 0.08, 0, 2.5, z - 0.08, z + 0.08);
-    for (const z of [-1.0, -4.2]) kit.box('matte', '#6a4a30', 3.8, 11.2, 2.4, 2.55, z - 0.08, z + 0.08);
-    for (let x = 4; x <= 11; x += 0.6) kit.box('matte', '#7a5a3a', x - 0.04, x + 0.04, 2.55, 2.65, -4.5, -0.7);
-    for (let i = 0; i < 14; i++) { const g = new THREE.IcosahedronGeometry(0.35 + r() * 0.3, 1); g.translate(4 + r() * 7, 2.6 + r() * 0.3, -0.8 - r() * 3.6); kit.add('leaf', g, ['#4f7a34', '#5f8a3a', '#3f6a2c'][i % 3]); } // vite sulla pergola
-    for (const x of [2.0, 12.6, 14.5]) { kit.box('matte', '#b0603a', x - 0.3, x + 0.3, 0, 0.6, -1.2, -0.6); const g = new THREE.IcosahedronGeometry(0.5, 1); g.scale(1, 1.4, 1); g.translate(x, 1.2, -0.9); kit.add('leaf', g, '#4a7030'); }
-    kit.base = new THREE.Matrix4(); void c;
-  }
-  // ---- showroom basso a sud (D5): telaio bianco a tre campate, vetrate, rampicante sul parapetto, fotovoltaico
-  { const E = edgeFrames(D5), H = 4.6;
-    for (const e of E) { if (e.i === 2) continue; kit.base = e.M; const L = e.L;
-      kit.box('plaster', '#f2f1ec', 0, L, 0, H, -0.25, 0); kit.box('matte', '#e6e4de', -0.05, L + 0.05, H - 0.12, H, 0, 0.1);
-      if (e.i === 1) { // ovest su via Pascoli
-        for (let k = 0; k < 3; k++) { const x0 = 0.45 + k * (L - 0.9) / 3, x1 = 0.45 + (k + 1) * (L - 0.9) / 3; glassBay(kit, x0 + 0.25, x1 - 0.25, 0.1, 3.4, '#c9cdd0', 1.2); if (k === 1) { kit.box('dark', '#1e2428', (x0 + x1) / 2 - 0.8, (x0 + x1) / 2 + 0.8, 0.1, 2.4, 0.05, 0.08); } }
-        for (let k = 0; k <= 3; k++) { const x = 0.45 + k * (L - 0.9) / 3; kit.box('matte', '#f6f6f2', x - 0.3, x + 0.3, 0, H - 0.4, 0, 0.3); }
-        kit.box('matte', '#f6f6f2', 0.15, L - 0.15, 3.45, H - 0.3, 0, 0.32);
-        for (let x = L * 0.45; x < L - 0.2; x += 0.22) { const g = new THREE.IcosahedronGeometry(0.16 + r() * 0.12, 0); g.translate(x, H - 0.2 + r() * 0.35, 0.3 + r() * 0.2); kit.add('leaf', g, ['#4f7a34', '#3f6a2c', '#6a8a3a'][Math.floor(r() * 3)]); } // glicine sul parapetto
-        for (const x of [L - 1.2, L - 3.4]) for (let y = 0.2; y < H - 0.3; y += 0.32) { const g = new THREE.IcosahedronGeometry(0.13, 0); g.translate(x + Math.sin(y * 3) * 0.12, y, 0.36); kit.add('leaf', g, '#4a7030'); }
-      } else { kit.box('dark', '#5a5e62', L * 0.4, L * 0.4 + 1.1, 0, 2.3, 0, 0.05); kit.box('glass', '#34404a', L * 0.65, L * 0.65 + 2.4, 1.0, 2.6, 0, 0.04); }
-    }
-    kit.base = new THREE.Matrix4(); flatCap(kit, 'matte', '#9a9893', D5.map(W), H - 0.1);
-    const q = edgeFrames(D5)[1]; kit.base = q.M; // fotovoltaico in file sul tetto
-    for (let row = 0; row < 3; row++) for (let k = 0; k < 4; k++) { const g = new THREE.BoxGeometry(2.8, 0.05, 1.6); g.rotateX(-0.35); g.translate(1.6 + k * 3.0, H + 0.45, -2.5 - row * 3.4); kit.add('glass', g, '#1c2a48'); kit.box('metal', '#9aa0a5', 1.6 + k * 3.0 - 1.3, 1.6 + k * 3.0 + 1.3, H - 0.1, H + 0.3, -2.0 - row * 3.4, -1.9 - row * 3.4); }
-    kit.base = new THREE.Matrix4();
-  }
-  bd.h = 8.6; if (bd.collider) bd.collider.height = bd.h;
-}
-const shopPiece = (h) => (kit, bd) => { bd.h = h; if (bd.collider) bd.collider.height = h; };
+// D. le palazzine dei negozi a est di via Pascoli sono in negozi.js
 
-export const DS_CUSTOM = { 367675471: barBuild, 367670357: villaBuild, 367670557: superBuild, 367674487: shopBlock, 367671666: shopPiece(5.0), 367671067: shopPiece(4.6) };
+export const DS_CUSTOM = { 367675471: barBuild, 367670357: villaBuild, 367670557: superBuild };
 
 // ================================================================ arredi dei lotti (chiamato da meExtras al posto del vecchio distributore)
 export function distributoreLots(o, H) {
@@ -290,8 +179,8 @@ export function distributoreLots(o, H) {
     kit.box('matte', RED, sc - L / 2 - 0.02, sc + L / 2 + 0.02, Hc + 0.06, Hc + 0.11, oc - D / 2 - 0.02, oc + D / 2 + 0.02);
     kit.box('matte', '#e6e6e2', sc - L / 2 + 0.1, sc + L / 2 - 0.1, Hc - 0.03, Hc, oc - D / 2 + 0.1, oc + D / 2 - 0.1);
     for (let x = sc - L / 2 + 1.5; x < sc + L / 2 - 1; x += 3) for (const z of [oc - D / 4, oc + D / 4]) kit.box('glass', '#fbfbf2', x - 0.6, x + 0.6, Hc - 0.05, Hc - 0.03, z - 0.3, z + 0.3); // plafoniere
-    for (const sx of [-1, 1]) pl(B, sc + sx * (L / 2 - 0.9), Hc + 0.47, oc - D / 2 - 0.03, 0.9, 0.9, roundel(), Math.PI);
-    pl(B, sc + L / 2 + 0.03, Hc + 0.47, oc - D / 2 + 0.9, 0.9, 0.9, roundel(), Math.PI / 2);
+    for (const sx of [-1, 1]) pl(B, sc + sx * (L / 2 - 0.9), Hc + 0.47, oc - D / 2 - 0.03, 0.9, 0.9, insegna('ds_roundel'), Math.PI);
+    pl(B, sc + L / 2 + 0.03, Hc + 0.47, oc - D / 2 + 0.9, 0.9, 0.9, insegna('ds_roundel'), Math.PI / 2);
     for (const iz of isl) {
       const z = oc + iz, x0 = sc - L / 2 + 2.2, x1 = sc + L / 2 - 2.2;
       kit.box('matte', '#c9c5bb', x0, x1, 0, 0.18, z - 0.6, z + 0.6);                                       // isola
@@ -329,7 +218,7 @@ export function distributoreLots(o, H) {
     I(); const pts = [[s0, o0], [s1, o0], [s1, o1], [s0, o1]].map(([s, of]) => { const p = at(s, 1, of); return [p.x, -p.y]; });
     hipRoof(kit, 'roof', '#8a5440', obb(pts), Hh + 0.12, { eave: 0.45, pitch: 0.24 }); I();
     solid(s0, s1, o0, o1, Hh + 1.2);
-    ctx.sign({ M: B.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, o0)).multiply(new THREE.Matrix4().makeRotationY(Math.PI)) }, -(s0 + 6.2), Hh - 0.75, 0.02, 2.2, 0.36, 'OFFICINA', { bg: '#f4f4f0', fg: RED, font: 'bold 60px Arial' });
+    ctx.sign({ M: B.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, o0)).multiply(new THREE.Matrix4().makeRotationY(Math.PI)) }, -(s0 + 6.2), Hh - 0.75, 0.02, 2.2, 0.36, 'OFFICINA', { img: 'ds_officina' });
   }
   // ---- autolavaggio giallo in fondo verso via Leopardi: tettoia su montanti, portale con le spazzole, gettoniera
   { const sc = 147, oc = 27.5; kit.base = B;
@@ -344,7 +233,7 @@ export function distributoreLots(o, H) {
     kit.box('metal', '#9aa0a5', sc + 5.6, sc + 6.3, 0, 1.6, oc - 3.0, oc - 2.5); kit.box('matte', '#e8c020', sc + 5.58, sc + 6.32, 1.2, 1.6, oc - 3.02, oc - 2.48); solid(sc + 5.6, sc + 6.3, oc - 3.0, oc - 2.5, 1.6); // gettoniera
     for (const x of [sc - 7, sc + 7.5]) { kit.box('metal', '#2a5aa8', x - 0.25, x + 0.25, 0, 1.4, oc - 0.2, oc + 0.2); kit.box('matte', '#e8c020', x - 0.26, x + 0.26, 1.1, 1.4, oc - 0.21, oc + 0.21); solid(x - 0.25, x + 0.25, oc - 0.2, oc + 0.2, 1.4); } // aspirapolvere
     I();
-    pl(B, sc, 4.62, oc - 3.75, 4.4, 0.32, txt('AUTOLAVAGGIO', '#f2f2ee', '#2a2a28', 'bold 60px Arial', 512, 40), Math.PI);
+    pl(B, sc, 4.62, oc - 3.75, 4.4, 0.32, insegna('ds_autolavaggio'), Math.PI);
   }
   // ---- deposito bianco lungo via Pascoli, dietro il bar
   { const c = [515.7, 393.7], u = [-0.187, 0.982], v = [0.982, 0.187], L = 15, Wd = 7, Hd = 3.3;
@@ -354,14 +243,14 @@ export function distributoreLots(o, H) {
     I(); col.addPolygon(H.boxPolyRot(c[0], -c[1], Wd / 2, L / 2, Math.atan2(v[1], v[0])), Hd + 0.2); void u;
   }
   // ---- lagerstroemie fiorite nella striscia d'erba e davanti ai negozi
-  for (const s of [158, 171.5, 186, 203, 237]) { // chioma verde e grappoli rosa in cima
+  for (const s of [158, 171.5, 186, 203, 238.5, 251.5, 258, 264.5, 277, 283.5]) { // nell'aiuola davanti ai negozi: fra i lampioni (246, 270) e lontano dalle strisce (235) // chioma verde e grappoli rosa in cima
     const p = at(s, 1, W2 + 1.3), h = 4.2 + r() * 0.8; tree(p.x, p.y, h, 0.7, '#5e8a3a', 0.6);
     for (let i = 0; i < 46; i++) { const a = r() * 6.28, d = 0.25 + r() * 1.0, g = new THREE.IcosahedronGeometry(0.06 + r() * 0.07, 0); g.translate(p.x + Math.cos(a) * d, h * 0.62 + r() * h * 0.38, -p.y + Math.sin(a) * d); kit.add('leaf', g, ['#e070a0', '#d85a8e', '#f08ab4'][i % 3]); }
   }
   // ---- angolo con via Pascoli: palo rosso col cassonetto del bar, cartellone bianco, cartello giallo d'indicazione
   { const [x, y] = [510.6, 433.2]; kit.base = new THREE.Matrix4().makeRotationY(RR).setPosition(x, 0, -y);
     kit.box('matte', RED, -0.13, 0.13, 0, 5.6, -0.13, 0.13); kit.box('matte', '#f4f4f0', -0.08, 0.08, 4.3, 5.8, -0.6, 0.6); kit.box('matte', RED, -0.09, 0.09, 5.8, 5.95, -0.62, 0.62);
-    for (const sx of [-1, 1]) pl(kit.base, sx * 0.085, 5.05, 0, 1.1, 1.4, vtext('BAR', '#f4f4f0', RED), sx * Math.PI / 2);
+    for (const sx of [-1, 1]) pl(kit.base, sx * 0.085, 5.05, 0, 1.1, 1.4, insegna('ds_vbar'), sx * Math.PI / 2);
     I(); col.addPolygon(H.boxPolyRot(x, -y, 0.2, 0.2, 0), 5.6);
   }
   { const [x, y] = [513.4, 435.6], rot = RR + 0.5; kit.base = new THREE.Matrix4().makeRotationY(rot).setPosition(x, 0, -y);
@@ -370,12 +259,10 @@ export function distributoreLots(o, H) {
     I(); col.addPolygon(H.boxPolyRot(x, -y, 1.6, 0.15, rot), 4.2);
     const p = [512.2, 436.6]; kit.base = new THREE.Matrix4().makeRotationY(RR + 2.2).setPosition(p[0], 0, -p[1]);
     kit.box('metal', '#8d9297', -0.04, 0.04, 0, 3.1, -0.04, 0.04); kit.box('matte', '#f2cf2e', -0.05, 1.5, 2.3, 2.75, 0.05, 0.08);
-    pl(kit.base, 0.72, 2.52, 0.09, 1.5, 0.4, txt('ZONA ARTIGIANALE', '#f2cf2e', '#1e1e1e', 'bold 46px Arial', 512, 128));
+    pl(kit.base, 0.72, 2.52, 0.09, 1.5, 0.4, insegna('ds_zona_artigianale'));
     I(); col.addPolygon(H.boxPolyRot(p[0], -p[1], 0.1, 0.1, 0), 3);
   }
-  // ---- barriere rosse davanti alla palazzina dei negozi
-  for (let s = 232; s < 252; s += 2) { kit.base = local(s, 1, W2 + 2.0); for (const x of [-0.7, 0.7]) kit.box('metal', '#c8202a', x - 0.04, x + 0.04, 0, 0.9, -0.04, 0.04); kit.box('metal', '#c8202a', -0.74, 0.74, 0.86, 0.94, -0.04, 0.04); kit.box('matte', '#f2f2ee', -0.7, 0.7, 0.55, 0.62, -0.045, 0.045); }
-  I();
+;
   // ---- villa di fronte: muretto grigio in cemento e siepe alta di lauro a cuscini (s 190-221, lato nord-ovest)
   kit.base = B;
   { const z0 = -(W2 + 2.9), z1 = -(W2 + 2.6); kit.box('matte', '#8f9194', 190, 221, 0, 0.85, z0, z1); kit.box('matte', '#9c9ea0', 190, 221, 0.85, 0.9, z0 - 0.02, z1 + 0.02); solid(190, 221, -(W2 + 2.9), -(W2 + 2.6), 1.2);
@@ -384,7 +271,7 @@ export function distributoreLots(o, H) {
   // ---- supermercato: totem blu verso via Carducci
   { const [x, y] = [545.5, 487.5]; kit.base = new THREE.Matrix4().makeRotationY(RR).setPosition(x, 0, -y);
     kit.box('matte', BLUE, -0.45, 0.45, 0.6, 7.6, -0.18, 0.18); kit.box('matte', '#8d9297', -0.55, 0.55, 0, 0.6, -0.28, 0.28);
-    for (const sz of [-1, 1]) pl(kit.base, 0, 4.1, sz * 0.185, 0.75, 6.6, vtext('SUPERMERCATO', BLUE, '#ffffff'), sz < 0 ? Math.PI : 0);
+    for (const sz of [-1, 1]) pl(kit.base, 0, 4.1, sz * 0.185, 0.75, 6.6, insegna('sup_totem'), sz < 0 ? Math.PI : 0);
     I(); col.addPolygon(H.boxPolyRot(x, -y, 0.5, 0.25, RR), 7.6);
   }
   // ---- auto al rifornimento

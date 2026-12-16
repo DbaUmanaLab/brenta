@@ -9,31 +9,14 @@
 //    cassone giallo-lime sopra l'ingresso e la parte terminale in pannelli chiari.
 // Terne di facciata (facadeFrame): x lungo il muro da sinistra a destra per chi guarda da fuori, z verso fuori, y su.
 import * as THREE from 'three';
+import { insegna } from './insegne.js';
 import { W, edgesOf, facadeFrame } from './landmarks.js';
 
 export const MALL_ID = 367669951, MARKET_ID = 296337182;
 
-const TEXS = new Map();
-function ctex(key, w, h, draw) {
-  if (TEXS.has(key)) return TEXS.get(key);
-  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; TEXS.set(key, t); return t;
-}
-// cassone del discount: fondo lime, ovale bianco bordato di blu con la scritta verde e il sottotitolo
-const discountTex = () => ctex('mm:discount', 1024, 360, (g, w, h) => {
-  g.fillStyle = '#cddc2c'; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#1d4f9a'; g.beginPath(); g.ellipse(w / 2, h / 2 - 10, 330, 130, 0, 0, 7); g.fill();
-  g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(w / 2, h / 2 - 10, 312, 114, 0, 0, 7); g.fill();
-  g.fillStyle = '#2f9a3a'; g.font = 'bold italic 150px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Discount', w / 2, h / 2 - 22);
-  g.fillStyle = '#1d4f9a'; g.font = 'italic 38px Arial'; g.fillText('qualità di casa', w / 2, h / 2 + 62);
-});
-// manifesto delle offerte nelle vetrine
-const posterTex = (seed) => ctex('mm:poster' + seed, 256, 320, (g, w, h) => {
-  g.fillStyle = seed % 2 ? '#d8202a' : '#f2c21a'; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#fff'; g.font = 'bold 54px Arial'; g.textAlign = 'center'; g.fillText(seed % 2 ? 'OFFERTE' : 'SCONTI', w / 2, 80);
-  g.font = 'bold 110px Arial'; g.fillText(seed % 2 ? '-30%' : '-50%', w / 2, 210);
-  g.font = '30px Arial'; g.fillText('fino a domenica', w / 2, 280);
-});
+// insegne: texture disegnate (scripts/insegne.py)
+const discountTex = () => insegna('mm_discount');
+const posterTex = (seed) => insegna('mm_poster' + (seed % 2));
 
 function box(kit, mat, col, x0, x1, y0, y1, z0, z1) { kit.box(mat, col, x0, x1, y0, y1, z0, z1); }
 const plane = (ctx, M, x, y, z, w, h, tex) => ctx.plane({ M }, x, y, z, w, h, tex);
@@ -73,7 +56,7 @@ function entranceCube(kit, ctx, c) {
   box(kit, 'metal', '#9aa0a5', c - 0.03, c + 0.03, 0.02, 2.55, z1 + 0.07, z1 + 0.1);
   box(kit, 'metal', '#b8bcc0', c - 2.4, c + 2.4, 2.62, 2.78, z1, z1 + 1.4);                  // pensilina sulle porte
   box(kit, 'matte', '#d8dadc', c - 2.4, c + 2.4, 2.58, 2.62, z1 + 0.05, z1 + 1.35);
-  ctx.sign(ctx._F, c, 3.05, z1 + 0.1, 2.6, 0.36, 'INGRESSO', { bg: '#1f2a33', fg: '#f2f2ee', font: 'bold 64px Arial' });
+  ctx.sign(ctx._F, c, 3.05, z1 + 0.1, 2.6, 0.36, 'INGRESSO', { img: 'mm_ingresso' });
   // cubo: telaio pieno sugli spigoli, quattro lastre per faccia, solaio e copertura
   box(kit, 'dark', DARKF, c - hw, c + hw, h1 - 0.45, h1, z0, z1 + 0.3);                     // cornice alta
   box(kit, 'dark', DARKF, c - hw, c + hw, h0, h0 + 0.45, z0, z1 + 0.3);                     // cornice bassa
@@ -138,15 +121,15 @@ function mallBuilding(kit, bd, ctx) {
   // insegne (da est): moda sul cassone blu notte, supermercato a lettere verdi con la scritta arancione, calzature
   const zs = zc + 0.2;
   box(kit, 'matte', '#17243a', 15.5, 27.5, MH + 0.55, MH + 2.55, zc, zs);
-  ctx.sign(F, 21.5, MH + 1.72, zs + 0.01, 10.5, 1.3, 'MODA', { bg: null, fg: '#f0a51e', font: 'bold 120px Arial', h: 148 });
-  ctx.sign(F, 21.5, MH + 0.92, zs + 0.01, 8, 0.32, 'abbigliamento · casa · bambini', { bg: null, fg: '#e8e8e8', font: '40px Arial', h: 52 });
-  ctx.sign(F, 41, MH + 1.6, zs + 0.06, 19, 3.2, 'Supermercato', { bg: null, fg: '#2f9b46', font: 'bold italic 150px Arial', h: 270 });
+  ctx.sign(F, 21.5, MH + 1.72, zs + 0.01, 10.5, 1.3, 'MODA', { img: 'mm_moda', alpha: true });
+  ctx.sign(F, 21.5, MH + 0.92, zs + 0.01, 8, 0.32, 'abbigliamento · casa · bambini', { img: 'mm_moda_sub', alpha: true });
+  ctx.sign(F, 41, MH + 1.6, zs + 0.06, 19, 3.2, 'Supermercato', { img: 'mm_supermercato', alpha: true });
   for (let i = 0; i < 3; i++) box(kit, 'metal', '#8a8e92', 32 + i * 9, 32.1 + i * 9, MH + 0.2, MH + 3.1, zc, zs + 0.05); // staffe delle lettere
   box(kit, 'matte', '#e8742a', 50.2, 51.6, MH + 2.2, MH + 2.95, zs, zs + 0.1);                // fogliolina arancione
-  ctx.sign(F, 57.5, MH + 1.25, zs + 0.06, 10, 1.1, 'DI FONTANIVA', { bg: null, fg: '#ea6a1c', font: 'bold 110px Arial', h: 120 });
+  ctx.sign(F, 57.5, MH + 1.25, zs + 0.06, 10, 1.1, 'DI FONTANIVA', { img: 'mm_difontaniva', alpha: true });
   box(kit, 'matte', '#f4f4f0', 63.5, 75.5, MH + 0.45, MH + 2.45, zc, zs);
   box(kit, 'matte', '#c9cbcc', 63.4, 75.6, MH + 0.4, MH + 0.45, zc, zs + 0.02);
-  ctx.sign(F, 69.5, MH + 1.45, zs + 0.01, 11.2, 1.4, 'Calzature', { bg: null, fg: '#c8202c', font: 'bold italic 140px Arial', h: 160 });
+  ctx.sign(F, 69.5, MH + 1.45, zs + 0.01, 11.2, 1.4, 'Calzature', { img: 'mm_calzature', alpha: true });
   // cubi d'ingresso
   for (const c of CUBE) entranceCube(kit, ctx, c);
   kit.base = F.M;
@@ -155,7 +138,7 @@ function mallBuilding(kit, bd, ctx) {
   for (const x of [33, 57]) { box(kit, 'matte', '#c8202a', x - 0.25, x + 0.25, 1.2, 1.75, 0.02, 0.12); box(kit, 'matte', '#f4f4f0', x - 0.2, x + 0.2, 1.8, 2.05, 0.02, 0.04); } // naspi antincendio
   for (const x of [18.5, 70.5]) { // bacheca con gli orari
     box(kit, 'metal', '#3a3e42', x - 0.65, x + 0.65, 0.9, 2.1, 0.02, 0.1);
-    ctx.sign(F, x, 1.5, 0.11, 1.1, 1.0, 'ORARI', { bg: '#f4f4f0', fg: '#2a2a2a', font: 'bold 60px Arial' });
+    ctx.sign(F, x, 1.5, 0.11, 1.1, 1.0, 'ORARI', { img: 'mm_orari' });
   }
   for (const c of CUBE) for (let k = 0; k < 6; k++) { // rastrelliere delle bici
     const x = c + 6.5 + k * 0.7;
@@ -202,7 +185,7 @@ function mallMarket(kit, bd, ctx) {
     box(kit, 'glass', '#1e262c', 2.2, 4.4, 0, 2.6, 0.35, 0.39); box(kit, 'metal', '#2a2e32', 2.1, 4.5, 2.6, 2.75, 0.35, 0.42);
     shopFront(kit, ctx, F, 6.5, L - 0.3, 3.3);
     box(kit, 'matte', '#f4f4f2', 20, 27, 4.3, 6.3, 0.02, 0.3);
-    ctx.sign(F, 23.5, 5.3, 0.31, 6.6, 1.8, 'FITNESS', { bg: '#f4f4f2', fg: '#1d1d1f', font: 'bold 150px Arial Black, Arial', h: 280 });
+    ctx.sign(F, 23.5, 5.3, 0.31, 6.6, 1.8, 'FITNESS', { img: 'mm_fitness' });
     for (const x of [9, 15, 33, 40]) { // vasi con gli ulivi davanti alle vetrine
       box(kit, 'matte', '#6a4a32', x - 0.4, x + 0.4, 0, 0.7, 0.2, 1.0);
       box(kit, 'leaf', '#55703a', x - 0.6, x + 0.6, 0.9, 2.0, 0.0, 1.2);
