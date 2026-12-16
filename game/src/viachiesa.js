@@ -14,6 +14,8 @@ import { addRaised, groundY } from './underpass.js';
 import { manzoniLots } from './manzoni.js';
 import { MZE_SPECS, MZE_CUSTOM, marconiZanella } from './marconizanella.js';
 import { DS_CUSTOM, distributoreLots } from './distributore.js';
+import { MALL_CUSTOM } from './marconimall.js';
+import { DEALER_CUSTOM, dealerLot } from './concessionaria.js';
 
 // ---------------------------------------------------------------- asse stradale
 class Chain {
@@ -2449,13 +2451,6 @@ const VR_CUSTOM = {
 };
 
 // ================================================================ via Marconi est (da via Verdi al confine), riferimento Street View
-function meDealer(kit, d) { // salone delle auto: vetrata a tutta altezza (s 300-320)
-  const { L, ctx, F } = d, n = Math.max(1, Math.round((L - 0.8) / 2.5));
-  kit.box('glass', '#2f3a44', 0.4, L - 0.4, 0.1, 5.2, 0.02, 0.08);
-  for (let i = 0; i <= n; i++) { const x = 0.4 + (L - 0.8) * i / n; kit.box('metal', '#c9ccd0', x - 0.06, x + 0.06, 0, 5.2, 0.06, 0.14); }
-  kit.box('matte', '#d9dce0', -0.1, L + 0.1, 5.2, 6.6, 0, 0.2);
-  ctx.sign(F, L / 2, 5.9, 0.21, Math.min(5, L * 0.6), 0.8, 'AUTO', { bg: '#1d3f8a', fg: '#f4f4f0', font: 'bold 80px Arial' });
-}
 const ME_ROOF = { roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 };
 const ME_SHOPS = { h: 8.0, floors: 2, groundH: 3.8, ground: 'shops', trim: '#f4f0e8', shutter: '#6a6a66', shutterType: 'roller', ...ME_ROOF };
 const ME_SPECS = {
@@ -2465,7 +2460,6 @@ const ME_SPECS = {
   367671666: { ...ME_SHOPS, wall: '#ece6da' },
   367675970: { ...ME_SHOPS, wall: '#e9dcc4' },
   367674264: { ...ME_SHOPS, wall: '#f0ece4', floors: 3, h: 10 },
-  367674219: { h: 6.6, floors: 1, groundH: 6.6, blank: true, wall: '#e9eaec', roof: 'flat', decorate: meDealer },
   1421123465: { h: 10.5, floors: 3, groundH: 3.2, wall: '#f4f4f0', trim: '#e4e2dc', shutter: '#6a4a30', shutterType: 'roller', longBalcony: [1, 2], balconyDepth: 1.4, railCol: '#5a3a26', ...ME_ROOF, roofCol: '#8a5a44' },
 };
 
@@ -2897,8 +2891,14 @@ const SV_SPECS = {
   367675061: { h: 9.1, floors: 3, wall: '#ece2c4', trim: '#f4eedc', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, longBalcony: [1, 2], railCol: '#3a3a38' },
   367670585: { h: 6.4, floors: 2, wall: '#e6dccb', trim: '#c98d68', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, balconies: true, railCol: '#3a3a38' },
   367670582: { h: 8.0, floors: 2, groundH: 3.2, wall: '#efe6cc', trim: '#f4eedc', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, longBalcony: [1], railCol: '#3a3a38' },
-  367673321: { h: 10.4, floors: 3, wall: '#ece6d6', trim: '#f4efe4', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, longBalcony: [1, 2], railCol: '#3a3a38' },
-  367670251: { h: 7.6, floors: 2, wall: '#e8d8b8', trim: '#f2e8d4', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, balcony: true, railCol: '#3a3a38' },
+  // via Marconi oltre via Carducci, lato sud-est (rilievo 2023-2025): ville dietro le siepi
+  367670180: { h: 7.2, floors: 2, wall: '#c9a17a', trim: '#efe6d6', shutter: '#5a3a26', shutterType: 'wood', ...CH_ROOF },
+  367675953: { h: 7.0, floors: 2, wall: '#dcb569', trim: '#f4ecda', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, balcony: true, railCol: '#3a3a38' },
+  367670668: { h: 7.0, floors: 2, wall: '#dcb569', trim: '#f4ecda', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF },
+  367675941: { h: 4.4, floors: 1, wall: '#d9994f', trim: '#f2e6d0', shutter: '#5a3a26', shutterType: 'roller', ...CH_ROOF },
+  367670036: { h: 6.8, floors: 2, groundH: 3.0, wall: '#e0904a', trim: '#f2ece0', shutter: null, ...CH_ROOF, pitch: 0.24, balcony: true, railCol: '#2e2e2e' },
+  // lato nord-ovest davanti al parcheggio: la vecchia casa bianca col portico a pilastri accanto al piazzale della ditta
+  367672001: { h: 7.2, floors: 2, groundH: 3.2, wall: '#e9e7e0', trim: '#c94a2e', shutter: null, ...CH_ROOF, roofCol: '#a4583e' },
   367670612: { h: 7.4, floors: 2, wall: '#ece6d6', trim: '#f4efe4', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF },
   // Quartiere Europa: file di garage
   367671042: EU_GARAGE,
@@ -4814,7 +4814,7 @@ function piazzettaCavalleria({ kit, col, scene, pole, planeMesh, tryTree }) { //
 }
 
 const SPECS = { ...VC_SPECS, ...VV_SPECS, ...MC_SPECS, ...RM_SPECS, ...DT_SPECS, ...MG_SPECS, ...GX_SPECS, ...VR_SPECS, ...ME_SPECS, ...MB_SPECS, ...CH_SPECS, ...MZ_SPECS, ...SV_SPECS, ...SUD_SPECS, ...BP_SPECS, ...FN_SPECS, ...CQ_SPECS, ...PZ_SPECS, ...MZE_SPECS };
-const CUSTOM = { 367671231: clockPavilion, 367670895: greenhouse, 367669951: mallBuilding, 296337182: mallMarket, ...MC_CUSTOM, ...VR_CUSTOM, ...MB_CUSTOM, ...SUD_CUSTOM, ...PZ_CUSTOM, ...MZE_CUSTOM, ...DS_CUSTOM };
+const CUSTOM = { 367671231: clockPavilion, 367670895: greenhouse, ...MALL_CUSTOM, ...DEALER_CUSTOM, ...MC_CUSTOM, ...VR_CUSTOM, ...MB_CUSTOM, ...SUD_CUSTOM, ...PZ_CUSTOM, ...MZE_CUSTOM, ...DS_CUSTOM };
 const FENCE_STYLE = {
   367670644: 'pebble', 367673365: 'pebble', 367670120: 'hedge',
   367671560: 'brickPebble', 367674105: 'hedge', 367671057: 'modern', 367672707: 'modern', 367670084: 'modern',
@@ -5568,20 +5568,23 @@ function meExtras(o) { // via Marconi est
     for (let i = 0; i < 8; i++) kit.box('metal', '#9aa0a5', -2.6 + i * 0.6, -2.6 + i * 0.6 + 0.5, 0.2, 1.0, -0.4, 0.4);
     I(); const p = at(284, -1, W2 + 24); col.addPolygon(boxPolyRot(p.x, -p.y, 3.2, 1.2, Math.atan2(p.q.ty, p.q.tx)), 2.4);
   }
-  // --- concessionaria (s 300-330): auto in fila e totem blu
-  flat(300, 332, -1, W2 + 1.8, W2 + 22, '#9a9690');
-  for (let s = 303; s < 330; s += 3) car(s, -1, W2 + 4.5, true);
-  for (let s = 305; s < 328; s += 3.4) car(s, -1, W2 + 11, true);
-  {
-    const T = local(301, -1, W2 + 2.2); kit.base = T; kit.box('matte', '#1d3f8a', -0.15, 0.15, 0, 5.5, -0.6, 0.6); I();
-    for (const sx of [-1, 1]) { const m = planeMesh(1.1, 0.5, textTex('AUTO', { bg: '#1d3f8a', fg: '#f4f4f0', font: 'bold 80px Arial', w: 512, h: 232 })); m.matrix.copy(T).multiply(new THREE.Matrix4().makeTranslation(sx * 0.16, 4.8, 0)).multiply(new THREE.Matrix4().makeRotationY(sx * Math.PI / 2)); scene.add(m); }
-    const p = at(301, -1, W2 + 2.2); col.addPolygon(boxPolyRot(p.x, -p.y, 0.2, 0.6, Math.atan2(p.q.ty, p.q.tx)), 5.5);
-  }
+  // --- concessionaria (s 296-328): piazzale, ringhiera, cancello, insegne e auto in vendita (concessionaria.js)
+  dealerLot({ kit, col, scene, at, local, flat });
   // --- condominio bianco e orti (s 340-405)
   for (const s of [350, 372]) tree(s, -1, W2 + 6, 'broad', 6, 0.8, '#4a7a34');
   flat(394, 406, -1, W2 + 2, W2 + 14, '#6a5444', 0.04);
   for (let s = 395; s < 405; s += 1.4) for (let k = 0; k < 6; k++) { const { x, y } = at(s, -1, W2 + 3 + k * 1.8); const g = new THREE.IcosahedronGeometry(0.28, 0); g.translate(x, 0.25, -y); kit.add('leaf', g, ['#5f8f3a', '#4a7a34'][k % 2]); }
   for (const [s, off] of [[352, 6], [380, 8], [398, 5]]) tree(s, 1, W2 + off, 'broad', 7 + r() * 2, 0.9, '#4a7a34');
+  // oltre via Carducci (rilievo 2023-2025): lagerstroemie fiorite nell'aiuola fra strada e ciclabile, il pino e l'acero rosso
+  // dietro il cancello grigio, la palma della villa gialla, l'abete davanti alla casa arancione
+  for (let s = 302; s < 352; s += 8.5) {
+    const { x, y } = at(s, 1, W2 + 1.25);
+    if (!inBuilding(x, y)) tryTree(x, y, (px, pz) => { blobTree(kit, px, pz, r, { h: 3.0 + r() * 0.6, r: 1.0 + r() * 0.3, cols: ['#c8679a', '#b85a8c', '#5f8a3a'] }); });
+  }
+  tree(409, -1, W2 + 9, 'stone', 12, 1.2, '#3f6a2e');
+  tree(414, -1, W2 + 6, 'broad', 5, 0.6, '#9a2a2a');
+  tree(392, 1, W2 + 9, 'palm', 7, 0.9, '#5a8a3a');
+  tree(402, 1, W2 + 10, 'fir', 10, 0.9, '#3a5a32');
   done();
 }
 
@@ -6093,78 +6096,7 @@ function europaExtras(o) { // Quartiere Europa: condomini, file di garage
 }
 
 // ---------------------------------------------------------------- centro commerciale di via Marconi (rilievo Street View 2025)
-// edificio basso in pannelli color terracotta, fronte vetrato verso il parcheggio con la pensilina continua, la fascia
-// delle insegne e i due ingressi a cubo di vetro azzurro; insegne generiche, nessun marchio reale
-function mallBuilding(kit, bd, ctx) {
-  const poly = bd.poly.map(W), H = 7.6;
-  extrudePoly(kit, poly, H, 'matte', '#c2703f');
-  const edges = edgesOf(poly);
-  const front = edges.filter((e) => e.N[1] < -0.8).sort((a, b) => b.len - a.len)[0];
-  const east = edges.filter((e) => e.N[0] > 0.8).sort((a, b) => b.len - a.len)[0];
-  for (const e of edges) {
-    if (e.len < 3) continue;
-    const F = facadeFrame(e.A, e.B, e.N), L = F.len; kit.base = F.M;
-    for (let y = 1.25; y < H - 0.2; y += 1.25) kit.box('dark', '#a4602f', 0, L, y - 0.03, y + 0.03, 0.005, 0.03); // giunti dei pannelli
-    for (let x = 6; x < L - 1; x += 6) kit.box('dark', '#a4602f', x - 0.03, x + 0.03, 0, H, 0.005, 0.03);
-    kit.box('matte', '#8a8e92', -0.1, L + 0.1, H - 0.15, H + 0.35, -0.1, 0.12); // scossalina
-    if (e !== front && L > 30) { // portone di servizio con la tettoia
-      kit.box('dark', '#5a5e62', L * 0.5 - 2, L * 0.5 + 2, 0, 4.2, 0.02, 0.06);
-      kit.box('matte', '#9a9ea2', L * 0.5 - 2.6, L * 0.5 + 2.6, 4.2, 4.45, 0, 1.4);
-    }
-    if (e !== front && L > 15) kit.box('dark', '#6a6e72', L * 0.2 - 0.6, L * 0.2 + 0.6, 0, 2.3, 0.02, 0.06); // porta di sicurezza
-  }
-  if (east) { // murale colorato sull'angolo nord-est
-    const F = facadeFrame(east.A, east.B, east.N), L = F.len; kit.base = F.M;
-    const cols = ['#2e8a8a', '#e8b83a', '#d0503a', '#3a6ab0', '#6aa84a'];
-    const x0 = F.O === east.A ? (front && Math.hypot(east.A[0] - front.B[0], east.A[1] - front.B[1]) < 3 ? 0 : L - 9) : L - 9;
-    for (let i = 0; i < 9; i++) kit.box('matte', cols[i % 5], x0 + i, x0 + i + 1, 0.6 + (i % 3) * 0.5, 6.2 - (i % 2) * 0.8, 0.03, 0.05);
-  }
-  // facciata principale verso il parcheggio
-  const F = facadeFrame(front.A, front.B, front.N), L = F.len; kit.base = F.M;
-  kit.box('glass', '#4a5a66', 2, L - 2, 0.1, 3.4, 0.03, 0.08); // vetrine
-  for (let x = 2; x <= L - 2; x += 5) kit.box('metal', '#7a7e82', x - 0.08, x + 0.08, 0, 3.4, 0.08, 0.14); // montanti
-  kit.box('matte', '#ecebe6', 1, L - 1, 3.4, 3.85, 0, 3.2);   // pensilina continua
-  kit.box('glass', '#eef0e6', 1.5, L - 1.5, 3.37, 3.4, 0.5, 3.0); // plafoniere
-  for (let x = 4; x < L - 2; x += 8) kit.box('metal', '#d8d8d4', x - 0.12, x + 0.12, 0, 3.4, 2.9, 3.14); // pilastrini
-  kit.box('matte', '#2f7a4e', L * 0.12, L * 0.88, 4.5, 6.0, 0.08, 0.3);     // fascia verde delle insegne
-  const doors = [L * 0.3, L * 0.72];
-  for (const c of doors) { // ingressi: cubo di vetro azzurro più alto del tetto
-    kit.box('matte', '#8fb2cc', c - 3, c + 3, 0, 10.4, -3, 1.6);
-    kit.box('glass', '#6a90ae', c - 2.6, c + 2.6, 0.2, 10.0, 1.6, 1.64);
-    for (const y of [3.5, 7.0]) kit.box('matte', '#e9ecef', c - 3.05, c + 3.05, y - 0.12, y + 0.12, -3.05, 1.65); // marcapiani bianchi
-    kit.box('matte', '#d8dce0', c - 3.1, c + 3.1, 10.4, 10.7, -3.1, 1.7);
-    for (const x of [c - 3, c + 3]) kit.box('metal', '#9aa0a5', x - 0.1, x + 0.1, 0, 10.4, 1.5, 1.7);
-    kit.box('dark', '#2a3a44', c - 1.6, c + 1.6, 0, 2.6, 1.6, 1.66); // porte automatiche
-  }
-  for (const [x, t] of [[L * 0.5, 'CENTRO COMMERCIALE'], [L * 0.18, 'MODA'], [L * 0.82, 'SUPERMERCATO']]) {
-    const w = t.length > 10 ? 14 : 6;
-    ctx.sign(F, x, 5.25, 0.32, w, 1.1, t, { bg: '#2f7a4e', fg: '#f4f4f0', font: 'bold 30px Arial' });
-  }
-  for (const c of doors) ctx.sign(F, c, 8.8, 1.72, 4.4, 0.8, 'INGRESSO', { bg: '#f4f4f0', fg: '#2f7a4e', font: 'bold 36px Arial' });
-  kit.base = new THREE.Matrix4();
-  bd.h = H + 0.35; if (bd.collider) bd.collider.height = bd.h;
-}
-// supermercato a est: scatola bianca con le fasce rosse
-function mallMarket(kit, bd, ctx) {
-  const poly = bd.poly.map(W), H = 7.8;
-  extrudePoly(kit, poly, H, 'matte', '#f2f2ee');
-  const edges = edgesOf(poly);
-  const front = edges.filter((e) => e.N[0] < -0.7).sort((a, b) => b.len - a.len)[0];
-  for (const e of edges) {
-    if (e.len < 3) continue;
-    const F = facadeFrame(e.A, e.B, e.N), L = F.len; kit.base = F.M;
-    for (const y of [5.2, 6.0, 6.8]) kit.box('matte', '#d0303c', 0, L, y, y + 0.35, 0.01, 0.05);
-    kit.box('matte', '#c9c9c4', -0.1, L + 0.1, H - 0.1, H + 0.25, -0.1, 0.1);
-  }
-  if (front) {
-    const F = facadeFrame(front.A, front.B, front.N), L = F.len; kit.base = F.M;
-    kit.box('glass', '#4a5a66', L * 0.15, L * 0.55, 0.1, 3.2, 0.03, 0.08);
-    kit.box('matte', '#d0303c', L * 0.12, L * 0.58, 3.2, 3.6, 0, 2.6);
-    ctx.sign(F, L * 0.35, 4.3, 0.1, 10, 1.0, 'SUPERMERCATO', { bg: '#f2f2ee', fg: '#d0303c', font: 'bold 40px Arial' });
-  }
-  kit.base = new THREE.Matrix4();
-  bd.h = H + 0.25; if (bd.collider) bd.collider.height = bd.h;
-}
+// gli edifici (centro e capannone a est) sono in marconimall.js; qui parcheggio, aiuole, lampioni, insegne sulla strada
 function mallExtras(o) { // parcheggio, aiuole, alberi, lampioni, auto, totem, rotatoria, recinzioni
   const { kit, col, tryTree, scene, inBuilding } = o;
   const { lamp, done } = streetHelpers(o);
@@ -6190,13 +6122,14 @@ function mallExtras(o) { // parcheggio, aiuole, alberi, lampioni, auto, totem, r
     m.position.set(x, 0, -y); m.rotation.y = rot; addStaticCar(m);
     col.addPolygon(boxPolyRot(x, -y, 0.95, 2.1, rot), 1.4);
   };
-  const parkLamp = (x, y) => { // palo alto del parcheggio a due bracci
+  const parkLamp = (x, y) => { // palo alto e sottile del parcheggio col disco piatto in cima (rilievo 2025)
     if (inBuilding(x, y)) return;
     kit.base = new THREE.Matrix4().makeTranslation(x, 0, -y);
-    kit.box('metal', '#9aa0a5', -0.1, 0.1, 0, 10, -0.1, 0.1);
-    kit.box('metal', '#9aa0a5', -1.4, 1.4, 9.7, 9.85, -0.06, 0.06);
-    for (const sx of [-1.4, 1.4]) { kit.box('metal', '#5a5e62', sx - 0.35, sx + 0.35, 9.5, 9.75, -0.22, 0.22); kit.box('glass', '#f4f2e6', sx - 0.3, sx + 0.3, 9.47, 9.5, -0.18, 0.18); }
-    I(); col.addPolygon(boxPolyRot(x, -y, 0.2, 0.2, 0), 10);
+    kit.box('metal', '#a9adb1', -0.13, 0.13, 0, 0.6, -0.13, 0.13);
+    kit.box('metal', '#a9adb1', -0.08, 0.08, 0.6, 11.2, -0.08, 0.08);
+    const g = new THREE.CylinderGeometry(0.62, 0.55, 0.16, 16); g.translate(0, 11.3, 0); kit.add('metal', g, '#c4c7ca');
+    const d = new THREE.CylinderGeometry(0.5, 0.5, 0.02, 16); d.translate(0, 11.21, 0); kit.add('glass', d, '#f4f2e6');
+    I(); col.addPolygon(boxPolyRot(x, -y, 0.15, 0.15, 0), 11);
   };
   const tree = (x, y, h = 4.5) => tryTree(x, y, (px, pz) => blobTree(kit, px, pz, r, { h: h + r() * 1.2, r: 1.5 + r() * 0.5, cols: ['#4f8a34', '#5a9a3c', '#6aa446'] }));
   const hedge = (A, B, off = 0, h = 0.9, w = 1.0) => { // siepe bassa potata lungo AB
@@ -6207,6 +6140,7 @@ function mallExtras(o) { // parcheggio, aiuole, alberi, lampioni, auto, totem, r
     I(); col.addPolygon(boxPolyRot(cx, -cy, w / 2, L / 2, a), h);
   };
   // corsie nord-sud del parcheggio davanti all'ingresso (dal viale lungo la facciata a quello parallelo alla strada)
+  const shelters = [];
   const AISLES = [[[743, 601], [739, 626]], [[761, 603], [755, 640]], [[777, 606], [770, 654]], [[794, 609], [787, 668]], [[812, 611], [801, 680]]];
   const front = [[719, 597], [846, 616]];
   AISLES.forEach(([A, B], k) => {
@@ -6224,13 +6158,15 @@ function mallExtras(o) { // parcheggio, aiuole, alberi, lampioni, auto, totem, r
       const ML = Math.hypot(m1[0] - m0[0], m1[1] - m0[1]), ux = (m1[0] - m0[0]) / ML, uy = (m1[1] - m0[1]) / ML;
       const a0 = [m0[0] + ux * 3, m0[1] + uy * 3], a1 = [m1[0] - ux * 3, m1[1] - uy * 3];
       strip(a0, a1, -0.9, 0.9, '#5f7a3a', 0.08);
-      for (let t = 3; t < ML - 6; t += 7) tree(a0[0] + ux * t, a0[1] + uy * t);
+      // in testa all'aiuola, verso l'ingresso, il ricovero dei carrelli (definito più sotto)
+      shelters.push([a0[0] + ux * 4.2, a0[1] + uy * 4.2, Math.atan2(uy, ux)]); // asse lungo della tettoia lungo l'aiuola
+      for (let t = 10; t < ML - 6; t += 7) tree(a0[0] + ux * t, a0[1] + uy * t);
       parkLamp((a0[0] + a1[0]) / 2, (a0[1] + a1[1]) / 2);
     }
   });
   // marciapiede lungo la facciata e le strisce pedonali verso gli ingressi
   strip([732, 593], [822, 605], 0, 4.2, '#b8b4aa', 0.08);
-  for (const x of [760, 800]) { const y = 597 + (x - 732) * 0.133; for (let k = -2; k <= 2; k++) seg(x + k * 0.9, y + 4.4, x + k * 0.9 + 0.1, y + 10, 0.5); }
+  for (const x of [744, 812]) { const y = 597 + (x - 732) * 0.133; for (let k = -2; k <= 2; k++) seg(x + k * 0.9, y + 4.4, x + k * 0.9 + 0.1, y + 10, 0.5); }
   // fila di posti lungo il viale parallelo alla strada, poi siepe, alberi, pista ciclabile e strada
   const DG = [[703, 594], [812, 688]];
   {
@@ -6258,35 +6194,106 @@ function mallExtras(o) { // parcheggio, aiuole, alberi, lampioni, auto, totem, r
   for (const [x, y] of [[851, 600], [852, 585], [853, 572]]) tree(x, y, 6);
   // rotatoria del viale di servizio: aiuola erbosa con due pali
   { const c = [846.5, 536.8], pts = []; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; pts.push([c[0] + Math.cos(a) * 6.5, c[1] + Math.sin(a) * 6.5]); } ground(pts, '#5f8a3a', 0.1); parkLamp(c[0] - 1.5, c[1]); parkLamp(c[0] + 1.5, c[1] + 0.5); col.addPolygon(pts.map(([x, y]) => [x, -y]), 0.2); }
-  // totem lungo via Marconi: due lame bianche e quello rosso e bianco del supermercato
-  const totem = (x, y, a, Hh, colA, colB, text) => {
+  // pilone grigio delle insegne sull'aiuola dell'accesso est, totem lime del discount sul viale di servizio (rilievo 2025)
+  const panelMesh = (M, x, y, z, w, h, tex, ry = 0) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }));
+    m.matrixAutoUpdate = false; m.matrix.copy(M).multiply(new THREE.Matrix4().makeTranslation(x, y, z)).multiply(new THREE.Matrix4().makeRotationY(ry)); scene.add(m);
+  };
+  const pylon = (x, y, a) => {
     const M = new THREE.Matrix4().makeRotationY(a).setPosition(x, 0, -y); kit.base = M;
-    kit.box('matte', colA, -0.35, 0.35, 0, Hh, -1.1, 1.1);
-    kit.box('matte', colB, -0.36, 0.36, Hh - 2.2, Hh - 0.4, -1.0, 1.0);
+    kit.box('matte', '#d2d4d5', -1.1, 1.1, 0, 13.5, -0.45, 0.45);
+    kit.box('matte', '#b9bcbe', -1.15, 1.15, 13.5, 13.7, -0.5, 0.5);
+    kit.box('matte', '#a9acae', -1.2, 1.2, 0, 0.5, -0.55, 0.55);
     I();
-    for (const sx of [-1, 1]) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.6), new THREE.MeshStandardMaterial({ map: textTex(text, { bg: colB, fg: colA === '#f4f4f0' ? '#2f7a4e' : '#f4f4f0', w: 256, h: 216, font: 'bold 30px Arial' }), roughness: 0.6 }));
-      m.matrixAutoUpdate = false; m.matrix.copy(M).multiply(new THREE.Matrix4().makeTranslation(sx * 0.37, Hh - 1.3, 0)).multiply(new THREE.Matrix4().makeRotationY(sx * Math.PI / 2)); scene.add(m);
-    }
-    col.addPolygon(boxPolyRot(x, -y, 0.4, 1.15, a), Hh);
+    const P = [['', '#e9ebec', '#2f9b46', 'Supermercato'], ['', '#17243a', '#f0a51e', 'MODA'], ['', '#c8202c', '#f4f4f0', 'Calzature'], ['', '#f4f4f0', '#3a3a3a', 'Bar'], ['', '#f4f4f0', '#1d4f9a', 'Farmacia'], ['', '#f4f4f0', '#3a3a3a', 'ORARI 8:30 - 20:00']];
+    P.forEach(([, bg, fg, t], i) => {
+      const y0 = 11.6 - i * 1.75;
+      for (const sd of [-1, 1]) panelMesh(M, 0, y0, sd * 0.46, 1.9, 1.5, textTex(t, { bg, fg, w: 256, h: 202, font: t.length > 12 ? 'bold 26px Arial' : 'bold 40px Arial' }), sd < 0 ? Math.PI : 0);
+    });
+    col.addPolygon(boxPolyRot(x, -y, 1.15, 0.5, a), 13.5);
   };
   const aM = Math.atan2(0.748, 0.664); // parallelo alla strada
-  totem(781, 683, aM, 9, '#f4f4f0', '#2f7a4e', 'NEGOZI');
-  totem(787, 679, aM, 7, '#f4f4f0', '#2f7a4e', 'PARCHEGGIO');
-  totem(708, 606, aM, 8, '#f4f4f0', '#2f7a4e', 'CENTRO');
-  totem(834, 692, aM, 8, '#d0303c', '#f4f4f0', 'SUPERMERCATO');
-  // pensilina dei carrelli vicino all'ingresso
-  kit.base = new THREE.Matrix4().makeRotationY(Math.atan2(0.148, 0.989) - Math.PI / 2).setPosition(785, 0, -616);
-  kit.box('metal', '#9aa0a5', -4, 4, 2.3, 2.4, -1.2, 1.2);
-  for (const x of [-3.8, 3.8]) for (const z of [-1, 1]) kit.box('metal', '#9aa0a5', x - 0.05, x + 0.05, 0, 2.3, z - 0.05, z + 0.05);
-  for (let x = -3.4; x < 3.5; x += 0.55) kit.box('metal', '#c8c8c4', x - 0.22, x + 0.22, 0.3, 1.0, -0.4, 0.4);
-  I(); col.addPolygon(boxPolyRot(785, 616, 4, 1.2, Math.atan2(0.148, 0.989) - Math.PI / 2), 2.4);
+  pylon(806, 676, aM + Math.PI / 2);
+  { // totem lime del discount all'ingresso del viale di servizio
+    const x = 835.2, y = 694, M = new THREE.Matrix4().makeTranslation(x, 0, -y); kit.base = M;
+    kit.box('metal', '#9aa0a5', -0.12, 0.12, 0, 7.5, -0.12, 0.12); kit.box('metal', '#9aa0a5', -0.12, 0.12, 0, 7.5, -1.62, -1.38);
+    kit.box('matte', '#cddc2c', -0.2, 0.2, 5.4, 8.0, -1.75, 0.25);
+    kit.box('matte', '#c8202c', -0.2, 0.2, 3.6, 5.3, -1.6, 0.1);
+    I();
+    for (const sd of [-1, 1]) {
+      panelMesh(M, sd * 0.21, 6.7, -0.75, 1.9, 2.4, textTex('Discount', { bg: '#cddc2c', fg: '#2f9b46', w: 256, h: 324, font: 'bold italic 54px Arial' }), sd * Math.PI / 2);
+      panelMesh(M, sd * 0.21, 4.45, -0.75, 1.6, 1.6, textTex('OFFERTE', { bg: '#c8202c', fg: '#f4f4f0', w: 256, h: 256, font: 'bold 52px Arial' }), sd * Math.PI / 2);
+    }
+    col.addPolygon(boxPolyRot(x, -y + 0.75, 0.25, 1.0, 0), 8);
+  }
+  // ricoveri dei carrelli: tettoia bianca curva, testate rosse con la scritta (rilievo 2025)
+  const cartShelter = (x, y, a) => {
+    const M = new THREE.Matrix4().makeRotationY(a).setPosition(x, 0, -y); kit.base = M;
+    for (let i = 0; i <= 6; i++) { const t = i / 6, ang = (t - 0.5) * 1.1; kit.box('matte', '#f2f2ee', -3.6, 3.6, 2.35 + Math.cos(ang) * 0.25 - 0.06, 2.35 + Math.cos(ang) * 0.25, -1.25 + t * 2.5 - 0.22, -1.25 + t * 2.5 + 0.22); }
+    for (const x0 of [-3.5, 3.5]) for (const z of [-1.0, 1.0]) kit.box('metal', '#c9ccce', x0 - 0.05, x0 + 0.05, 0, 2.35, z - 0.05, z + 0.05);
+    for (const x0 of [-3.62, 3.62]) kit.box('matte', '#c8202c', x0 - 0.04, x0 + 0.04, 1.1, 2.1, -1.0, 1.0);
+    for (let k = -3.1; k < 3.2; k += 0.5) kit.box('metal', '#c8c8c4', k - 0.2, k + 0.2, 0.3, 1.0, -0.42, 0.42);
+    I();
+    for (const sx of [-1, 1]) panelMesh(M, sx * 3.67, 1.6, 0, 1.9, 0.95, textTex('PREZZI BASSI', { bg: '#c8202c', fg: '#f4f4f0', w: 256, h: 128, font: 'bold 40px Arial' }), sx * Math.PI / 2);
+    col.addPolygon(boxPolyRot(x, -y, 3.6, 1.1, a), 2.5);
+  };
+  for (const [x, y, a] of shelters) cartShelter(x, y, a);
   // strisce
   if (lines.length) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3)); g.computeVertexNormals();
     scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#e6e4de', side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -8 })));
   }
-  for (let s = 10; s < o.chain.len - 5; s += 34) lamp(s, -1);
+  // --- via Marconi davanti al centro (rilievo 2025): lampioni e alberelli nell'aiuola fra strada e ciclabile
+  const { at, local, tree: sTree } = streetHelpers(o);
+  for (const [s, off, sp, H, w, c] of [[6, 10, 'stone', 13, 1.3, '#3f6a2e'], [18, 9, 'broad', 9, 1.0, '#5a8a3a'], [30, 11, 'deodar', 17, 1.3, '#3a5a3a'],
+    [44, 8, 'cedar', 15, 1.2, '#3a5a3a'], [60, 9, 'broad', 11, 1.1, '#4a7a34'], [82, 10, 'deodar', 16, 1.3, '#3a5a3a'], [96, 8, 'broad', 9, 1.0, '#5a8a3a']]) sTree(s, -1, o.W2 + off, sp, H, w, c);
+  for (let s = 10; s < o.chain.len - 5; s += 32) lamp(s, 1, o.W2 + 1.0);
+  for (let s = 26; s < o.chain.len - 8; s += 11) {
+    if (Math.abs(s - 126) < 5 || Math.abs(s - 48) < 9 || Math.abs(s - 194) < 9) continue; // passaggio pedonale e accessi
+    const p = at(s, 1, o.W2 + 1.1);
+    if (!inBuilding(p.x, p.y)) tryTree(p.x, p.y, (px, pz) => blobTree(kit, px, pz, r, { h: 3.6 + r() * 0.8, r: 1.0 + r() * 0.3, cols: ['#5a9a3c', '#6aa446'] }));
+  }
+  // passaggio pedonale col cartello luminoso sul braccio a sbalzo (palo sull'aiuola sud-est)
+  {
+    const T = local(126, 1, o.W2 + 1.2); kit.base = T;
+    kit.box('metal', '#8d9298', -0.1, 0.1, 0, 6.6, -0.1, 0.1);
+    kit.box('metal', '#8d9298', -0.06, 0.06, 6.3, 6.42, -(o.W2 + 1.2), 0);          // braccio verso il centro della strada
+    kit.box('metal', '#8d9298', -0.03, 0.03, 5.5, 6.3, -0.04, -1.4);                // tirante
+    kit.box('dark', '#2a2e32', -0.12, 0.12, 5.0, 6.3, -(o.W2 + 0.1) - 0.5, -(o.W2 + 0.1) + 0.5); // cassonetto
+    I();
+    for (const sd of [-1, 1]) panelMesh(T, sd * 0.13, 5.65, -(o.W2 + 0.1), 0.9, 0.9, signTex('pedestrian'), sd * Math.PI / 2);
+    const p = at(126, 1, o.W2 + 1.2); col.addPolygon(boxPolyRot(p.x, -p.y, 0.15, 0.15, 0), 6.6);
+  }
+  // insegne sul lato nord-ovest: cartello del market sul palo, cartellone sul palo rosso piegato, pilone del fai-da-te
+  const signPole = (s, off, w, h, y0, tex, col0 = '#9aa0a5') => {
+    const T = local(s, -1, off); kit.base = T;
+    for (const x of [-w / 2 + 0.15, w / 2 - 0.15]) kit.box('metal', col0, x - 0.06, x + 0.06, 0, y0 + h, -0.06, 0.06);
+    kit.box('matte', '#e9eae8', -w / 2, w / 2, y0, y0 + h, -0.08, 0.08); I();
+    for (const sd of [-1, 1]) panelMesh(T, 0, y0 + h / 2, sd * 0.09, w - 0.1, h - 0.1, tex, sd < 0 ? Math.PI : 0);
+    const p = at(s, -1, off); col.addPolygon(boxPolyRot(p.x, -p.y, w / 2, 0.15, 0), y0 + h);
+  };
+  signPole(74, o.W2 + 2.4, 1.5, 2.1, 1.2, textTex('MARKET', { bg: '#1f8a4a', fg: '#f4f4f0', w: 256, h: 358, font: 'bold 52px Arial' }));
+  {
+    const T = local(165, -1, o.W2 + 6); kit.base = T;
+    kit.box('matte', '#8a3a24', -0.25, 0.25, 0, 5.8, -0.25, 0.25);                  // palo rosso ruggine piegato a L
+    kit.box('matte', '#8a3a24', -0.25, 1.4, 5.5, 6.0, -0.25, 0.25);
+    kit.box('dark', '#2a2a2c', -1.6, 1.6, 6.0, 8.2, -0.15, 0.15);                    // cartellone
+    I();
+    for (const sd of [-1, 1]) panelMesh(T, 0, 7.1, sd * 0.16, 3.0, 2.0, textTex('VENDESI', { bg: '#f4f4f0', fg: '#c8202c', w: 384, h: 256, font: 'bold 64px Arial' }), sd < 0 ? Math.PI : 0);
+    const p = at(165, -1, o.W2 + 6); col.addPolygon(boxPolyRot(p.x, -p.y, 0.3, 0.3, 0), 8.2);
+  }
+  {
+    const T = local(200, -1, o.W2 + 7); kit.base = T;
+    kit.box('matte', '#c9cbcc', -1.0, 1.0, 0, 9.0, -0.35, 0.35);
+    kit.box('matte', '#2a2a2c', -1.05, 1.05, 7.0, 9.0, -0.38, 0.38);
+    kit.box('matte', '#2f8a3a', -1.05, 1.05, 5.4, 6.9, -0.38, 0.38);
+    I();
+    for (const sd of [-1, 1]) {
+      panelMesh(T, 0, 8.0, sd * 0.39, 1.95, 1.9, textTex('BRICO', { bg: '#2a2a2c', fg: '#f4f4f0', w: 256, h: 248, font: 'bold 64px Arial' }), sd < 0 ? Math.PI : 0);
+      panelMesh(T, 0, 6.15, sd * 0.39, 1.95, 1.4, textTex('GIARDINO', { bg: '#2f8a3a', fg: '#f4f4f0', w: 256, h: 184, font: 'bold 44px Arial' }), sd < 0 ? Math.PI : 0);
+    }
+    const p = at(200, -1, o.W2 + 7); col.addPolygon(boxPolyRot(p.x, -p.y, 1.0, 0.4, 0), 9);
+  }
   done();
 }
 
@@ -6594,7 +6601,8 @@ const STREETS = [
       { sd: -1, s0: 272, s1: 300, style: 'pipeRail', gate: false },
       { sd: -1, s0: 300, s1: 334, style: 'none' },                     // concessionaria
       { sd: -1, s0: 338, s1: 388, style: 'whiteRail' },                // condominio bianco
-      { sd: -1, s0: 392, s1: 406, style: 'mesh', gate: false },        // orti
+      { sd: -1, s0: 390, s1: 404, style: 'mesh', gate: false },        // orti lungo il fosso, rete verde
+      { sd: -1, s0: 405, s1: 418, style: 'concrete' },                 // muretto e cancello grigio fra i pilastri bianchi
       // lato sud-est
       { sd: 1, s0: 2, s1: 78, style: 'none' },                         // villa bassa all'angolo di via Verdi (marconisud.js)
       { sd: 1, s0: 78, s1: 91.5, style: 'mzWeldMesh', gate: false },  // villetta su pilotis: rete elettrosaldata grigia (marconizanella.js)
@@ -6602,7 +6610,11 @@ const STREETS = [
       { sd: 1, s0: 113, s1: 131, style: 'caneFence', gate: false },    // prato della casa rosa: ringhiera a canne su cordolo (la curva d'angolo è in marconizanella.js)
       { sd: 1, s0: 136, s1: 236, style: 'none' },                      // distributore
       { sd: 1, s0: 236, s1: 312, style: 'none' },                      // negozi
-      { sd: 1, s0: 338, s1: 404, style: 'hedge' },
+      // oltre via Carducci (rilievo 2023-2025): siepi davanti alle ville, la villa con la palma e il cancello fra i pilastri, fotinie
+      { sd: 1, s0: 314, s1: 334, style: 'hedge' },
+      { sd: 1, s0: 336, s1: 372, style: 'tallHedge', gate: false },
+      { sd: 1, s0: 374, s1: 396, style: 'hedge' },
+      { sd: 1, s0: 398, s1: 418, style: 'photinia', gate: false },
     ],
     junctionFrom: 10,
     polesFrom: false,
@@ -6842,12 +6854,18 @@ const STREETS = [
     route: [[652.7, 577.0], [810.3, 716.8]],
     claim: [367669951, 296337182],
     sidewalk: null, fence: () => false, junctionFrom: 12,
+    zebraS: [126], // passaggio pedonale col cartello sul braccio a sbalzo (mallExtras)
+    cycleFence: true, fenceOff: 2.6, // a nord-ovest il muro sta oltre una banchina erbosa di 2,5 m; a sud-est oltre la ciclabile
     zones: [
-      { sd: -1, s0: 4, s1: 70, style: 'hedge' },
-      { sd: -1, s0: 72, s1: 120, style: 'hedge' },
-      { sd: -1, s0: 122, s1: 150, style: 'tallHedge', gate: false },
-      { sd: -1, s0: 152, s1: 185, style: 'greyWall' },
-      { sd: -1, s0: 186, s1: 206, style: 'chainLink', gate: false },  // piazzale dei camion
+      // lato nord-ovest (rilievo 2025): muro in blocchi di pietra col lauro sopra lungo il parco, poi i piazzali delle ditte
+      { sd: -1, s0: 1, s1: 70, style: 'mcStoneLaurel', gate: false },
+      { sd: -1, s0: 76, s1: 112, style: 'mcStoneLaurel', gate: false },
+      { sd: -1, s0: 114, s1: 124, style: 'galvMesh', gate: false },
+      { sd: -1, s0: 126, s1: 150, style: 'greyWall' },
+      { sd: -1, s0: 152, s1: 185, style: 'galvMesh', gate: false },
+      { sd: -1, s0: 186, s1: 206, style: 'galvMesh', gate: false },  // piazzale dei camion
+      // lato sud-est fino a via Petrarca: siepe bassa davanti alla casa arancione
+      { sd: 1, s0: 1, s1: 38, style: 'hedge', gate: false },
     ],
     gardenTrees: 0.04,
     extras: mallExtras,
@@ -7848,6 +7866,10 @@ function buildStreet(scene, world, def, P, kit, ctx) {
         kit.box('matte', '#2c4a36', x0, x1, 0.25, 1.75, -0.01, 0.01);
         if (i % 2 === 0) kit.box('metal', '#6a6e6a', x0 - 0.025, x0 + 0.025, 0.25, 1.8, -0.025, 0.025);
         hedgeBox(kit, x0, x1, 1.15, 2.35 + rand() * 0.25, -0.35 * run.sd, 0.9 * run.sd, 'photinia', { ends });
+      } else if (run.style === 'mcStoneLaurel') { // via Marconi davanti al parco della villa: muro in blocchi di pietra grigia e lauro alto sopra
+        kit.box('pebble', '#b9b6ae', x0, x1, 0, 0.95, -0.22, 0.22);
+        kit.box('matte', '#c9c5bb', x0 - 0.01, x1 + 0.01, 0.95, 1.02, -0.25, 0.25);
+        hedgeBox(kit, x0, x1, 0.95, 2.9 + rand() * 0.25, 0.1 * run.sd, 1.2 * run.sd, 'laurel', { ends });
       } else if (run.style === 'mzLaurel') { // lauro alto e fitto sullo zoccolo in cemento (via Manzoni, lato est)
         kit.box('matte', '#c6c1b6', x0, x1, 0, 0.5, -0.14, 0.14);
         hedgeBox(kit, x0, x1, 0.35, 2.25 + rand() * 0.2, 0.12 * run.sd, 1.0 * run.sd, 'laurel', { ends });
