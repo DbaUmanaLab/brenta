@@ -16,6 +16,7 @@ import { MZE_SPECS, MZE_CUSTOM, marconiZanella } from './marconizanella.js';
 import { DS_CUSTOM, distributoreLots } from './distributore.js';
 import { MALL_CUSTOM } from './marconimall.js';
 import { DEALER_CUSTOM, dealerLot } from './concessionaria.js';
+import { CONDO_CUSTOM, BLOCK_SHED_ID, condoPrepare } from './condominio.js';
 
 // ---------------------------------------------------------------- asse stradale
 class Chain {
@@ -2460,7 +2461,6 @@ const ME_SPECS = {
   367671666: { ...ME_SHOPS, wall: '#ece6da' },
   367675970: { ...ME_SHOPS, wall: '#e9dcc4' },
   367674264: { ...ME_SHOPS, wall: '#f0ece4', floors: 3, h: 10 },
-  1421123465: { h: 10.5, floors: 3, groundH: 3.2, wall: '#f4f4f0', trim: '#e4e2dc', shutter: '#6a4a30', shutterType: 'roller', longBalcony: [1, 2], balconyDepth: 1.4, railCol: '#5a3a26', ...ME_ROOF, roofCol: '#8a5a44' },
 };
 
 // ================================================================ via Maglio, via Fratta e via Brenta (da via Roma verso il fiume), riferimento Street View
@@ -4814,7 +4814,7 @@ function piazzettaCavalleria({ kit, col, scene, pole, planeMesh, tryTree }) { //
 }
 
 const SPECS = { ...VC_SPECS, ...VV_SPECS, ...MC_SPECS, ...RM_SPECS, ...DT_SPECS, ...MG_SPECS, ...GX_SPECS, ...VR_SPECS, ...ME_SPECS, ...MB_SPECS, ...CH_SPECS, ...MZ_SPECS, ...SV_SPECS, ...SUD_SPECS, ...BP_SPECS, ...FN_SPECS, ...CQ_SPECS, ...PZ_SPECS, ...MZE_SPECS };
-const CUSTOM = { 367671231: clockPavilion, 367670895: greenhouse, ...MALL_CUSTOM, ...DEALER_CUSTOM, ...MC_CUSTOM, ...VR_CUSTOM, ...MB_CUSTOM, ...SUD_CUSTOM, ...PZ_CUSTOM, ...MZE_CUSTOM, ...DS_CUSTOM };
+const CUSTOM = { 367671231: clockPavilion, 367670895: greenhouse, ...MALL_CUSTOM, ...DEALER_CUSTOM, ...CONDO_CUSTOM, ...MC_CUSTOM, ...VR_CUSTOM, ...MB_CUSTOM, ...SUD_CUSTOM, ...PZ_CUSTOM, ...MZE_CUSTOM, ...DS_CUSTOM };
 const FENCE_STYLE = {
   367670644: 'pebble', 367673365: 'pebble', 367670120: 'hedge',
   367671560: 'brickPebble', 367674105: 'hedge', 367671057: 'modern', 367672707: 'modern', 367670084: 'modern',
@@ -5571,7 +5571,6 @@ function meExtras(o) { // via Marconi est
   // --- concessionaria (s 296-328): piazzale, ringhiera, cancello, insegne e auto in vendita (concessionaria.js)
   dealerLot({ kit, col, scene, at, local, flat });
   // --- condominio bianco e orti (s 340-405)
-  for (const s of [350, 372]) tree(s, -1, W2 + 6, 'broad', 6, 0.8, '#4a7a34');
   flat(394, 406, -1, W2 + 2, W2 + 14, '#6a5444', 0.04);
   for (let s = 395; s < 405; s += 1.4) for (let k = 0; k < 6; k++) { const { x, y } = at(s, -1, W2 + 3 + k * 1.8); const g = new THREE.IcosahedronGeometry(0.28, 0); g.translate(x, 0.25, -y); kit.add('leaf', g, ['#5f8f3a', '#4a7a34'][k % 2]); }
   for (const [s, off] of [[352, 6], [380, 8], [398, 5]]) tree(s, 1, W2 + off, 'broad', 7 + r() * 2, 0.9, '#4a7a34');
@@ -6586,7 +6585,8 @@ const STREETS = [
   {
     key: 'marconiEst', W2: 3.25,
     route: [[342, 297], [652.7, 577.0]], // da via Verdi verso nord-est (vertice OSM dopo l'ampliamento della mappa a est): destra = sud-est
-    claim: [1421123465],
+    claim: [1421123465, BLOCK_SHED_ID], // condominio bianco e rimessa in blocchi (condominio.js)
+    prepare: condoPrepare, // rampa dell'autorimessa scavata nel terreno
     sidewalk: (q, s) => (s > 4 ? 1 : false),
     fence: () => true,
     cycleFence: true,
@@ -6599,8 +6599,8 @@ const STREETS = [
       { sd: -1, s0: 236, s1: 262, style: 'pipeRail', gate: false },    // parcheggio del supermercato
       { sd: -1, s0: 262, s1: 272, style: 'none' },
       { sd: -1, s0: 272, s1: 300, style: 'pipeRail', gate: false },
-      { sd: -1, s0: 300, s1: 334, style: 'none' },                     // concessionaria
-      { sd: -1, s0: 338, s1: 388, style: 'whiteRail' },                // condominio bianco
+      { sd: -1, s0: 300, s1: 330, style: 'none' },                     // concessionaria (concessionaria.js)
+      { sd: -1, s0: 331.5, s1: 388, style: 'ccWeldMesh', gate: false }, // parcheggio e prato del condominio bianco: rete elettrosaldata bianca
       { sd: -1, s0: 390, s1: 404, style: 'mesh', gate: false },        // orti lungo il fosso, rete verde
       { sd: -1, s0: 405, s1: 418, style: 'concrete' },                 // muretto e cancello grigio fra i pilastri bianchi
       // lato sud-est
@@ -7837,6 +7837,12 @@ function buildStreet(scene, world, def, P, kit, ctx) {
         for (let x = x0 + 0.06; x < x1; x += 0.12) kit.box('metal', '#5e6266', x - 0.012, x + 0.012, 0.6, 1.35, -0.012, 0.012);
         kit.box('metal', '#5e6266', x0, x1, 1.33, 1.37, -0.025, 0.025);
         if (run.green) hedgeBox(kit, x0, x1, 0, 1.6 + rand() * 0.2, run.sd * 0.25, run.sd * 0.95, run.green, { ends });
+      } else if (run.style === 'ccWeldMesh') { // cordolo in cemento e pannelli in rete elettrosaldata bianca con le pieghe, paletti ogni 2,5 m (condominio bianco)
+        kit.box('matte', '#c9c6be', x0, x1, 0, 0.25, -0.1, 0.1);
+        for (let x = x0 + 0.05; x < x1; x += 0.1) kit.box('metal', '#eeeeec', x - 0.004, x + 0.004, 0.27, 1.37, -0.004, 0.004);
+        for (const yy of [0.29, 0.5, 0.71, 0.92, 1.13, 1.35]) kit.box('metal', '#eeeeec', x0, x1, yy, yy + 0.008, -0.005, 0.005);
+        kit.box('metal', '#e4e4e2', x0, x1, 0.6, 0.65, -0.03, 0.0); kit.box('metal', '#e4e4e2', x0, x1, 1.02, 1.07, -0.03, 0.0); // pieghe
+        if (i % 2 === 0) kit.box('metal', '#e8e8e6', x0 - 0.03, x0 + 0.03, 0, 1.45, -0.03, 0.03);
       } else if (run.style === 'mzWeldMesh') { // cordolo e pannelli grigi in rete elettrosaldata con le pieghe, paletti ogni 2 m (via Marconi, s 78-91)
         kit.box('matte', '#cfcbc2', x0, x1, 0, 0.2, -0.1, 0.1);
         for (let x = x0 + 0.05; x < x1; x += 0.1) kit.box('metal', '#80868a', x - 0.004, x + 0.004, 0.22, 1.42, -0.004, 0.004);

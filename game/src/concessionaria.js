@@ -31,13 +31,13 @@ const ANNEX = '#5a6067', COPE = '#9ba1a7', RAIL = '#8b9196';
 
 // ---------------------------------------------------------------- utilità
 const TEXS = new Map();
-function ctex(key, w, h, draw) {
+export function ctex(key, w, h, draw) {
   if (TEXS.has(key)) return TEXS.get(key);
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; TEXS.set(key, t); return t;
 }
 const DMATS = new Map();
-function decal(scene, M, x, y, z, w, h, tex, ry = 0) {
+export function decal(scene, M, x, y, z, w, h, tex, ry = 0) {
   if (!DMATS.has(tex)) DMATS.set(tex, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, transparent: true, alphaTest: 0.3 }));
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), DMATS.get(tex));
   m.matrixAutoUpdate = false;
@@ -54,7 +54,7 @@ function flushGlass(scene, G) {
 function pane(G, M, x0, x1, y0, y1, z, t = 0.02) {
   const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, t); g.translate((x0 + x1) / 2, (y0 + y1) / 2, z); g.applyMatrix4(M); G.push(g);
 }
-function extrude(kit, polyData, h0, h1, mat, color) {
+export function extrude(kit, polyData, h0, h1, mat, color) {
   const shape = new THREE.Shape(polyData.map(([x, y]) => new THREE.Vector2(x, y)));
   const g = new THREE.ExtrudeGeometry(shape, { depth: h1 - h0, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, h0, 0);
   kit.base = new THREE.Matrix4(); kit.add(mat, g, color);
@@ -111,7 +111,7 @@ const bannerTex = (k) => ctex('cd:banner' + k, 256, 600, (g, w, h) => {
 const officinaTex = () => ctex('cd:officina', 512, 96, (g, w, h) => {
   g.fillStyle = '#f4f5f6'; g.font = 'bold 66px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.letterSpacing = '8px'; g.fillText('OFFICINA', w / 2, h / 2 + 3);
 });
-const plaqueTex = (text, bg, fg) => ctex('cd:pl' + text + bg, 256, 96, (g, w, h) => {
+export const plaqueTex = (text, bg, fg) => ctex('cd:pl' + text + bg, 256, 96, (g, w, h) => {
   g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.font = 'bold 30px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2, w - 16);
 });
 const usatoTex = () => ctex('cd:usato', 256, 360, (g, w, h) => {
@@ -152,7 +152,7 @@ const passoTex = () => ctex('cd:passo', 256, 384, (g, w, h) => {
 });
 
 // ---------------------------------------------------------------- pezzi di facciata (nella terna corrente kit.base)
-function win(kit, x, y, w, h, { roll = 0.35, door = false, sill = true, frame = FRAME, glass = '#283038', shutter = SHUT } = {}) {
+export function win(kit, x, y, w, h, { roll = 0.35, door = false, sill = true, frame = FRAME, glass = '#283038', shutter = SHUT } = {}) {
   const t = 0.07;
   kit.box('glass', glass, x - w / 2, x + w / 2, y, y + h, 0, 0.02);
   kit.box('matte', frame, x - w / 2 - t, x - w / 2, y - (door ? 0 : t), y + h + t, 0, 0.07);
@@ -169,14 +169,14 @@ function win(kit, x, y, w, h, { roll = 0.35, door = false, sill = true, frame = 
   }
   for (const sx of [-1, 1]) kit.box('metal', '#c3c7cb', x + sx * w / 2 - 0.025, x + sx * w / 2 + 0.025, y, y + h, 0.02, 0.07); // guide
 }
-function glassDoor(kit, x, w, h, { frame = ALU, y = 0 } = {}) { // porta a due ante vetrate col telaio in alluminio
+export function glassDoor(kit, x, w, h, { frame = ALU, y = 0 } = {}) { // porta a due ante vetrate col telaio in alluminio
   kit.box('glass', '#26303a', x - w / 2, x + w / 2, y, y + h, 0, 0.02);
   for (const xx of [x - w / 2, x - 0.03, x + w / 2 - 0.06]) kit.box('metal', frame, xx, xx + (xx === x - 0.03 ? 0.06 : 0.06), y, y + h, 0, 0.07);
   kit.box('metal', frame, x - w / 2, x + w / 2, y + h - 0.08, y + h, 0, 0.07);
   kit.box('metal', frame, x - w / 2, x + w / 2, y, y + 0.12, 0, 0.07);
   for (const sx of [-1, 1]) kit.box('metal', '#c4c8cc', x + sx * 0.12 - 0.015, x + sx * 0.12 + 0.015, y + 0.8, y + 1.5, 0.09, 0.11); // maniglioni
 }
-function sectional(kit, x0, x1, h, open = 0) { // portone sezionale a pannelli con la fila di oblò; open = quota a cui è alzato
+export function sectional(kit, x0, x1, h, open = 0) { // portone sezionale a pannelli con la fila di oblò; open = quota a cui è alzato
   kit.box('matte', '#4d5258', x0 - 0.12, x0, 0, h + 0.12, 0, 0.09);
   kit.box('matte', '#4d5258', x1, x1 + 0.12, 0, h + 0.12, 0, 0.09);
   kit.box('matte', '#4d5258', x0 - 0.12, x1 + 0.12, h, h + 0.12, 0, 0.09);
@@ -189,7 +189,7 @@ function sectional(kit, x0, x1, h, open = 0) { // portone sezionale a pannelli c
   }
   kit.box('matte', '#1e1f20', x0, x1, open, open + 0.06, 0.05, 0.07); // guarnizione in basso
 }
-function wallLamp(kit, x, y) {
+export function wallLamp(kit, x, y) {
   kit.box('dark', '#2e3236', x - 0.14, x + 0.14, y, y + 0.1, 0, 0.3);
   kit.box('matte', '#fff6d8', x - 0.11, x + 0.11, y - 0.005, y, 0.04, 0.27);
 }
