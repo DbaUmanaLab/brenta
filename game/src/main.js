@@ -75,7 +75,7 @@ const loadBar = (() => {
 const step = (k) => loadBar.step(k);
 
 await step('map');
-const map = await (await fetch('/map/fontaniva.json')).json();
+const map = await (await fetch(`${import.meta.env.BASE_URL}map/fontaniva.json`)).json();
 await step('river');
 map.brenta = await loadBrenta(); // quote e classi della valle del fiume (scripts/build_brenta.py)
 await step('cars');

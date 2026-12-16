@@ -27,8 +27,8 @@ const DECKS = [];    // impalcati calpestabili: { fr, s0, s1, z0, z1, y(s) }
 export async function loadBrenta() {
   try {
     const [j, buf] = await Promise.all([
-      fetch('/map/brenta.json').then((r) => r.json()),
-      fetch('/map/brenta.bin').then((r) => r.arrayBuffer()),
+      fetch(`${import.meta.env.BASE_URL}map/brenta.json`).then((r) => r.json()),
+      fetch(`${import.meta.env.BASE_URL}map/brenta.bin`).then((r) => r.arrayBuffer()),
     ]);
     const n = j.nx * j.ny;
     j.h = new Int16Array(buf, 0, n);

@@ -76,7 +76,7 @@ export function prepareMunicipio(map) {
   for (const b of map.buildings) if (ids.has(b.id)) b.poly = b.poly.map(([x, y]) => [x, y - MUN_SHIFT]);
   const pk = map.areas.find((a) => a.k === 'parking' && a.poly.some(([x, y]) => Math.hypot(x + 237.2, y + 19.0) < 0.3));
   if (pk) pk.poly = pk.poly.map(([x, y]) => (y < -13 ? [x, y - MUN_SHIFT] : [x, y]));
-  // il palazzo giallo a ovest ha il fronte allineato alla facciata del municipio (satellite): in OSM sta ~8 m più a nord
+  // il palazzo giallo a ovest ha il fronte allineato alla facciata del municipio (satellite): in OSM sta ~8 m piÃ¹ a nord
   const WEST_BD = 367671901, WEST_SHIFT = 8;
   const wb = map.buildings.find((b) => b.id === WEST_BD);
   if (wb) wb.poly = wb.poly.map(([x, y]) => [x, y - WEST_SHIFT]);

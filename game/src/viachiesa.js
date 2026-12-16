@@ -21,6 +21,7 @@ import { insegna } from './insegne.js';
 import { NEGOZI_CUSTOM, negoziLot, G_ID } from './negozi.js';
 import { villaEuropaLot } from './villaeuropa.js';
 import { vialeEst } from './mallviale.js';
+import { PARCO_CUSTOM, PARCO_MAIN, PARCO_EAST, casaParcoLot } from './casaparco.js';
 import { IND_CUSTOM, industriaLot, CASA_ID as IND_CASA, ECO_ID as IND_ECO, BIG_ID as IND_BIG, LONG_ID as IND_LONG, SHACK_ID as IND_SHACK, BRICO_ID as IND_BRICO } from './zonaindustriale.js';
 import { CASEF_CUSTOM, caseFronteLot, A_ID as CF_A, B_ID as CF_B, B2_ID as CF_B2 } from './casefronte.js';
 
@@ -4809,7 +4810,7 @@ function piazzettaCavalleria({ kit, col, scene, pole, planeMesh, tryTree }) { //
 }
 
 const SPECS = { ...VC_SPECS, ...VV_SPECS, ...MC_SPECS, ...RM_SPECS, ...DT_SPECS, ...MG_SPECS, ...GX_SPECS, ...VR_SPECS, ...ME_SPECS, ...MB_SPECS, ...CH_SPECS, ...MZ_SPECS, ...SV_SPECS, ...SUD_SPECS, ...BP_SPECS, ...FN_SPECS, ...CQ_SPECS, ...PZ_SPECS, ...MZE_SPECS };
-const CUSTOM = { 367671231: clockPavilion, 367670895: greenhouse, ...MALL_CUSTOM, ...DEALER_CUSTOM, ...NEGOZI_CUSTOM, ...CASEF_CUSTOM, ...IND_CUSTOM, ...CONDO_CUSTOM, ...MC_CUSTOM, ...VR_CUSTOM, ...MB_CUSTOM, ...SUD_CUSTOM, ...PZ_CUSTOM, ...MZE_CUSTOM, ...DS_CUSTOM };
+const CUSTOM = { 367671231: clockPavilion, 367670895: greenhouse, ...MALL_CUSTOM, ...DEALER_CUSTOM, ...NEGOZI_CUSTOM, ...CASEF_CUSTOM, ...IND_CUSTOM, ...PARCO_CUSTOM, ...CONDO_CUSTOM, ...MC_CUSTOM, ...VR_CUSTOM, ...MB_CUSTOM, ...SUD_CUSTOM, ...PZ_CUSTOM, ...MZE_CUSTOM, ...DS_CUSTOM };
 const FENCE_STYLE = {
   367670644: 'pebble', 367673365: 'pebble', 367670120: 'hedge',
   367671560: 'brickPebble', 367674105: 'hedge', 367671057: 'modern', 367672707: 'modern', 367670084: 'modern',
@@ -6287,6 +6288,7 @@ function mallExtras(o) { // parcheggio, aiuole, alberi, lampioni, auto, totem, r
     }
     const p = at(200, -1, o.W2 + 1.5); col.addPolygon(boxPolyRot(p.x, -p.y, 1.0, 0.4, 0), 9);
   }
+  casaParcoLot(o, { at }); // casa nel parco dietro il muro in pietra: cancello, viale in porfido, giardino
   industriaLot(o, { at }); // zona artigianale di fronte al centro: piazzali, recinzioni, parcheggio del fai-da-te
   done();
 }
@@ -6844,7 +6846,7 @@ const STREETS = [
   {
     key: 'marconiMall', W2: 3.25, // via Marconi davanti al centro commerciale (rilievo Street View 2025): sd +1 = sud-est (parcheggio)
     route: [[652.7, 577.0], [810.3, 716.8]],
-    claim: [367669951, 296337182, IND_CASA, IND_ECO, IND_BIG, IND_LONG, IND_SHACK, IND_BRICO],
+    claim: [367669951, 296337182, IND_CASA, IND_ECO, IND_BIG, IND_LONG, IND_SHACK, IND_BRICO, PARCO_MAIN, PARCO_EAST],
     sidewalk: null, fence: () => false, junctionFrom: 12,
     zebraS: [126], // passaggio pedonale col cartello sul braccio a sbalzo (mallExtras)
     cycleFence: true, fenceOff: 2.6, // a nord-ovest il muro sta oltre una banchina erbosa di 2,5 m; a sud-est oltre la ciclabile

@@ -42,7 +42,7 @@ function adaptMaterial(m) {
   return m;
 }
 
-export async function loadCarPack(url = '/models/carpack.glb') {
+export async function loadCarPack(url = `${import.meta.env.BASE_URL}models/carpack.glb`) {
   try {
     const c = await LoadAssetContainerAsync(url, E.scene);
     c.addAllToScene();

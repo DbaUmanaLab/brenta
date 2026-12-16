@@ -10,6 +10,15 @@ npm install
 npm run dev        # poi apri http://localhost:5173
 ```
 
+### Pubblicazione su GitHub Pages
+
+```bash
+cd game
+npm run build      # build statica in docs/ alla radice del repository
+```
+
+La build usa percorsi relativi (`base: './'` in `game/vite.config.js`), quindi funziona sotto `https://<utente>.github.io/brenta/` come su un dominio proprio. I file caricati a runtime (mappa, auto, insegne, foto dei luoghi) partono da `import.meta.env.BASE_URL`, mai da `/`. `docs/.nojekyll` (da `game/public/`) evita che Pages passi i file a Jekyll. Su GitHub: **Settings → Pages → Deploy from a branch → `main` / `docs`**. Dopo ogni modifica al gioco va rifatta la build e committata la cartella `docs/`.
+
 Comandi: **WASD** muovi · **Mouse** guarda · **Shift** corri · **C** accovacciati · **E** interagisci · **F** torcia · **Clic** attacca (dall'Atto II) · **Q** acqua benedetta · **R** cero · **Tab** inventario/diario · **M** mappa.
 
 In auto (solo di giorno, Giorno 1 e 2): avvicinati alla macchina di Marco davanti a casa e premi **E**; **W/S** gas/retromarcia · **A/D** sterzo · **Spazio** freno · **Shift** spinta · **E** per scendere (da fermo). Di giorno la corsa a piedi consuma molta meno stamina.
@@ -108,6 +117,7 @@ Via Verdi ha in più il muro giallo coi coppi, la croce di legno vicino al cedro
 - a est c'è il capannone in lamiera grigia nervata con la palestra (blocco in cemento chiaro sull'angolo, vetrine sotto la pensilina scura) e il discount, che sporge verso il viale col cassone giallo-lime e le offerte in vetrina;
 - il parcheggio ha cinque corsie a pettine con le strisce, le aiuole con gli alberi e i pali alti col disco piatto, i ricoveri dei carrelli con la tettoia bianca e le testate rosse, il pilone grigio delle insegne sull'accesso est e il totem del discount sul viale di servizio;
 - il viale di servizio fra il centro e il capannone (`game/src/mallviale.js`) è largo 7 m, con la linea bianca di margine. A ovest c'è la banchina erbosa col cordolo, gli alberi a palla e i pali col disco; subito dietro, le due file di stalli lungo la corsia del parcheggio, quella verso il viale su grigliato erboso. A est ci sono i lampioni a sbraccio, l'isola col cordolo bianco, la ghiaia, il palo e il paletto rosso, la fila di stalli centrale e gli stalli a pettine davanti alla palestra (due per disabili, col cartello) e al discount;
+- dietro il muro in pietra col lauro c'è la casa nel parco (`game/src/casaparco.js`): due piani grigio antracite col portico, gli avvolgibili crema e il tetto quasi piatto, il corpo est in pietra a vista con la scala esterna in acciaio. Dalla strada si entra dal cancello a sbarre col pilastro bianco e la pensilina; il viale in porfido coi lampioncini in ghisa porta al piazzale, e nel prato ci sono il cedro azzurro, gli aceri rossi e le grandi latifoglie;
 - lungo via Marconi ci sono i lampioni e gli alberelli nell'aiuola fra strada e ciclabile, il passaggio pedonale col cartello luminoso sul braccio a sbalzo e, sul lato opposto, il muro in blocchi di pietra col lauro alto davanti al parco, i cedri, i piazzali delle ditte, il cartellone sul palo rosso piegato e il pilone del fai-da-te;
 - la pista ciclabile lungo via Marconi è quella della mappa (OSM `highway=cycleway`).
 - Se una voce di `STREETS` non trova più la sua catena nella mappa (per esempio dopo una ricostruzione con vertici diversi), la console scrive `[vie] catena di '…' non trovata` invece di saltarla in silenzio.

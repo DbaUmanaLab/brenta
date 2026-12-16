@@ -1,0 +1,1 @@
+export{t as openpbrVertexShader}from"./openpbr.vertex-DdQ2UHvZ.js";

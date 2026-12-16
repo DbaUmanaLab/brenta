@@ -128,6 +128,11 @@ export class Grass {
     this._list = [];
     rtt.renderList = this._list;
     this._all = all;
+    // contorni presi adesso, con tutta la città in GPU: i riquadri statici che il bridge scarica da lontano (_stream)
+    // restano senza geometria finché non tornano vicini, e la maschera non deve farsi senza di loro (vedi _tileList)
+    this._bb = new Map();
+    for (const m of all) { const b = m.getBoundingInfo().boundingBox; this._bb.set(m, [b.minimumWorld.x, b.maximumWorld.x, b.minimumWorld.y, b.minimumWorld.z, b.maximumWorld.z]); }
+    this._wait = new Map(); // riquadri rimandati → istante del prossimo tentativo
     this.pixels = new Uint8Array(RES * RES * 4);
 
     this.tiles = new Map();
@@ -139,11 +144,17 @@ export class Grass {
     const L = this._list; L.length = 0;
     const x0 = tx, x1 = tx + TILE, z0 = tz, z1 = tz + TILE;
     for (const m of this._all) {
-      if (!m.isEnabled()) continue;
-      const bb = m.getBoundingInfo().boundingBox;
-      if (bb.minimumWorld.y > 0.7 || bb.maximumWorld.x < x0 || bb.minimumWorld.x > x1 || bb.maximumWorld.z < z0 || bb.minimumWorld.z > z1) continue;
+      const b = this._bb.get(m);
+      if (b[2] > 0.7 || b[1] < x0 || b[0] > x1 || b[4] < z0 || b[3] > z1) continue;
+      if (!m.isEnabled()) {
+        // un pezzo di città scaricato dalla GPU che tocca il riquadro: senza di lui strade e marciapiedi sparirebbero
+        // dalla maschera e l'erba crescerebbe sull'asfalto (e il riquadro resterebbe così): meglio aspettare che torni
+        if (m._stream) return false;
+        continue;
+      }
       L.push(m);
     }
+    return true;
   }
 
   async _mask(tx, tz) {
@@ -166,7 +177,8 @@ export class Grass {
 
   _build(key, tx, tz) {
     this.maskCam.place(tx + TILE / 2, tz + TILE / 2);
-    this._tileList(tx, tz);
+    if (!this._tileList(tx, tz)) { this._wait.set(key, performance.now() + 250); return; }
+    this._wait.delete(key);
     // i materiali si compilano in modo asincrono: finché non sono pronti la maschera verrebbe tutta nera
     if (!this.rtt.isReadyForRendering()) return;
     this.tiles.set(key, null); // in costruzione
@@ -246,10 +258,11 @@ export class Grass {
     const t0x = Math.floor((cx - R) / TILE), t1x = Math.floor((cx + R) / TILE), t0z = Math.floor((cz - R) / TILE), t1z = Math.floor((cz + R) / TILE);
     for (let i = t0x; i <= t1x; i++) for (let j = t0z; j <= t1z; j++) {
       const key = i * TILE + ',' + j * TILE;
-      if (this.tiles.has(key)) continue;
+      if (this.tiles.has(key) || (this._wait.get(key) ?? 0) > performance.now()) continue;
       const d = Math.hypot(i * TILE + TILE / 2 - cx, j * TILE + TILE / 2 - cz);
       if (d < R && d < bd) { bd = d; best = [key, i * TILE, j * TILE]; }
     }
+    if (this._wait.size > 64) { const now = performance.now(); for (const [k, t] of this._wait) if (t < now) this._wait.delete(k); }
     if (best && !this.busy) this._build(...best);
   }
 }
