@@ -1680,17 +1680,6 @@ function vrBrickUpper(kit, d) { // villa in mattoni a vista sopra il piano terra
   kit.box('brick', '#ffffff', 0, L, groundH, groundH + floorH + 0.4, -0.02, 0.06);
   kit.box('matte', '#efece4', -0.05, L + 0.05, groundH - 0.12, groundH + 0.05, 0, 0.16);
 }
-function vrKebab(kit, d) { // palazzo ocra scrostato col negozio di kebab e la tenda rossa (s 80)
-  const { L, groundH, ctx, F } = d, a0 = 0.8, a1 = Math.min(L * 0.45, 5.5);
-  const g = new THREE.BoxGeometry(a1 - a0 + 0.4, 0.05, 1.5); g.rotateX(0.33); g.translate((a0 + a1) / 2, groundH - 0.75, 0.72); kit.add('matte', g, '#b8262a');
-  ctx.sign(F, (a0 + a1) / 2, groundH - 0.22, 0.08, Math.min(2.6, a1 - a0), 0.36, 'KEBAB', { bg: '#f2d23a', fg: '#b8262a', font: 'bold 70px Arial' });
-  for (const x of [a0 + 0.6, a1 - 0.6]) { kit.box('matte', '#3a3a3a', x - 0.5, x + 0.5, 0.72, 0.76, 0.9, 1.5); kit.box('dark', '#2a2a2a', x - 0.04, x + 0.04, 0, 0.72, 1.15, 1.25); }
-}
-function vrBakery(kit, d) { // panificio: tenda bianca sopra la vetrina e scritta
-  const { L, groundH, ctx, F } = d, a0 = L * 0.25, a1 = L * 0.75;
-  const g = new THREE.BoxGeometry(a1 - a0, 0.05, 1.1); g.rotateX(0.35); g.translate((a0 + a1) / 2, groundH - 0.6, 0.52); kit.add('matte', g, '#f2f0ea');
-  ctx.sign(F, (a0 + a1) / 2, groundH - 0.95, 0.1, Math.min(2.4, a1 - a0), 0.26, 'PANIFICIO', { bg: '#f2f0ea', fg: '#5a3a22', font: 'italic bold 56px Georgia' });
-}
 function vrBar(kit, d) { // bar: avancorpo con la facciata in legno scuro e l'insegna
   const { L, ctx, F } = d, a0 = L * 0.35, a1 = L - 0.2, D = 4.5;
   kit.box('matte', '#f2efe8', a0, a1, 0, 3.4, 0, D); kit.box('matte', '#e6e2da', a0 - 0.2, a1 + 0.2, 3.4, 3.7, -0.2, D + 0.3);
@@ -2424,11 +2413,8 @@ const VR_SPECS = {
   367675184: { h: 9.5, floors: 3, groundH: 3.0, ground: 'garage', garage: '#b9b4a8', garages: 3, wall: '#f2f0ea', trim: '#e2ddd2', shutter: '#d98a6a', shutterType: 'roller', balconies: true, railCol: '#6a6a66', ...VR_ROOF, chimneys: 2 },
   367674800: { h: 8.6, floors: 2, groundH: 3.2, wall: '#efece4', trim: '#f4f0e6', shutter: '#2f5a3a', shutterType: 'wood', longBalcony: [1], railCol: '#2a2a28', ...VR_ROOF, decorate: vrBrickUpper },
   367676040: { h: 7.4, floors: 2, wall: '#dcc6a4', trim: '#c9b28e', shutter: '#6a4a30', shutterType: 'roller', roof: 'flat' },
-  367674148: { h: 10.0, floors: 3, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#d9b88c', trim: '#e6cfa8', shutter: '#8a6a4a', shutterType: 'wood', balcony: true, railCol: '#2a2a28', ...VR_ROOF, decorate: vrKebab },
-  367671773: { h: 9.3, floors: 3, wall: '#d9b88c', trim: '#e6cfa8', shutter: '#8a6a4a', shutterType: 'wood', ...VR_ROOF },
-  367671048: { h: 7.0, floors: 2, wall: '#cfe2cf', trim: '#eef4ee', shutter: '#3e6a46', shutterType: 'roller', ...VR_ROOF, roofCol: '#6a5a52' },
+  // palazzo del kebab (367674148) e il suo retro (367671773): costruttore dedicato in romaovest.js
   367674839: { h: 7.2, floors: 2, wall: '#efede6', trim: '#e2ddd2', shutter: '#2f6a4a', shutterType: 'roller', longBalcony: [1], railCol: '#3a3a38', ...VR_ROOF },
-  367675093: { h: 7.6, floors: 2, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#f4f2ec', trim: '#e6e2d8', shutter: '#2f8a5a', shutterType: 'roller', ...VR_ROOF, decorate: vrBakery },
   367675025: { h: 9.6, floors: 3, groundH: 3.0, wall: '#dccaa4', trim: '#e9dcc0', shutter: '#6a4a30', shutterType: 'wood', balcony: true, railCol: '#2a2a28', ...VR_ROOF },
   367671515: { h: 9.6, floors: 3, groundH: 3.0, wall: '#dccaa4', trim: '#e9dcc0', shutter: '#6a4a30', shutterType: 'wood', ...VR_ROOF },
   367675786: { h: 9.6, floors: 3, wall: '#efe6d2', trim: '#f6f0e2', shutter: '#8a4a2a', shutterType: 'wood', balcony: true, railCol: '#2a2a28', ...VR_ROOF, decorate: vrBar },
@@ -5274,11 +5260,9 @@ function vrExtras(o) {
   plates(26, 1, W2 + 1.2, [['\u2191 CITTADELLA', '#1d5bb5'], ['\u2190 CASONI', '#1d5bb5']]);
   plates(476, 1, W2 + 1.4, [['\u2191 VICENZA', '#1d5bb5'], ['\u2192 CARMIGNANO', '#1d5bb5']]);
   plates(146, -1, W2 + 1.6, [['\u2191 CITTADELLA  PADOVA', '#1d5bb5'], ['\u2191 S. CROCE BIGOLINA', '#1d5bb5'], ['\u2192 CASONI', '#1d5bb5']]); // davanti alla rampa del sottopasso (foto r13)
-  { const { x, y } = at(44, -1, W2 + 6); tryTree(x, y, (px, pz) => palm(kit, px, pz, r, 4.5)); }         // palma della villa in mattoni
-  tree(40, 1, W2 + 6, 'fir', 13, 0.8, '#2f4a2a');                                                       // grande abete (s 40)
 
   // --- panificio: piazzale e furgone
-  flat(112, 150, 1, W2 - 0.05, W2 + 10, '#8a8780');
+  // piazzale del panificio e banchina: romaovest.js
   car(126, 1, W2 + 3.5, true); car(146, 1, W2 + 4, true);
   // --- piazzale della stazione con il mercato e i parcheggi
   flat(205, 292, -1, W2 - 0.05, W2 + 26, '#8f8b84'); // prima (s 156-205) il giardino incolto dietro il guardrail
@@ -6526,12 +6510,13 @@ const STREETS = [
     key: 'romaOvest', W2: 3.6,
     route: [[-310, -96], [-703, -155], [-1337, -239], [-1339, -207], [-1346, -166], [-1348, -154], [-1380, -36], [-1615, 27], [-1669, -29], [-1683, -46]],
     claim: [...VR_CLAIM, ...RO_CLAIM],
-    sidewalk: (q, s) => s > 2 && s < 440,
+    sidewalk: (q, s) => (s > 2 && s < 440 ? (s > 22 && s < 140 ? -1 : true) : false), // a nord dalla roggia al panificio niente marciapiede: cortili, prati e banchina erbosa arrivano al ciglio (roggia.js, romaovest.js)
     fence: (q, s) => s > 30 && s < 1000 && !(s > 532 && s < 740),
     zones: [
       // lato nord (poi est, dopo la curva)
-      { sd: 1, s0: 14, s1: 30, style: 'pipeRail', gate: false },     // roggia
-      { sd: 1, s0: 108, s1: 152, style: 'none' },                    // panificio
+      { sd: 1, s0: 14, s1: 34.3, style: 'pipeRail', gate: false },   // roggia e aiuola ribassata davanti alla casa grande (roggia.js)
+      { sd: 1, s0: 34.3, s1: 108, style: 'none' },                   // villa, casa verde chiaro: recinzioni in romaovest.js                     // cortile della casa grande, prato della casetta, siepe della villa: roggia.js
+      { sd: 1, s0: 108, s1: 160, style: 'none' },                    // stradina, panificio, casetta del latte (romaovest.js)
       { sd: 1, s0: 236, s1: 336, style: 'none' },                    // azienda e parcheggio
       { sd: 1, s0: 350, s1: 420, style: 'none' },                    // condominio
       { sd: 1, s0: 440, s1: 520, style: 'guardrail', gate: false },
@@ -6546,6 +6531,7 @@ const STREETS = [
       // lato sud (poi ovest)
       { sd: -1, s0: 0, s1: 24.6, style: 'none' },                     // ponte sul canale e piazzale: romasud.js
       { sd: -1, s0: 24.6, s1: 30, style: 'pipeRail', gate: false },
+      { sd: -1, s0: 30, s1: 100, style: 'none' },                    // casa in mattoni, villetta beige, lotto in ghiaia e palazzo del kebab: recinzioni in romaovest.js
       { sd: -1, s0: 100, s1: 156, style: 'photinia' },
       { sd: -1, s0: 156, s1: 205, style: 'guardrail', gate: false }, // giardino incolto (foto r15-r17)
       { sd: -1, s0: 205, s1: 336, style: 'none' },                   // piazzale della stazione e uffici

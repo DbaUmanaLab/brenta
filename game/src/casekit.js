@@ -235,7 +235,7 @@ export function antenna(kit, x, y, y0, h = 2.2) {
 }
 
 // ---------------------------------------------------------------- recinzioni lungo una spezzata (dati); il lato "fuori" è a destra di P0→P1
-// segs: punti dati; style: 'spear' | 'flatbars' | 'greca' | 'chain' | 'mesh3d' | 'kerb' ; o.kerb { h, col }, o.h, o.col
+// segs: punti dati; style: 'spear' | 'flatbars' | 'greca' | 'chain' | 'mesh3d' | 'kerb' ; o.kerb { h, col, w }, o.h, o.col, o.barW
 export function fence(kit, col, pts, style, o = {}) {
   const kh = o.kerb?.h ?? 0.25, kc = o.kerb?.col ?? '#c4c0b6', H = o.h ?? 1.1, c = o.col ?? '#3a2e26', kw = o.kerb?.w ?? 0.22;
   for (let i = 0; i < pts.length - 1; i++) {
@@ -248,7 +248,7 @@ export function fence(kit, col, pts, style, o = {}) {
       const step = o.step ?? (style === 'spear' ? 0.12 : 0.11), pl = o.postStep ?? 2.0;
       for (let x = 0.06; x < L - 0.03; x += step) {
         if (style === 'spear') { kit.box('metal', c, x - 0.011, x + 0.011, y, y + H, -0.011, 0.011); const g = new THREE.ConeGeometry(0.03, 0.1, 4); geo(kit, 'metal', g, c, x, y + H + 0.05, 0); }
-        else kit.box('metal', c, x - 0.035, x + 0.035, y, y + H, -0.007, 0.007); // piatti
+        else { const bw = o.barW ?? 0.035; kit.box('metal', c, x - bw, x + bw, y, y + H, -Math.min(0.007, bw), Math.min(0.007, bw)); } // piatti (o.barW: bacchette sottili)
       }
       for (const yy of [y + 0.1, y + H - (style === 'spear' ? 0.12 : 0.04)]) kit.box('metal', c, 0, L, yy - 0.02, yy + 0.02, -0.018, 0.018);
       for (let x = 0; x <= L + 0.01; x += pl) kit.box('metal', c, Math.min(x, L) - 0.03, Math.min(x, L) + 0.03, y, y + H + 0.04, -0.03, 0.03);
@@ -317,7 +317,7 @@ export function hedgeLine(kit, col, A, B, h, d, kind = 'laurel', off = 0) {
 const SURF = {
   grass: ['#506535', 'ground', 'grass'], park: ['#4b6a36', 'ground', 'park'], meadow: ['#5a6234', 'ground', 'scrub'],
   woods: ['#3c4a2a', 'ground', 'wood'], soil: ['#6a5c44', 'field', null], dirt: ['#7a6a52', 'ground', null],
-  gravel: ['#958d7a', 'gravel', null], whiteGravel: ['#d9d3c4', 'gravel', null], concrete: ['#b8b4aa', 'gravel', null], pavers: ['#9a6a58', 'gravel', null],
+  gravel: ['#958d7a', 'gravel', null], whiteGravel: ['#d9d3c4', 'gravel', null], concrete: ['#b8b4aa', 'gravel', null], pavers: ['#9a6a58', 'gravel', null], asphalt: ['#6c6a64', 'gravel', null],
 };
 export const isSurface = (k) => !!SURF[k];
 export function surface(o, pts, kind, y = 0.06) {

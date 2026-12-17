@@ -5,7 +5,7 @@
 // La distribuzione è Poisson-disk.
 import * as THREE from 'three';
 import {
-  Mesh, VertexData, RenderTargetTexture, StandardMaterial, Color3, Color4, Camera, Constants,
+  Mesh, VertexData, RenderTargetTexture, StandardMaterial, Color3, Color4, Camera, Constants, Matrix, Vector3,
 } from '@babylonjs/core';
 import { E, pbr, Hook, LookCamera } from './engine.js';
 import { poissonDisk } from './poisson.js';
@@ -103,7 +103,9 @@ export class Grass {
     black.backFaceCulling = false;
     // superfici dell'erba: le stesse geometrie del terreno, disegnate col colore della maschera dopo il nero
     this.sources = [];
-    for (const { mesh, kind } of world.grassSources) for (const src of E.bridge.nodesOf(mesh)) {
+    // flat: superficie scavata sotto il piano di campagna (prati ribassati, roggia.js): la camera della maschera vede solo
+    // fra +0.6 e -0.1 m, quindi la si disegna nella maschera schiacciata a quota 0; i fili prendono poi la quota vera da groundY
+    for (const { mesh, kind, flat } of world.grassSources) for (const src of E.bridge.nodesOf(mesh)) {
       const K = KIND[kind];
       const mm = new StandardMaterial('grassMask-' + kind, scene);
       // il materiale linearizza l'emissivo: codifico in gamma perché i canali arrivino intatti nella maschera
@@ -111,12 +113,16 @@ export class Grass {
       mm.depthFunction = Constants.LEQUAL; mm.disableDepthWrite = true; mm.backFaceCulling = false;
       mm.zOffset = 0; mm.zOffsetUnits = 0;
       const m = new Mesh('grassMask-' + kind, scene);
-      src.geometry.applyToMesh(m);
+      if (flat) {
+        const vd = VertexData.ExtractFromMesh(src, true, true), P = vd.positions.slice(), W = src.getWorldMatrix(), v = new Vector3();
+        for (let i = 0; i < P.length; i += 3) { Vector3.TransformCoordinatesFromFloatsToRef(P[i], P[i + 1], P[i + 2], W, v); P[i] = v.x; P[i + 1] = 0.02; P[i + 2] = v.z; }
+        const f = new VertexData(); f.positions = P; f.indices = vd.indices; f.applyToMesh(m);
+      } else src.geometry.applyToMesh(m);
       m.material = mm; m.renderingGroupId = 1;
       // le mesh fuse dal bridge portano il colore nei vertici: moltiplicherebbe il colore-codice della maschera
       m.useVertexColors = false;
       m.layerMask = E.MASK_LAYER; // invisibile nel rendering principale
-      m.freezeWorldMatrix(src.getWorldMatrix().clone());
+      m.freezeWorldMatrix(flat ? Matrix.Identity() : src.getWorldMatrix().clone());
       m.isPickable = false;
       this.sources.push(m);
     }
