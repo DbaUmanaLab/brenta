@@ -6,56 +6,7 @@ import * as THREE from 'three';
 import { W, facadeFrame, obb, hipRoof, flatCap, railing, mulberry } from './landmarks.js';
 
 // ---------------------------------------------------------------- case
-// casa 2: villetta moderna grigio chiaro su pilotis, scala esterna bianca verso via Marconi, loggia al primo piano
-function pilotis(kit, d) {
-  const { L, groundH: gh } = d, H = 6.6, OV = 1.3; // sbalzo del primo piano verso il prato
-  const x0 = 4.6; // dalla scala in poi il piano terra è aperto sotto lo sbalzo
-  kit.box('dark', '#4a4c4c', x0, L - 0.2, 0, gh - 0.1, 0.0, 0.02);           // fondo in ombra del portico
-  kit.box('glass', '#2e3a42', x0 + 1.2, x0 + 3.4, 0.1, 2.3, 0.02, 0.04);     // vetrata del soggiorno
-  kit.box('matte', '#e9e9e6', x0 - 0.3, L + 0.05, gh - 0.1, H, 0, OV);        // volume a sbalzo
-  kit.box('matte', '#d4d5d2', x0 - 0.35, L + 0.1, H, H + 0.25, -0.1, OV + 0.12); // gronda piatta
-  for (const x of [x0 + 0.1, (x0 + L) / 2, L - 0.25]) kit.box('matte', '#f4f4f2', x - 0.11, x + 0.11, 0, gh - 0.1, OV - 0.3, OV - 0.08); // pilastrini
-  kit.box('matte', '#c9c6be', x0, L, 0, 0.08, 0, OV + 0.4);                  // pavimento del portico
-  // loggia incassata con la ringhiera in vetro e montanti grigi
-  const l0 = L * 0.48, l1 = L - 0.9;
-  kit.box('plaster', '#c9cbc8', l0, l1, gh + 0.2, H - 0.45, OV - 0.9, OV - 0.88); // fondo della loggia
-  kit.box('matte', '#e9e9e6', l0, l1, H - 0.47, H - 0.45, OV - 0.9, OV);
-  kit.box('glass', '#4a5a64', l0 + 0.4, l1 - 0.4, gh + 0.25, gh + 2.4, OV - 0.875, OV - 0.86);
-  kit.box('glass', '#b9c9cf', l0, l1, gh + 0.1, gh + 1.1, OV + 0.01, OV + 0.03);
-  for (let x = l0; x <= l1 + 0.01; x += (l1 - l0) / 4) kit.box('metal', '#8a8e92', x - 0.02, x + 0.02, gh + 0.1, gh + 1.12, OV + 0.01, OV + 0.05);
-  // finestre con le tapparelle bianche sul volume a sbalzo
-  for (const x of [x0 + 0.9, x0 + 2.6]) {
-    kit.box('glass', '#2a343c', x - 0.6, x + 0.6, gh + 0.9, gh + 2.3, OV + 0.005, OV + 0.01);
-    kit.box('slats', '#f2f2ee', x - 0.6, x + 0.6, gh + 1.6, gh + 2.3, OV + 0.01, OV + 0.03);
-    kit.box('matte', '#f6f6f4', x - 0.68, x + 0.68, gh + 0.86, gh + 0.9, OV, OV + 0.08);
-  }
-  // scala esterna a una rampa con il parapetto pieno bianco, dal prato al pianerottolo del primo piano
-  const sx0 = 0.4, sx1 = x0 - 0.4, n = 15, w = 1.1;
-  for (let i = 0; i < n; i++) {
-    const xa = sx0 + (sx1 - sx0) * i / n, xb = sx0 + (sx1 - sx0) * (i + 1) / n, y = gh * (i + 1) / n;
-    kit.box('matte', '#ecebe6', xa, xb + 0.02, y - 0.22, y, 0.05, w);
-  }
-  const pts = [[sx0, 0], [sx1, gh - 0.1], [sx1, gh + 0.95], [sx0, 1.0]];
-  kit.prism('matte', '#f4f4f2', pts, w, w + 0.14);
-  kit.box('matte', '#ecebe6', sx1 - 0.05, x0 + 0.1, gh - 0.2, gh, 0.05, w + 0.14);  // pianerottolo
-  kit.box('matte', '#f4f4f2', sx1 - 0.05, x0 + 0.1, gh, gh + 0.95, w, w + 0.14);
-  kit.box('matte', '#5a5e62', sx1 + 0.05, x0 - 0.05, gh, gh + 2.2, -0.02, 0.01); // portoncino in alto
-}
-
-export const MZE_SPECS = {
-  367672950: {
-    h: 6.6, floors: 2, groundH: 2.8, wall: '#e2e3df', trim: '#e9e9e6', shutter: '#f2f2ee', shutterType: 'roller', roof: 'flat',
-    mainDir: [-0.1, 1], faces: { main: [] }, decorate: pilotis, downpipes: false,
-  },
-  367673856: {
-    h: 7.0, floors: 2, groundH: 3.0, wall: '#e2d7bd', trim: '#efe7d6', shutter: '#6a4a30', shutterType: 'roller', plinth: '#cfc5ae',
-    longBalcony: [1], balconyDepth: 1.3, railCol: '#ecebe6', roof: 'hip', roofCol: '#9a5c44', eave: 0.75, pitch: 0.32, mainDir: [-1, 0.1],
-  },
-  367672686: {
-    h: 6.8, floors: 2, groundH: 3.0, wall: '#e2d7bd', trim: '#efe7d6', shutter: '#6a4a30', shutterType: 'roller', plinth: '#cfc5ae',
-    balcony: true, railCol: '#ecebe6', roof: 'hip', roofCol: '#9a5c44', eave: 0.75, pitch: 0.32, mainDir: [-1, 0.1],
-  },
-};
+export const MZE_SPECS = {}; // le tre case su via Zanella (villetta su pilotis, casa beige d'angolo) sono ora in zanella.js
 
 // casa 4 (angolo via Leopardi / via Marconi): rosa salmone, abitata fino agli anni 2010, poi svuotata per una ristrutturazione
 // mai finita (Street View 2023-2025): serramenti e tapparelle tolti, vani vuoti, finestre tamponate a mattoni, piano terra

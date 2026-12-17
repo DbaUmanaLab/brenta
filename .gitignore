@@ -35,3 +35,6 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Confronto Street View / gioco: contiene foto Google Street View, solo per verifica locale (non pubblicare)
+confronto/

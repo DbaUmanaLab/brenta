@@ -23,6 +23,10 @@ import { villaEuropaLot } from './villaeuropa.js';
 import { vialeEst } from './mallviale.js';
 import { PARCO_CUSTOM, PARCO_MAIN, PARCO_EAST, casaParcoLot } from './casaparco.js';
 import { IND_CUSTOM, industriaLot, CASA_ID as IND_CASA, ECO_ID as IND_ECO, BIG_ID as IND_BIG, LONG_ID as IND_LONG, SHACK_ID as IND_SHACK, BRICO_ID as IND_BRICO } from './zonaindustriale.js';
+import { ZANELLA_CUSTOM, Z_IDS, zanellaLot, prepareZanella } from './zanella.js';
+import { FOGAZZARO_CUSTOM, fogazzaroLot } from './fogazzaro.js';
+import { RO_CUSTOM, RO_CLAIM, romaOvestLot, prepareRomaOvest } from './romaovest.js';
+import { surface, isSurface } from './casekit.js';
 import { CASEF_CUSTOM, caseFronteLot, A_ID as CF_A, B_ID as CF_B, B2_ID as CF_B2 } from './casefronte.js';
 
 // ---------------------------------------------------------------- asse stradale
@@ -2803,23 +2807,11 @@ const SV_SPECS = {
   367671598: { h: 6.8, floors: 2, groundH: 3.0, wall: '#efede8', plinth: '#d8a450', trim: '#e2ddd2', shutter: '#e9e6de', shutterType: 'roller', ...CH_ROOF, decorate: decos(outerStair('#6a3a2a'), awningFront('#e9e6de')) },
   367674056: { h: 6.6, floors: 2, wall: '#ece6d6', trim: '#f2ece0', shutter: '#9a3a2a', shutterType: 'roller', ...CH_ROOF },
   // via Leopardi
-  367670186: { h: 6.6, floors: 2, wall: '#7f9e88', trim: '#e9ecdf', shutter: '#e9e6de', shutterType: 'roller', ...CH_ROOF, roofCol: '#6e5a50' },
-  367673143: { h: 7.2, floors: 2, groundH: 3.4, wall: '#ece2c4', trim: '#f4eedc', shutter: '#3e6a46', shutterType: 'roller', ...CH_ROOF, roofCol: '#6e6a64', balcony: true, railCol: '#3e6a46', decorate: decos(outerStair('#3e6a46', '#efeee8'), awningFront('#3e6a46')) },
   367675323: { h: 7.2, floors: 2, wall: '#e4825e', trim: '#f2cfb8', shutter: '#3e6a46', shutterType: 'roller', ...CH_ROOF, longBalcony: [1], railCol: '#2a2a28', decorate: winAwnings(['#e9e2d2', '#c8703a']) },
-  367672711: { h: 7.0, floors: 2, wall: '#e8907e', trim: '#f2dccc', shutter: '#6a4a30', shutterType: 'wood', ...CH_ROOF },
   367670156: { h: 6.8, floors: 2, wall: '#e3a052', trim: '#f2e0c0', shutter: '#e9e6de', shutterType: 'roller', ...CH_ROOF, longBalcony: [1], railCol: '#e9e6de' },
   367674640: { h: 7.4, floors: 2, wall: '#efede6', trim: '#e2ddd2', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, longBalcony: [1], railCol: '#3a3a38' },
-  367672960: { h: 7.0, floors: 2, wall: '#ecebe4', trim: '#c9c6bd', shutter: '#5a5e62', shutterType: 'roller', roof: 'hip', roofCol: '#7a7268', eave: 1.2, pitch: 0.15, balconies: true, railCol: '#3a3a38' },
   // via Zanella
-  367674787: { h: 6.6, floors: 2, wall: '#e6c24a', trim: '#f2e2a8', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF },
-  367673732: { h: 4.0, floors: 1, wall: '#e8c050', trim: '#f2e2a8', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#a05a40', eave: 0.8, pitch: 0.3 },
-  367671488: { h: 6.8, floors: 2, wall: '#dedbd2', trim: '#ecebe6', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, balcony: true, railCol: '#6a3a2a' },
-  367676060: { h: 4.0, floors: 1, wall: '#efede8', trim: '#e2ddd2', shutter: '#e9e6de', shutterType: 'roller', roof: 'gable', roofCol: '#5e5a56', eave: 0.6, pitch: 0.3 },
-  367674907: { h: 4.0, floors: 1, wall: '#efede8', trim: '#e2ddd2', shutter: '#e9e6de', shutterType: 'roller', roof: 'gable', roofCol: '#5e5a56', eave: 0.6, pitch: 0.3 },
-  367674023: { h: 6.8, floors: 2, wall: '#ece6d8', trim: '#f4f0e6', shutter: '#e9e6de', shutterType: 'roller', ...CH_ROOF, roofCol: '#6e6a64' },
-  367672686: { h: 6.8, floors: 2, wall: '#e6dccb', trim: '#f2ece0', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, balcony: true, railCol: '#c9c4b8' },
   // via Pascoli
-  367672671: { h: 6.6, floors: 2, wall: '#e8b8a0', trim: '#f4e6c8', shutter: '#3e6a46', shutterType: 'wood', ...CH_ROOF },
   367674620: { h: 7.0, floors: 2, wall: '#e48a4e', trim: '#f2d8b8', shutter: '#3e6a46', shutterType: 'wood', ...CH_ROOF, balcony: true, railCol: '#2a2a28' },
   367675533: { h: 3.0, floors: 1, groundH: 3.0, blank: true, wall: '#8a6a4a', trim: '#6a4a30', roof: 'gable', roofCol: '#6a4a30', eave: 0.4, pitch: 0.3 },
   367672575: { h: 6.8, floors: 2, wall: '#ece2c4', trim: '#f4eedc', shutter: '#3e6a46', shutterType: 'wood', ...CH_ROOF, balcony: true, railCol: '#2a2a28', decorate: winAwnings(['#3e6a46', '#e9e2d2']) },
@@ -2884,8 +2876,6 @@ const SV_SPECS = {
   367671080: { h: 8.9, floors: 3, groundH: 2.8, wall: '#e9dcc0', trim: '#f2ead8', shutter: '#6a4a30', shutterType: 'wood', ...CH_GABLE, roofCol: '#7a4a3a', longBalcony: [1, 2], railCol: '#6a4a30' },
   367670292: { h: 7.9, floors: 2, groundH: 2.8, wall: '#e9dcc0', trim: '#f2ead8', shutter: '#6a4a30', shutterType: 'wood', ...CH_GABLE, roofCol: '#7a4a3a', longBalcony: [1], railCol: '#6a4a30' },
   // via Fogazzaro
-  367671349: { h: 8.4, floors: 2, groundH: 3.4, ground: 'portico', wall: '#efede6', trim: '#e2ddd2', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, longBalcony: [1], railCol: '#e2ddd2' },
-  367674713: { h: 7.0, floors: 2, wall: '#ecebe4', trim: '#7a5a40', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, longBalcony: [1], railCol: '#3a3a38' },
   367670127: { h: 8.2, floors: 2, groundH: 4.0, ground: 'garage', garage: '#d8d8d4', garages: 2, wall: '#c9c7c0', trim: '#8a8a86', shutter: '#cfcdc6', shutterType: 'roller', roof: 'flat' },
   // Quartiere Europa
   367675061: { h: 9.1, floors: 3, wall: '#ece2c4', trim: '#f4eedc', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, longBalcony: [1, 2], railCol: '#3a3a38' },
@@ -4810,7 +4800,7 @@ function piazzettaCavalleria({ kit, col, scene, pole, planeMesh, tryTree }) { //
 }
 
 const SPECS = { ...VC_SPECS, ...VV_SPECS, ...MC_SPECS, ...RM_SPECS, ...DT_SPECS, ...MG_SPECS, ...GX_SPECS, ...VR_SPECS, ...ME_SPECS, ...MB_SPECS, ...CH_SPECS, ...MZ_SPECS, ...SV_SPECS, ...SUD_SPECS, ...BP_SPECS, ...FN_SPECS, ...CQ_SPECS, ...PZ_SPECS, ...MZE_SPECS };
-const CUSTOM = { 367671231: clockPavilion, 367670895: greenhouse, ...MALL_CUSTOM, ...DEALER_CUSTOM, ...NEGOZI_CUSTOM, ...CASEF_CUSTOM, ...IND_CUSTOM, ...PARCO_CUSTOM, ...CONDO_CUSTOM, ...MC_CUSTOM, ...VR_CUSTOM, ...MB_CUSTOM, ...SUD_CUSTOM, ...PZ_CUSTOM, ...MZE_CUSTOM, ...DS_CUSTOM };
+const CUSTOM = { 367671231: clockPavilion, 367670895: greenhouse, ...MALL_CUSTOM, ...DEALER_CUSTOM, ...NEGOZI_CUSTOM, ...CASEF_CUSTOM, ...IND_CUSTOM, ...PARCO_CUSTOM, ...CONDO_CUSTOM, ...MC_CUSTOM, ...VR_CUSTOM, ...MB_CUSTOM, ...SUD_CUSTOM, ...PZ_CUSTOM, ...MZE_CUSTOM, ...DS_CUSTOM, ...ZANELLA_CUSTOM, ...FOGAZZARO_CUSTOM, ...RO_CUSTOM };
 const FENCE_STYLE = {
   367670644: 'pebble', 367673365: 'pebble', 367670120: 'hedge',
   367671560: 'brickPebble', 367674105: 'hedge', 367671057: 'modern', 367672707: 'modern', 367670084: 'modern',
@@ -5227,7 +5217,9 @@ function giovanniExtras({ kit, col, rand, pole, tryTree, inBuilding, planeMesh, 
   void rand;
 }
 
-function vrExtras({ kit, col, rand, pole, tryTree, inBuilding, planeMesh, chain, W2, otherDist, scene }) {
+function vrExtras(o) {
+  const { kit, col, rand, pole, tryTree, inBuilding, planeMesh, chain, W2, otherDist, scene } = o;
+  romaOvestLot(o); // edifici e lotti rilevati casa per casa fra via Maglio e la stazione (romaovest.js)
   const at = (s, sd, off) => { const q = chain.at(s); return { q, x: q.x + q.rx * sd * off, y: q.y + q.ry * sd * off }; };
   const facing = (s, sd, off, back) => { const { q, x, y } = at(s, sd, off); return [x, y, back ? q.tx : -q.tx, back ? q.ty : -q.ty]; };
   const local = (s, sd, off, dx = 0) => { const q = chain.at(s); return new THREE.Matrix4().makeRotationY(Math.atan2(q.ty, q.tx) + (sd < 0 ? Math.PI : 0)).setPosition(q.x + q.rx * sd * off + q.tx * dx, 0, -(q.y + q.ry * sd * off + q.ty * dx)); };
@@ -5281,6 +5273,7 @@ function vrExtras({ kit, col, rand, pole, tryTree, inBuilding, planeMesh, chain,
   // i cartelli all'imbocco, davanti alla casa bianca, sono in romasud.js
   plates(26, 1, W2 + 1.2, [['\u2191 CITTADELLA', '#1d5bb5'], ['\u2190 CASONI', '#1d5bb5']]);
   plates(476, 1, W2 + 1.4, [['\u2191 VICENZA', '#1d5bb5'], ['\u2192 CARMIGNANO', '#1d5bb5']]);
+  plates(146, -1, W2 + 1.6, [['\u2191 CITTADELLA  PADOVA', '#1d5bb5'], ['\u2191 S. CROCE BIGOLINA', '#1d5bb5'], ['\u2192 CASONI', '#1d5bb5']]); // davanti alla rampa del sottopasso (foto r13)
   { const { x, y } = at(44, -1, W2 + 6); tryTree(x, y, (px, pz) => palm(kit, px, pz, r, 4.5)); }         // palma della villa in mattoni
   tree(40, 1, W2 + 6, 'fir', 13, 0.8, '#2f4a2a');                                                       // grande abete (s 40)
 
@@ -5288,8 +5281,8 @@ function vrExtras({ kit, col, rand, pole, tryTree, inBuilding, planeMesh, chain,
   flat(112, 150, 1, W2 - 0.05, W2 + 10, '#8a8780');
   car(126, 1, W2 + 3.5, true); car(146, 1, W2 + 4, true);
   // --- piazzale della stazione con il mercato e i parcheggi
-  flat(188, 292, -1, W2 - 0.05, W2 + 26, '#8f8b84');
-  for (let s = 196; s < 230; s += 2.6) stall(s, -1, W2 + 14, 4.8);
+  flat(205, 292, -1, W2 - 0.05, W2 + 26, '#8f8b84'); // prima (s 156-205) il giardino incolto dietro il guardrail
+  for (let s = 207; s < 230; s += 2.6) stall(s, -1, W2 + 14, 4.8);
   for (let s = 262; s < 290; s += 2.6) stall(s, -1, W2 + 1.5, 4.8);
   car(206, -1, W2 + 16.4, true); car(214, -1, W2 + 16.4, true); car(222, -1, W2 + 16.4, true); car(266, -1, W2 + 3.9, true); car(274, -1, W2 + 3.9, true);
   { // tenda bianca del banco del mercato col furgone
@@ -5441,7 +5434,7 @@ function vrExtras({ kit, col, rand, pole, tryTree, inBuilding, planeMesh, chain,
 }
 
 // ---------------------------------------------------------------- strumenti comuni degli extra (vie ricostruite da Street View)
-function streetHelpers({ kit, col, chain, W2, inBuilding, otherDist, tryTree, scene }) {
+function streetHelpers({ kit, col, chain, W2, inBuilding, otherDist, tryTree, scene, world }) {
   const at = (s, sd, off) => { const q = chain.at(s); return { q, x: q.x + q.rx * sd * off, y: q.y + q.ry * sd * off }; };
   const facing = (s, sd, off, back) => { const { q, x, y } = at(s, sd, off); return [x, y, back ? q.tx : -q.tx, back ? q.ty : -q.ty]; };
   // terna locale: x lungo la via, +z verso l'esterno (lontano dalla carreggiata)
@@ -5450,6 +5443,7 @@ function streetHelpers({ kit, col, chain, W2, inBuilding, otherDist, tryTree, sc
     const pts = [];
     for (let s = s0; s <= s1 + 0.01; s += 2) { const q = chain.at(Math.min(s, s1)); pts.push([q.x + q.rx * sd * r0, q.y + q.ry * sd * r0]); }
     for (let s = s1; s >= s0 - 0.01; s -= 2) { const q = chain.at(Math.max(s, s0)); pts.push([q.x + q.rx * sd * r1, q.y + q.ry * sd * r1]); }
+    if (isSurface(color)) return surface({ scene, world }, pts, color, y); // prato, terra, ghiaia: texture ed erba del gioco (casekit.js)
     const g = new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, yy]) => new THREE.Vector2(x, yy)))); g.rotateX(-Math.PI / 2); g.translate(0, y, 0);
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -5 }));
     m.receiveShadow = true; scene.add(m);
@@ -5969,9 +5963,9 @@ function leopardiExtras(o) { // via Leopardi: villette tra le siepi alte, la cas
   for (let s = 14; s < o.chain.len - 8; s += 38) lamp(s, 1);
   done();
 }
-function zanellaExtras(o) { // via Zanella: villette con siepi selvatiche, prato aperto verso via Marconi
-  const { kit, tryTree, W2 } = o;
-  const { at, local, lamp, done } = streetHelpers(o);
+function zanellaExtras(o) { // via Zanella: case, recinzioni e giardini rilevati casa per casa (zanella.js)
+  const { kit, W2 } = o;
+  const { at, local, done } = streetHelpers(o);
   { // cancelletto pedonale verde a sbarre della casa beige d'angolo, tra due pilastri nel lauro (Street View 2023)
     kit.base = local(98.15, 1, W2 + 1.4);
     for (const x of [-0.85, 0.85]) { kit.box('matte', '#c6c1b6', x - 0.16, x + 0.16, 0, 1.9, -0.16, 0.16); kit.box('matte', '#b8b2a4', x - 0.19, x + 0.19, 1.9, 1.96, -0.19, 0.19); }
@@ -5980,12 +5974,7 @@ function zanellaExtras(o) { // via Zanella: villette con siepi selvatiche, prato
     const p = at(98.15, 1, W2 + 1.4); o.col.addPolygon(boxPolyRot(p.x, -p.y, 0.25, 1.0, 0), 1.9);
     kit.base = new THREE.Matrix4();
   }
-  const r = mulberry(7606);
-  const blob = (s, sd, off, opt) => { const { x, y } = at(s, sd, off); tryTree(x, y, (px, pz) => blobTree(kit, px, pz, r, opt)); };
-  { const { x, y } = at(64, 1, W2 + 3); tryTree(x, y, (px, pz) => cypress(kit, px, pz, 9)); }
-  blob(40, -1, W2 + 6, { h: 3.0, r: 1.8, cols: ['#7d8a64', '#8a9670'] });
-  blob(84, 1, W2 + 6, { h: 4.0, r: 2.4, cols: ['#4f8a34', '#5a9a3c'] });
-  for (let s = 16; s < o.chain.len - 8; s += 38) lamp(s, 1);
+  zanellaLot(o, streetHelpers(o)); // case, recinzioni, cortili, alberi e lampioni (zanella.js)
   done();
 }
 function pascoliExtras(o) { // via Pascoli: capannoni a est, case e autolavaggio a ovest
@@ -6071,15 +6060,12 @@ function fogazzaroExtras(o) { // via Fogazzaro: campi e capannoni a est, poi sie
   const { at, flat, tree, lamp, done } = streetHelpers(o);
   const r = mulberry(8212);
   const blob = (s, sd, off, opt) => { const { x, y } = at(s, sd, off); tryTree(x, y, (px, pz) => blobTree(kit, px, pz, r, opt)); };
-  flat(6, 100, 1, W2 + 1.5, W2 + 70, '#8f9a5a', 0.035);        // campi
-  flat(6, 100, -1, W2 + 1.5, W2 + 40, '#9a9a5a', 0.035);
-  flat(205, 256, -1, W2 + 1.5, W2 + 30, '#a8a294', 0.03);      // piazzale del capannone
-  for (let s = 262; s < 340; s += 7) tree(s + r() * 3, -1, W2 + 3 + r() * 4, 'broad', 8 + r() * 5, 0.8, '#4f7a2c'); // alberi lungo il fosso
-  { const { x, y } = at(376, 1, W2 + 6); tryTree(x, y, (px, pz) => conifer(kit, px, pz, r, 14)); }    // cedro
-  for (let s = 358; s < 418; s += 9) tree(s + r() * 3, 1, W2 + 4 + r() * 5, 'broad', 8 + r() * 4, 0.8, '#4f8a34');
-  blob(368, -1, W2 + 7, { h: 3.4, r: 2.0, cols: ['#7d8a64', '#8a9670', '#6e7a58'] }); // ulivi
-  blob(378, -1, W2 + 6, { h: 3.4, r: 2.0, cols: ['#8a2424', '#9a3a30'] });             // acero rosso
+  flat(6, 100, 1, W2 + 1.5, W2 + 70, 'grass', 0.035);         // vigne inerbite (i filari in fogazzaro.js)
+  flat(6, 100, -1, W2 + 1.5, W2 + 40, 'grass', 0.035);
+  flat(205, 256, -1, W2 + 1.5, W2 + 30, 'gravel', 0.03);       // piazzale del capannone
+  for (let s = 262; s < 338; s += 7) tree(s + r() * 3, -1, W2 + 1.3 + r() * 0.8, 'broad', 8 + r() * 5, 0.8, '#4f7a2c'); // alberi coperti d'edera dentro la siepe
   for (let s = 20; s < o.chain.len - 8; s += 40) lamp(s, 1);
+  fogazzaroLot(o, streetHelpers(o)); // tratto ovest casa per casa: recinzioni, muro, giardini, vigneto
   done();
 }
 function europaExtras(o) { // Quartiere Europa: condomini, file di garage
@@ -6539,7 +6525,7 @@ const STREETS = [
   {
     key: 'romaOvest', W2: 3.6,
     route: [[-310, -96], [-703, -155], [-1337, -239], [-1339, -207], [-1346, -166], [-1348, -154], [-1380, -36], [-1615, 27], [-1669, -29], [-1683, -46]],
-    claim: VR_CLAIM,
+    claim: [...VR_CLAIM, ...RO_CLAIM],
     sidewalk: (q, s) => s > 2 && s < 440,
     fence: (q, s) => s > 30 && s < 1000 && !(s > 532 && s < 740),
     zones: [
@@ -6561,7 +6547,8 @@ const STREETS = [
       { sd: -1, s0: 0, s1: 24.6, style: 'none' },                     // ponte sul canale e piazzale: romasud.js
       { sd: -1, s0: 24.6, s1: 30, style: 'pipeRail', gate: false },
       { sd: -1, s0: 100, s1: 156, style: 'photinia' },
-      { sd: -1, s0: 186, s1: 336, style: 'none' },                   // piazzale della stazione e uffici
+      { sd: -1, s0: 156, s1: 205, style: 'guardrail', gate: false }, // giardino incolto (foto r15-r17)
+      { sd: -1, s0: 205, s1: 336, style: 'none' },                   // piazzale della stazione e uffici
       { sd: -1, s0: 390, s1: 420, style: 'none' },
       { sd: -1, s0: 420, s1: 468, style: 'guardrail', gate: false },
       { sd: -1, s0: 468, s1: 532, style: 'brickWall' },              // muro di mattoni
@@ -6783,23 +6770,20 @@ const STREETS = [
     extras: leopardiExtras,
   },
   {
-    key: 'zanella', start: [437.5, 239.7], W2: 2.5, noMarks: true, // verso nord fino a via Marconi; sd -1 = ovest
+    key: 'zanella', start: [437.5, 239.7], W2: 2.2, narrow: true, noMarks: true, // verso nord fino a via Marconi; sd -1 = ovest. Asfalto di 4,4 m (foto 2023)
     match: (r) => r.name === 'Via G. Zanella',
     sidewalk: null, fence: (q, s) => s > 3 && s < 124, junctionFrom: 6, endStop: true,
-    zones: [
-      { sd: -1, s0: 3, s1: 15, style: 'rustRail' },
-      { sd: -1, s0: 22, s1: 50, style: 'concrete' },
-      { sd: -1, s0: 55, s1: 65, style: 'rustRail' },
-      { sd: -1, s0: 70, s1: 82, style: 'concrete' },
-      { sd: -1, s0: 82, s1: 113, style: 'mzWeldMesh', gate: false },  // villetta su pilotis (via Marconi)
-      { sd: 1, s0: 0, s1: 20, style: 'wildHedge', gate: false },
-      { sd: 1, s0: 22, s1: 45, style: 'concrete' },
-      { sd: 1, s0: 70, s1: 86, style: 'wildHedge' },
+    prepare: prepareZanella, // asse rilevato sulle panoramiche (zanella.js)
+    claim: [Z_IDS.WB], // casa bassa bianca sul retro (baricentro a 36 m dalla via)
+    zones: [ // recinzioni, cancelli e siepi casa per casa in zanella.js; qui solo la siepe e il lauro della casa beige d'angolo
+      { sd: -1, s0: 0, s1: 124, style: 'none' },
+      { sd: 1, s0: 0, s1: 82.6, style: 'none' },
+      { sd: 1, s0: 82.6, s1: 86, style: 'wildHedge', gate: false },   // siepe incolta col gelsomino davanti al giardino della casa bianca lunga
       { sd: 1, s0: 86, s1: 97.4, style: 'mzLaurel', gate: false },    // casa beige d'angolo: lauro sullo zoccolo
       { sd: 1, s0: 97.4, s1: 98.9, style: 'none' },                     // cancelletto verde (extras)
       { sd: 1, s0: 98.9, s1: 113, style: 'wildHedge', gate: false },
     ],
-    gardenTrees: 0.05,
+    gardenTrees: 0,
     extras: zanellaExtras,
   },
   {
@@ -6930,19 +6914,17 @@ const STREETS = [
     sidewalk: null, fence: (q, s) => s > 100 && s < 418, junctionFrom: 6, endStop: true,
     zones: [
       { sd: -1, s0: 100, s1: 200, style: 'wildHedge', gate: false },
-      { sd: -1, s0: 200, s1: 256, style: 'none' },                     // piazzale (tratto senza foto)
+      { sd: -1, s0: 200, s1: 232, style: 'fauxWood' },                 // staccionata in cemento "finto legno" (foto f24 h80)
+      { sd: -1, s0: 232, s1: 256, style: 'none' },                     // muretto prefabbricato e trincee dei silos: fogazzaro.js
       { sd: -1, s0: 258, s1: 340, style: 'wildHedge', gate: false },
-      { sd: -1, s0: 352, s1: 362, style: 'pipeRail' },
-      { sd: -1, s0: 364, s1: 384, style: 'hedge' },
-      { sd: -1, s0: 384, s1: 418, style: 'pipeRail' },
+      { sd: -1, s0: 339.2, s1: 393.6, style: 'none' },                 // casa ad archi e bungalow beige: fogazzaro.js
+      { sd: -1, s0: 393.6, s1: 418, style: 'picket' },                 // steccato bianco e fotinie della casa a grata
       { sd: 1, s0: 100, s1: 145, style: 'fieldMesh', gate: false },
-      { sd: 1, s0: 145, s1: 268, style: 'panelWall' },                 // capannoni
-      { sd: 1, s0: 270, s1: 300, style: 'pipeRail' },
-      { sd: 1, s0: 302, s1: 334, style: 'whiteRail' },
-      { sd: 1, s0: 354, s1: 418, style: 'wildHedge', gate: false },
+      { sd: 1, s0: 145, s1: 263, style: 'none' },                      // capannoni affacciati sulla via col piazzale in ghiaia (foto f24, ortofoto)
+      { sd: 1, s0: 263, s1: 423, style: 'none' },                      // case e muro di cemento: fogazzaro.js
     ],
     polesFrom: 10, polesSide: 1,
-    gardenTrees: 0.05,
+    gardenTrees: 0,
     extras: fogazzaroExtras,
   },
   {
@@ -7371,6 +7353,7 @@ const STREETS = [
 // ---------------------------------------------------------------- preparazione (prima della costruzione del mondo)
 const PREP = [];
 export function prepareStreets(map) {
+  prepareRomaOvest(map); // toglie dalla mappa le case di via Roma ovest che non esistono (romaovest.js)
   growVilla(map);
   prepCimiteroNord(map);
   for (const def of STREETS) {

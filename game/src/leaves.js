@@ -167,23 +167,13 @@ export class Leaves {
     this.base.setEnabled(false);
     this.base.isPickable = false;
     const mat = (this.mat = pbr('leaves', { map: leafAtlas(), alphaTest: 0.45, doubleSided: true, noFlip: true, roughness: 0.82, babylonGeometry: true }));
-    this.U = { uPlayer: { value: new THREE.Vector3(0, -100, 0) } };
+    // le foglie a terra restano ferme: il giocatore che ci cammina sopra non le sposta
     new Hook(mat, 'leaves', {
-      uniforms: this.U,
       attributes: ['aLeaf'],
       vertex: {
         CUSTOM_VERTEX_DEFINITIONS: 'attribute float aLeaf;',
         // forma: una delle quattro celle dell'atlante (margine contro il filtro dei mipmap)
         CUSTOM_VERTEX_UPDATE_POSITION: 'uvUpdated = (uvUpdated * 0.96 + 0.02 + vec2(mod(aLeaf, 2.0), floor(aLeaf * 0.5 + 0.01))) * 0.5;',
-        // il giocatore che passa scosta le foglie
-        CUSTOM_VERTEX_UPDATE_WORLDPOS: `
-          {
-            vec3 root = finalWorld[3].xyz;
-            vec2 away = root.xz - uPlayer.xz; float pd = length(away);
-            float push = smoothstep(0.75, 0.1, pd) * step(abs(root.y - uPlayer.y), 1.0);
-            worldPos.xz += normalize(away + 1e-4) * push * 0.32;
-            vPositionW = worldPos.xyz;
-          }`,
       },
     });
     this.base.material = mat;
@@ -501,7 +491,6 @@ export class Leaves {
   }
 
   update(dt, camera, playerPos) {
-    this.U.uPlayer.value.copy(playerPos);
     const cx = camera.position.x, cz = camera.position.z;
     for (const [key, mesh] of this.tiles) {
       if (!mesh) continue;

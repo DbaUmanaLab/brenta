@@ -23,6 +23,7 @@ const KINDS = {
   photinia: { tint: '#4e7336', core: '#28401d', dens: 7, size: 0.52, cell: 0, tip: '#b3382c' }, // fotinia con le punte rosse
   wild: { tint: '#5a873a', core: '#283f1d', dens: 6, size: 0.66, cell: 3, mix: ['#6f9442', '#3e6a2e', '#7a8a3e', '#8aa04a', '#4b7a37', '#5a7038'] }, // siepe incolta mista
   ivy: { tint: '#3f6a2e', core: '#22391b', dens: 8, size: 0.48, cell: 3 },                   // edera su rete
+  vine: { tint: '#6a8f3e', core: '#2c4520', dens: 5.5, size: 0.5, cell: 3, mix: ['#6f9a44', '#5f8a3a', '#7d9c48', '#567f34', '#8aa64e', '#64883c'] }, // filari di vite
   barberry: { tint: '#9a3036', core: '#4a1a1e', dens: 9, size: 0.4, cell: 2 },               // crespino rosso (aiuole basse)
 };
 

@@ -205,7 +205,7 @@ export class Grass {
     }
     const M = mesh.userData.mats, C = mesh.userData.cols;
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
-    const col = this.world.collision;
+    const col = this.world.collision, gy = this.world.groundY;
     let n = 0, seed = (Math.imul(tx * 73856093, 1) ^ Math.imul(tz * 19349663, 1)) >>> 0;
     const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
     for (const [u, v] of this.pattern) {
@@ -219,7 +219,7 @@ export class Grass {
       const h = wheat ? 0.95 + rnd() * 0.2 : (px[o + 1] / 255) * (0.65 + rnd() * 0.7);
       q.setFromAxisAngle(up, rnd() * 6.283);
       const w = 0.8 + rnd() * 0.6;
-      m4.compose(p.set(x, 0.03, z), q, s.set(w, h, w));
+      m4.compose(p.set(x, (gy ? gy(x, z) : 0) + 0.03, z), q, s.set(w, h, w)); // quota del suolo: prati rialzati, rampe
       M.set(m4.elements, n * 16);
       if (wheat) c.copy(this.colors[4]).lerp(this.colors[5], rnd()).offsetHSL(0, 0, (rnd() - 0.5) * 0.08);
       else {
