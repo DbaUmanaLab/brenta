@@ -5,7 +5,7 @@
 //    parcheggio del condominio (con le transenne zincate a fasce rosse) e il muretto del prato; risale verso nord fino alla
 //    quota del piazzale in porfido. All'imbocco l'isola lunga fra le due corsie (divieto d'accesso, passaggio obbligatorio,
 //    STOP), l'isoletta col passaggio obbligatorio, la zebratura, le strisce pedonali più a nord.
-//  - condominio grande (367675906): pianta a U, quattro piani sul parcheggio ribassato di 1.5 m; piano terra rivestito in
+//  - condominio grande (367675906): pianta a U, piano terra e quattro piani sul parcheggio ribassato di 1.5 m; piano terra rivestito in
 //    lastre chiare coi negozi (tende a righe sul fianco est), i due portici passanti, la scala in vetrocemento; persiane
 //    color sabbia, logge e balconi tondi con le ringhiere chiare, l'ultimo piano tortora, il tetto in rame verde con le
 //    vele curve sulle testate delle ali. Davanti il parcheggio con gli alberi, la scarpata d'edera col vialetto lungo via
@@ -27,9 +27,9 @@ import { addTree, leafTint } from './trees.js';
 import { hedgeBox } from './hedges.js';
 import { addGroundHole, addGroundLayer, addRaised } from './underpass.js';
 import { makeCarModel, addStaticCar } from './vehicle.js';
-import { surface, sheet, I, geo, shade, framesOf, fromEnd, extrude, win, french, rail, balcony, roof, flatRoof, chimney, antenna, pipe, ac } from './casekit.js';
+import { surface, sheet, I, geo, shade, framesOf, fromEnd, extrude, win, french, rail, balcony, roof, flatRoof, chimney, antenna, pipe, ac, obOf } from './casekit.js';
 
-export const FB_IDS = { BANCA: 367669949, OCRA: 367670312, CAPANNONE: 367675376, CONDO_F: 367675906, CONDO_N: 367672821 };
+export const FB_IDS = { BANCA: 367669949, OCRA: 367670312, CAPANNONE: 367675376, CONDO_F: 367675906, CONDO_N: 367672821, PALAZZO_N: 367675645, CAPANNONE_E: 367670144 };
 
 // ---------------------------------------------------------------- terne e aiuti (come in ovestaz.js)
 const frame = (O, ang) => {
@@ -87,6 +87,7 @@ const FA = frame([0, 0], 0);
 const FCO = frame([-710.7, -130.6], 0.0155);   // condominio grande: u lungo il fronte sud verso est, v verso nord
 const FH = frame([-633.9, -115.3], 0.121);     // casa ocra: u lungo il fronte sud verso est
 const FS = frame([-649.8, -100.3], 1.7765);    // capannone: u lungo il muro sulla via verso nord, v < 0 verso l'interno
+const FP = frame([-682.7, -28.3], Math.PI + 0.0124); // palazzo a nord: u lungo il fronte nord verso ovest, v verso sud (le ali)
 
 // ---------------------------------------------------------------- quote: via in trincea, parcheggio ribassato, prato
 const LD = -1.5;                                // parcheggio e piano terra del condominio grande
@@ -167,6 +168,8 @@ export function prepareFoibe(map) {
   // la carreggiata del traffico sta fra il muro del parcheggio e il muretto del prato
   const near = (p, x, y) => Math.abs(p[0] - x) < 0.3 && Math.abs(p[1] - y) < 0.3, MOVE = [[-643.6, -153.9, -646.2, -153.9], [-644.2, -147.7, -646.2, -147.7], [-645.6, -126.4, -646.6, -126.4]];
   for (const r of map.roads) if (r.name === 'Via Martiri delle Foibe' || r.name === 'Via Roma') r.pts = r.pts.map((p) => { const m = MOVE.find(([x, y]) => near(p, x, y)); return m ? [m[2], m[3]] : p; });
+  // il tratto OSM che attraversa il parcheggio a nord del palazzo corre a 3 m dalla facciata: lo si porta sulla corsia vera
+  for (const r of map.roads) if (r.name === 'Via Martiri delle Foibe') { const i = r.pts.findIndex((p) => near(p, -709.9, -24.6)); if (i >= 0) { r.pts[i] = [-709.9, -17.0]; if (r.pts[i + 1] && near(r.pts[i + 1], -668.4, -22.4)) r.pts.splice(i + 1, 0, [-675.0, -17.0]); } }
   for (const r of map.roads) if (r.name === 'Via Martiri delle Foibe') { const i = r.pts.findIndex((p) => near(p, -646.6, -126.4)); if (i >= 0 && r.pts[i + 1] && near(r.pts[i + 1], -653.3, -97.3)) r.pts.splice(i + 1, 0, [-647.0, -120.0]); if (i > 0 && r.pts[i - 1] && near(r.pts[i - 1], -653.3, -97.3)) r.pts.splice(i, 0, [-647.0, -120.0]); }
 }
 
@@ -317,12 +320,13 @@ function capannone(kit, bd) {
   done(bd, 9.6, 7.4);
 }
 
-// ================================================================ condominio grande (367675906)
-const F1 = 2.0, F2 = 5.0, F2b = 8.0, F3 = 11.0, TOPC = 14.0; // piano terra, tre piani color crema, l'ultimo tortora
-function condoF(kit, bd, ctx) {
-  const CR = '#e3dccd', TP = '#8b7f74', WH = '#f1efe9', CU = '#6aa28a', CD = '#4d806c', FRm = '#ece6d6';
-  const SB = FCO.R(0, 45.05, 0, 16.0), WWg = FCO.R(0, 16.25, 16.0, 27.0), EWg = FCO.R(28.85, 45.05, 16.0, 27.0);
-  for (const r of [SB, WWg, EWg]) { extrude(kit, r, -4.4, F3, 'plaster', CR); extrude(kit, r, F3, TOPC, 'plaster', TP); }
+// ================================================================ condomini gemelli a U (parti comuni)
+// livelli: piano terra, tre piani color crema, l'ultimo tortora (condominio grande: sul parcheggio ribassato)
+const LV4 = { G0: LD, F1: 2.0, F2: 5.0, F2b: 8.0, F3: 11.0, TOP: 14.0 };
+const CCOL = { CR: '#e3dccd', TP: '#8b7f74', WH: '#f1efe9', CU: '#6aa28a', CD: '#4d806c', FRm: '#ece6d6' };
+// pezzi di facciata comuni ai condomini gemelli (finestre a coppie, logge, balconi tondi)
+function condoParts(kit, lv) {
+  const { F1, F2, F2b, F3, TOP: TOPC } = lv, { CR, TP, WH, FRm } = CCOL;
   const band = (t, L, a = 0, b = L) => { const [x0, x1] = span(t, a, b); kit.box('matte', WH, x0, x1, F1 - 0.05, F1 + 0.15, 0, 0.1); kit.box('matte', shade(TP, 0.9), x0, x1, F3 - 0.06, F3, 0, 0.05); kit.box('matte', shade(TP, 0.85), x0, x1, TOPC - 0.12, TOPC, 0, 0.06); };
   // finestre a coppie (due ante strette affiancate), persiane color sabbia; all'ultimo piano tapparelle chiare
   const flo = (t, ms, from = F1) => { for (const m of ms) for (const d of [-0.52, 0.52]) { for (const y of [F1, F2, F2b].filter((y) => y >= from)) wn_(kit, t(m + d), y + 0.9, 0.75, 1.45, { ...WP(((m + d) * 7 + y) % 3 > 0.8), mull: 0 }); wn_(kit, t(m + d), F3 + 0.85, 0.75, 1.3, { ...WR(0.35 + ((m * 3) % 1) * 0.5, '#d8d2c4'), mull: 0 }); } };
@@ -338,9 +342,38 @@ function condoF(kit, bd, ctx) {
       for (const [xc, sg] of [[x0 + r, -1], [x1 - r, 1]]) { for (let k = 0; k <= 5; k++) { const a = (k / 5) * Math.PI / 2, px = xc + sg * Math.sin(a) * (r - 0.04), pz = d - r + Math.cos(a) * (r - 0.04); kit.box('metal', FRm, px - 0.012, px + 0.012, y + 0.05, y + 1.0, pz - 0.012, pz + 0.012); }
         for (let k = 0; k < 6; k++) { const a0 = (k / 6) * Math.PI / 2, a1 = ((k + 1) / 6) * Math.PI / 2; tube(kit, [xc + sg * Math.sin(a0) * (r - 0.04), y + 1.0, d - r + Math.cos(a0) * (r - 0.04)], [xc + sg * Math.sin(a1) * (r - 0.04), y + 1.0, d - r + Math.cos(a1) * (r - 0.04)], 0.025, FRm); }
         kit.box('metal', FRm, sg < 0 ? x0 + 0.02 : x1 - 0.06, sg < 0 ? x0 + 0.06 : x1 - 0.02, y + 0.05, y + 1.0, 0.0, d - r); } } };
+  const glass = (t, a, b) => { const [x0, x1] = span(t, a, b); kit.box('glass', '#c6d2d0', x0, x1, F1 + 0.35, F3 - 0.35, 0, 0.03); // vetrocemento della scala
+    for (let x = x0; x <= x1 + 0.01; x += (x1 - x0) / Math.max(4, Math.round((x1 - x0) / 0.6))) kit.box('matte', '#b4b8b6', x - 0.02, x + 0.02, F1 + 0.35, F3 - 0.35, 0.03, 0.045);
+    for (let y = F1 + 0.35; y <= F3 - 0.34; y += (F3 - F1 - 0.7) / 9) kit.box('matte', '#b4b8b6', x0, x1, y - 0.02, y + 0.02, 0.03, 0.045);
+    kit.box('matte', WH, x0 - 0.1, x1 + 0.1, F1 + 0.25, F1 + 0.35, 0, 0.08); kit.box('matte', WH, x0 - 0.1, x1 + 0.1, F3 - 0.35, F3 - 0.25, 0, 0.08); };
+  const passage = (t, a, b) => { const [x0, x1] = span(t, a, b); kit.box('dark', '#1c1e20', x0, x1, lv.G0, F1 - 0.3, 0.0, 0.07); kit.box('matte', '#bdb9b0', x0, x1, F1 - 0.35, F1 - 0.28, 0.0, 0.07); kit.box('matte', '#d0ccc2', x0, x1, lv.G0 - 0.02, lv.G0 + 0.02, 0, 0.6); };
+  return { band, flo, loggia, round, glass, passage };
+}
+// guscio a U: corpo lungo (v 0..BD) e due ali (v BD..WD) separate dal cortile (u n0..n1); tetti in rame, vele sulle testate
+function condoShell(kit, F, d, lv) {
+  const { F3, TOP: TOPC } = lv, { CR, TP, CU, CD } = CCOL, { U, BD, WD, n0, n1 } = d;
+  const SB = F.R(0, U, 0, BD), WWg = F.R(0, n0, BD, WD), EWg = F.R(n1, U, BD, WD);
+  for (const r of [SB, WWg, EWg]) { extrude(kit, r, d.base, F3, 'plaster', CR); extrude(kit, r, F3, TOPC, 'plaster', TP); }
+  const ro = { eave: 0.6, pitch: 0.28, col: CU, fascia: CD, fasciaH: 0.25, soffit: '#ece8df', gutter: CD }, vc = WD - 3.4;
+  roof(kit, SB, TOPC, ro); roof(kit, F.R(0, n0, BD - 4.0, vc), TOPC, ro); roof(kit, F.R(n1, U, BD - 4.0, vc), TOPC, ro);
+  for (const [u0, u1] of [[-0.3, n0 + 0.3], [n1 - 0.3, U + 0.3]]) { const s = new THREE.Shape(); const N = 14, Rv = 4.0, Rh = 2.8;
+    s.moveTo(vc, TOPC); for (let k = 0; k <= N; k++) { const a = (k / N) * Math.PI / 2; s.lineTo(vc + (Rv + 0.25) * Math.cos(a), TOPC - 0.15 + (Rh + 0.15) * Math.sin(a)); }
+    const g = new THREE.ExtrudeGeometry(s, { depth: u1 - u0, bevelEnabled: false, curveSegments: 4 }); g.rotateY(Math.PI / 2); g.translate(u0, 0, 0);
+    kit.base = F.M; kit.add('roof', g, CU);
+    for (let k = 1; k < 8; k++) { const u = u0 + (u1 - u0) * k / 8; for (let j = 0; j < N; j++) { const a0 = (j / N) * Math.PI / 2, a1 = ((j + 1) / N) * Math.PI / 2; tube(kit, [u, TOPC - 0.15 + (Rh + 0.18) * Math.sin(a0), -(vc + (Rv + 0.28) * Math.cos(a0))], [u, TOPC - 0.15 + (Rh + 0.18) * Math.sin(a1), -(vc + (Rv + 0.28) * Math.cos(a1))], 0.025, CD); } }
+    I(kit); }
+  for (const [u, v] of [[U * 0.18, BD / 2], [U * 0.82, BD / 2], [U / 2, BD * 0.38]]) { const [x, y] = F.p(u, v); chimney(kit, x, y, TOPC, TOPC + 2.6, { col: TP, style: 'hood', cap: CD, w: 0.6, d: 0.5 }); }
+  { const [x, y] = F.p(U * 0.66, BD * 0.44); antenna(kit, x, y, TOPC + 1.4, 2.6); }
+  return [SB, WWg, EWg];
+}
+// ================================================================ condominio grande (367675906)
+function condoF(kit, bd, ctx) {
+  const lv = LV4, { G0, F1, F2, F2b, F3, TOP: TOPC } = lv, { CR, TP, WH, CU, CD, FRm } = CCOL;
+  const { band, flo, loggia, round, glass, passage } = condoParts(kit, lv);
+  const [SB, WWg, EWg] = condoShell(kit, FCO, { U: 45.05, BD: 16.0, WD: 27.0, n0: 16.25, n1: 28.85, base: -4.4 }, lv);
   // ---- fronte sud (sul parcheggio): negozi, portici passanti, scala in vetrocemento, logge, persiane
   fac(kit, SB, 0, (t, L, e) => { clad(kit, t, 0, L, LD, F1); band(t, L);
-    for (const [a, b] of [[15.8, 18.6], [25.9, 28.7]]) { const [x0, x1] = span(t, a, b); kit.box('dark', '#1c1e20', x0, x1, LD, F1 - 0.3, 0.0, 0.07); kit.box('matte', '#bdb9b0', x0, x1, F1 - 0.35, F1 - 0.28, 0.0, 0.07); kit.box('matte', '#d0ccc2', x0, x1, LD - 0.02, LD + 0.02, 0, 0.6); }
+    for (const [a, b] of [[15.8, 18.6], [25.9, 28.7]]) passage(t, a, b);
     for (const [a, b] of [[6.4, 11.2], [33.3, 38.1]]) shopW(kit, t, a, b, LD, '#5a2424');
     for (const [a, b] of [[2.2, 5.3], [39.2, 42.3]]) { shopW(kit, t, a, b, LD, '#efece6'); sdoor(kit, t(a + 0.6), LD + 0.02, 0.95, 2.4, '#efece6', { glazed: true, z: 0.1, step: null }); }
     ctx?.sign?.({ M: e.M }, t(3.75), LD + 2.75, 0.11, 1.2, 0.3, 'NEGOZIO', { bg: '#b8262a', fg: '#f4f2ee', font: 'bold 64px Arial' });
@@ -349,10 +382,7 @@ function condoF(kit, bd, ctx) {
     { const [a, b] = span(t, 23.6, 24.4); kit.box('metal', '#b8bcc0', a, b, LD + 1.1, LD + 1.75, 0.05, 0.1); }   // citofono
     flo(t, [1.4, 3.75, 14.05, 17.1, 27.4, 30.45, 40.75, 43.1]);
     for (const [a, b] of [[6.0, 11.2], [33.3, 38.5]]) { loggia(t, a, b); for (const d of [-0.6, 0.6]) wn_(kit, t((a + b) / 2 + d), F3 + 0.85, 0.8, 1.3, { ...WR(0.4), mull: 0 }); }
-    { const [x0, x1] = span(t, 19.2, 25.3); kit.box('glass', '#c6d2d0', x0, x1, F1 + 0.35, F3 - 0.35, 0, 0.03); // vetrocemento
-      for (let x = x0; x <= x1 + 0.01; x += (x1 - x0) / 10) kit.box('matte', '#b4b8b6', x - 0.02, x + 0.02, F1 + 0.35, F3 - 0.35, 0.03, 0.045);
-      for (let y = F1 + 0.35; y <= F3 - 0.34; y += (F3 - F1 - 0.7) / 9) kit.box('matte', '#b4b8b6', x0, x1, y - 0.02, y + 0.02, 0.03, 0.045);
-      kit.box('matte', WH, x0 - 0.1, x1 + 0.1, F1 + 0.25, F1 + 0.35, 0, 0.08); kit.box('matte', WH, x0 - 0.1, x1 + 0.1, F3 - 0.35, F3 - 0.25, 0, 0.08); }
+    glass(t, 19.2, 25.3);
     for (const m of [0.15, L - 0.15, 19.0, 25.5]) pipe(kit, t(m), LD, TOPC - 0.2, '#7d8486'); });
   // ---- fianco est (sul piazzale in porfido): quattro negozi con le tende a righe, balconi tondi, vetrine grandi
   fac(kit, SB, 1, (t, L, e) => { clad(kit, t, 0, L, LD, F1); band(t, L);
@@ -385,17 +415,6 @@ function condoF(kit, bd, ctx) {
   fac(kit, EWg, 3, (t, L) => { clad(kit, t, 0, L, LD, F1); band(t, L); flo(t, [2.2, 5.5, 8.8]); sdoor(kit, t(8.0), LD + 0.02, 1.0, 2.3, '#5a5e62', { z: 0.05, step: null }); });
   fac(kit, SB, 2, (t, L) => { clad(kit, t, 16.25, 28.85, LD, F1); band(t, L, 16.25, 28.85); flo(t, [18.6, 26.5]); sdoor(kit, t(22.5), LD + 0.02, 1.8, 2.5, '#2c2e30', { glazed: true, z: 0.05, step: '#c8c4bc' });
     { const [x0, x1] = span(t, 20.8, 24.2); kit.box('glass', '#c6d2d0', x0, x1, F1 + 0.35, TOPC - 0.6, 0, 0.03); for (let y = F1 + 0.35; y < TOPC - 0.6; y += 0.6) kit.box('matte', '#b4b8b6', x0, x1, y - 0.02, y + 0.02, 0.03, 0.045); } });
-  // ---- tetti in rame: padiglione sul corpo sud e sulle ali, vele curve sulle testate
-  const ro = { eave: 0.6, pitch: 0.28, col: CU, fascia: CD, fasciaH: 0.25, soffit: '#ece8df', gutter: CD };
-  roof(kit, SB, TOPC, ro); roof(kit, FCO.R(0, 16.25, 12.0, 23.6), TOPC, ro); roof(kit, FCO.R(28.85, 45.05, 12.0, 23.6), TOPC, ro);
-  for (const [u0, u1] of [[-0.3, 16.55], [28.55, 45.35]]) { const s = new THREE.Shape(); const N = 14, Rv = 4.0, Rh = 2.8, vc = 23.6;
-    s.moveTo(vc, TOPC); for (let k = 0; k <= N; k++) { const a = (k / N) * Math.PI / 2; s.lineTo(vc + (Rv + 0.25) * Math.cos(a), TOPC - 0.15 + (Rh + 0.15) * Math.sin(a)); }
-    const g = new THREE.ExtrudeGeometry(s, { depth: u1 - u0, bevelEnabled: false, curveSegments: 4 }); g.rotateY(Math.PI / 2); g.translate(u0, 0, 0);
-    kit.base = FCO.M; kit.add('roof', g, CU);
-    for (let k = 1; k < 8; k++) { const u = u0 + (u1 - u0) * k / 8; for (let j = 0; j < N; j++) { const a0 = (j / N) * Math.PI / 2, a1 = ((j + 1) / N) * Math.PI / 2; tube(kit, [u, TOPC - 0.15 + (Rh + 0.18) * Math.sin(a0), -(vc + (Rv + 0.28) * Math.cos(a0))], [u, TOPC - 0.15 + (Rh + 0.18) * Math.sin(a1), -(vc + (Rv + 0.28) * Math.cos(a1))], 0.025, CD); } }
-    I(kit); }
-  for (const [u, v] of [[8.0, 8.0], [37.0, 8.0], [22.5, 6.0]]) { const [x, y] = FCO.p(u, v); chimney(kit, x, y, TOPC, TOPC + 2.6, { col: TP, style: 'hood', cap: CD, w: 0.6, d: 0.5 }); }
-  { const [x, y] = FCO.p(30.0, 7.0); antenna(kit, x, y, TOPC + 1.4, 2.6); }
   done(bd, TOPC + 2.8, TOPC);
 }
 
@@ -418,7 +437,75 @@ function condoN(kit, bd) {
   done(bd, R.top + 0.6, 14.0);
 }
 
-export const FB_CUSTOM = { [FB_IDS.BANCA]: banca, [FB_IDS.OCRA]: ocra, [FB_IDS.CAPANNONE]: capannone, [FB_IDS.CONDO_F]: condoF, [FB_IDS.CONDO_N]: condoN };
+// ================================================================ palazzo a nord del piazzale (367675645)
+// gemello del condominio grande, girato: corpo lungo sulla via a nord, ali e vele verso il piazzale; piano terra a quota strada
+// (foto 2025-04 nr700, nr725, fa30, fa50, fa70, fa90): vetrocemento della scala fra i due portici, logge a ±10.5 m, balconi
+// tondi sui fianchi, vetrine grandi al piano terra.
+const LVP = { G0: 0, F1: 3.5, F2: 6.5, F2b: 9.5, F3: 12.5, TOP: 15.5 };
+function palazzoN(kit, bd, ctx) {
+  const lv = LVP, { G0, F1, F2, F2b, F3, TOP: TOPC } = lv;
+  const { band, flo, loggia, round, glass, passage } = condoParts(kit, lv);
+  const U = 48.3, C = U / 2;
+  const [SB, EWn, WWn] = condoShell(kit, FP, { U, BD: 16.6, WD: 27.2, n0: 16.2, n1: 32.1, base: -0.3 }, lv);
+  const G = (t, L, a = 0, b = L) => { clad(kit, t, a, b, G0, F1); band(t, L, a, b); };
+  // fronte nord sulla via: portici e vetrocemento al centro, logge coi negozi sotto, finestre a coppie
+  fac(kit, SB, 0, (t, L, e) => { G(t, L);
+    passage(t, C - 6.45, C - 3.65); passage(t, C + 3.65, C + 6.45); glass(t, C - 3.05, C + 3.05);
+    sdoor(kit, t(C), G0 + 0.02, 1.9, 2.6, '#2c2e30', { glazed: true, step: '#c8c4bc', z: 0.05 });
+    for (const [a, b] of [[C - 16.25, C - 11.05], [C + 11.05, C + 16.25]]) { shopW(kit, t, a + 0.4, b, G0, '#2c2e30', 3.0); loggia(t, a, b); for (const d of [-0.6, 0.6]) wn_(kit, t((a + b) / 2 + d), F3 + 0.85, 0.8, 1.3, { ...WR(0.4), mull: 0 }); }
+    for (const [a, b] of [[C - 20.05, C - 16.95], [C + 16.95, C + 20.05]]) { shopW(kit, t, a, b, G0, '#efece6'); sdoor(kit, t(a + 0.6), G0 + 0.02, 0.95, 2.4, '#efece6', { glazed: true, z: 0.1, step: null }); }
+    flo(t, [C - 22.4, C - 20.0, C - 8.2, C - 5.15, C + 5.15, C + 8.2, C + 20.0, C + 22.4]);
+    for (const m of [0.15, L - 0.15, C - 3.25, C + 3.25]) pipe(kit, t(m), G0, TOPC - 0.2, '#7d8486'); });
+  // fianchi (est su via Martiri delle Foibe, ovest sul parcheggio): balconi tondi, vetrine grandi
+  for (const k of [1, 3]) fac(kit, SB, k, (t, L) => { G(t, L); shopW(kit, t, 1.0, 5.5, G0, '#efece6'); shopW(kit, t, 12.0, 15.8, G0, '#efece6'); sdoor(kit, t(9.0), G0 + 0.02, 1.0, 2.4, '#efece6', { glazed: true, z: 0.05, step: null });
+    round(t, 6.7, 11.2); flo(t, [2.6, 14.4]); ac(kit, t(8.9), F3 + 0.15); });
+  fac(kit, EWn, 3, (t, L) => { G(t, L); shopW(kit, t, 0.6, 5.8, G0, '#efece6'); shopW(kit, t, 6.6, L - 0.6, G0, '#efece6'); round(t, 0.9, 5.5); flo(t, [8.5]); });
+  fac(kit, WWn, 1, (t, L) => { G(t, L); shopW(kit, t, 0.6, 5.8, G0, '#efece6'); round(t, 0.9, 5.5); flo(t, [8.5]); sdoor(kit, t(8.5), G0 + 0.02, 1.0, 2.4, '#5a5e62', { z: 0.05, step: null }); });
+  // testate delle ali sul piazzale: logge al centro, vetrine al piano terra; lati verso il cortile
+  for (const r of [EWn, WWn]) fac(kit, r, 2, (t, L) => { G(t, L);
+    shopW(kit, t, 0.8, 5.6, G0, '#efece6'); shopW(kit, t, 10.6, L - 0.8, G0, '#efece6'); sdoor(kit, t(8.1), G0 + 0.02, 1.4, 2.4, '#2c2e30', { glazed: true, z: 0.05, step: '#c8c4bc' });
+    flo(t, [1.8, 3.9, 12.3, 14.4]); loggia(t, 6.0, 10.2, [F1, F2, F2b, F3], 1.1); });
+  fac(kit, EWn, 1, (t, L) => { G(t, L); flo(t, [2.2, 5.5, 8.8]); sdoor(kit, t(3.0), G0 + 0.02, 1.0, 2.3, '#5a5e62', { z: 0.05, step: null }); });
+  fac(kit, WWn, 3, (t, L) => { G(t, L); flo(t, [2.2, 5.5, 8.8]); sdoor(kit, t(8.0), G0 + 0.02, 1.0, 2.3, '#5a5e62', { z: 0.05, step: null }); });
+  fac(kit, SB, 2, (t, L) => { G(t, L, 16.2, 32.1); flo(t, [18.6, 29.7]); sdoor(kit, t(C), G0 + 0.02, 1.8, 2.5, '#2c2e30', { glazed: true, z: 0.05, step: '#c8c4bc' });
+    { const [x0, x1] = span(t, C - 1.7, C + 1.7); kit.box('glass', '#c6d2d0', x0, x1, F1 + 0.35, TOPC - 0.6, 0, 0.03); for (let y = F1 + 0.35; y < TOPC - 0.6; y += 0.6) kit.box('matte', '#b4b8b6', x0, x1, y - 0.02, y + 0.02, 0.03, 0.045); } });
+  done(bd, TOPC + 2.8, TOPC);
+}
+
+// ================================================================ capannone a shed a est (367670144)
+// (foto 2025-04 da via Pio X px60-px100): cemento grigio chiaro, lesene ogni 5 m, finestre a nastro coi telai d'acciaio e
+// qualche vetro rotto, porte tamponate col compensato, portoni scorrevoli; tetto a shed con le travi a dente sporgenti.
+const CE1 = [[-625.7, -65.8], [-610.8, -60.6], [-613.1, -44.7], [-618.0, -10.6], [-636.4, -11.1], [-638.7, -14.1]];
+const CE2 = [[-620.9, -78.0], [-588.4, -65.3], [-592.8, -53.6], [-610.8, -60.6], [-625.7, -65.8]];
+function capE(kit, bd) {
+  const GR = '#cdcac2', PL = '#bebbb3';
+  const shared = (e) => [e.A, e.B].every(([x, y]) => (Math.abs(x + 610.8) < 0.1 && Math.abs(y + 60.6) < 0.1) || (Math.abs(x + 625.7) < 0.1 && Math.abs(y + 65.8) < 0.1));
+  for (const [P, H, seed] of [[CE1, 6.6, 1], [CE2, 6.2, 2]]) {
+    extrude(kit, P, -0.1, H, 'plaster', GR);
+    for (const e of framesOf(P)) { if (e.L < 2.5 || shared(e)) continue; kit.base = e.M; const t = fromEnd(e, e.A), L = e.L, n = Math.max(1, Math.round(L / 5.0));
+      kit.box('matte', '#a9a69e', ...span(t, 0, L), -0.1, 0.4, 0, 0.04);                                                     // zoccolo sporco
+      for (let k = 0; k <= n; k++) { const m = Math.min(L - 0.2, Math.max(0.2, L * k / n)); kit.box('matte', PL, ...span(t, m - 0.2, m + 0.2), -0.1, H, 0, 0.22); }
+      kit.box('matte', PL, ...span(t, 0, L), H - 0.45, H, 0, 0.26);                                                          // trave di bordo
+      for (let k = 0; k < n; k++) { const a = L * k / n + 0.45, b = L * (k + 1) / n - 0.45, r = Math.abs(Math.sin((k + 1) * 12.9898 * seed + L)) % 1;
+        if (b - a < 1.2) continue;
+        { const [x0, x1] = span(t, a + 0.2, b - 0.2); kit.box('dark', '#2a2e30', x0, x1, 3.5, 4.7, 0, 0.02); kit.box('glass', r > 0.75 ? '#1e2224' : '#7c8a90', x0 + 0.04, x1 - 0.04, 3.55, 4.65, 0.02, 0.03);
+          for (let x = x0; x <= x1 + 0.01; x += (x1 - x0) / Math.max(3, Math.round((x1 - x0) / 0.55))) kit.box('metal', '#4a4e50', x - 0.02, x + 0.02, 3.5, 4.7, 0.02, 0.05);
+          kit.box('metal', '#4a4e50', x0, x1, 4.08, 4.12, 0.02, 0.05); kit.box('matte', '#b4b1a8', x0 - 0.05, x1 + 0.05, 3.42, 3.5, 0, 0.1); }
+        if (r < 0.22) { const m = (a + b) / 2, [x0, x1] = span(t, m - 0.6, m + 0.6); kit.box('matte', '#b48a5a', x0, x1, 0.0, 2.4, 0.0, 0.04); for (const xx of [x0 + 0.1, x1 - 0.1]) kit.box('matte', '#8a6a44', xx - 0.03, xx + 0.03, 0.0, 2.4, 0.04, 0.05); }   // porta tamponata
+        else if (r < 0.36) { const m = (a + b) / 2, [x0, x1] = span(t, m - 1.7, m + 1.7); kit.box('matte', '#9a9c9a', x0, x1, 0.0, 3.3, 0.0, 0.05); for (let x = x0 + 0.3; x < x1; x += 0.6) kit.box('matte', '#8a8c8a', x - 0.015, x + 0.015, 0.05, 3.25, 0.05, 0.06); kit.box('metal', '#6a6c6a', x0 - 0.2, x1 + 1.8, 3.35, 3.45, 0.05, 0.12); } // portone scorrevole
+        if (r > 0.6) kit.box('matte', '#7f7c74', ...span(t, a, a + 0.6 + r), 0.4, 2.0 + r, 0, 0.006); } // colature
+      I(kit); }
+    // tetto a shed: falde inclinate verso sud-est, vetrate verticali, travi a dente sporgenti sui lati lunghi
+    const ob = obOf(P); kit.base = ob.M; const X = ob.L / 2, Z = ob.W / 2, pz = 4.6, rise = 1.6, sl = Math.atan2(rise, pz - 0.25);
+    for (let x = -X; x < X - 0.5; x += pz) { const len = Math.min(pz, X - x);
+      const g = new THREE.BoxGeometry(Math.hypot(len - 0.25, rise), 0.14, 2 * Z + 0.1); g.rotateZ(sl); geo(kit, 'matte', g, '#a9a7a0', x + (len - 0.25) / 2, H + rise / 2, 0);
+      kit.box('glass', '#6e7a80', x + len - 0.27, x + len - 0.23, H, H + rise, -Z, Z); for (let z = -Z; z <= Z; z += 1.2) kit.box('metal', '#5a5e60', x + len - 0.29, x + len - 0.21, H, H + rise, z - 0.03, z + 0.03);
+      for (const sz of [-1, 1]) { const b = new THREE.BoxGeometry(Math.hypot(len - 0.25, rise), 0.3, 0.3); b.rotateZ(sl); geo(kit, 'matte', b, '#b9b6ae', x + (len - 0.25) / 2, H + rise / 2 - 0.1, sz * (Z + 0.25)); } }
+    I(kit); }
+  done(bd, 8.4, 6.6);
+}
+
+export const FB_CUSTOM = { [FB_IDS.BANCA]: banca, [FB_IDS.OCRA]: ocra, [FB_IDS.CAPANNONE]: capannone, [FB_IDS.CONDO_F]: condoF, [FB_IDS.CONDO_N]: condoN, [FB_IDS.PALAZZO_N]: palazzoN, [FB_IDS.CAPANNONE_E]: capE };
 
 // ================================================================ lotti
 export function foibeLot(o) {
@@ -572,14 +659,96 @@ export function foibeLot(o) {
 
   // ---------------------------------------------------------------- piazzale in porfido a nord del condominio
   { sheet(o, ys(-103.3, YN, 1.0).map((y) => { const a = -714.0, b = xw(y); return [0, 0.2, 0.4, 0.6, 0.8, 1].map((f) => [lerp(a, b, f), y, hW(lerp(a, b, f), y)]); }), 'porfido', 0.03);
-    ground([[-714.0, YN], [xw(YN), YN], [cF(-58) - RW, -58], [-714.0, -58]], 'porfido', 0.065);
-    // aiuole erbose con i cordoli, i parcheggi, i lampioni
-    for (const [x0, x1, y0, y1] of [[-700.0, -690.0, -92.0, -89.5], [-686.0, -676.0, -92.0, -89.5], [-672.0, -664.0, -100.6, -99.0]]) {
-      const hh = (x, y) => hW(x, y); quad([[x0, y0, hh(x0, y0) + 0.18], [x1, y0, hh(x1, y0) + 0.18], [x1, y1, hh(x1, y1) + 0.18], [x0, y1, hh(x0, y1) + 0.18]], '#5a7a3a');
-      for (const [A, B] of [[[x0, y0], [x1, y0]], [[x1, y0], [x1, y1]], [[x1, y1], [x0, y1]], [[x0, y1], [x0, y0]]]) cwall(A, B, Math.min(hh(...A), hh(...B)) - 0.05, Math.max(hh(...A), hh(...B)) + 0.17, 0.15, '#cfcbc2', false); }
-    for (const [x, y, r] of [[-699.5, -99.3, 0], [-697.0, -99.3, 0], [-681.0, -99.3, 0], [-679.0, -86.0, Math.PI], [-689.0, -86.0, Math.PI], [-702.0, -82.0, Math.PI]]) car(x, y, r);
-    lamp(-688.0, -90.7, hW(-688, -90.7) + 0.18, Math.PI / 2); lamp(-668.0, -99.8, hW(-668, -99.8) + 0.18, Math.PI / 2);
-    tree('broad', -666.0, -84.0, 8.5, 0.9, '#4e7e36', 0.62, 0.25); }
+    ground([[-714.0, YN], [xw(YN), YN], [cF(-55.5) - RW, -55.5], [-730.7, -55.8], [-730.7, -68.8], [-714.0, -68.8]], 'porfido', 0.065);
+    ground(FP.R(16.2, 32.1, 16.6, 27.0), 'concrete', 0.07);                                                           // cortile fra le ali del palazzo
+    // (ortofoto) l'isolato centrale del piazzale: due file di stalli ai lati dello spartitraffico con la siepe, l'anello
+    // carrabile tutt'attorno, la fila di stalli a ovest, la siepe bassa lungo via Martiri delle Foibe, i lampioni alti
+    const kerbed = (x0, x1, y0, y1, kind = 'box', hh = 0.8) => { const H = (x, y) => hW(x, y) + 0.18;
+      quad([[x0, y0, H(x0, y0)], [x1, y0, H(x1, y0)], [x1, y1, H(x1, y1)], [x0, y1, H(x0, y1)]], '#5a6a3a');
+      for (const [A, B] of [[[x0, y0], [x1, y0]], [[x1, y0], [x1, y1]], [[x1, y1], [x0, y1]], [[x0, y1], [x0, y0]]]) cwall(A, B, Math.min(hW(...A), hW(...B)) - 0.05, Math.max(hW(...A), hW(...B)) + 0.17, 0.15, '#cfcbc2', false);
+      if (kind) for (let y = y0 + 0.3; y < y1 - 0.4; y += 2.0) { const yy = Math.min(y1 - 0.3, y + 2.0), h0 = hW((x0 + x1) / 2, (y + yy) / 2) + 0.18; I(kit); hedgeBox(kit, x0 + 0.25, x1 - 0.25, h0, h0 + hh, -yy, -y, kind, { ends: [y === y0 + 0.3, yy >= y1 - 0.4] }); }
+      col.addPolygon(boxPolyRot((x0 + x1) / 2, -(y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, 0), hW((x0 + x1) / 2, (y0 + y1) / 2) + 0.9, null, [hW((x0 + x1) / 2, (y0 + y1) / 2) - 0.5, hW((x0 + x1) / 2, (y0 + y1) / 2) + 0.9]); };
+    // isolato centrale: due file di stalli ai lati del cordolo sottile; anello carrabile tutt'attorno
+    kerbed(-686.6, -685.8, -92.0, -70.0, null);
+    I(kit); const sline = (x0, x1, y) => { const h = hW((x0 + x1) / 2, y) + 0.08; kit.box('matte', '#e2e0da', x0, x1, h, h + 0.01, -y - 0.05, -y + 0.05); };
+    for (let y = -92.0; y <= -69.9; y += 2.5) { sline(-691.7, -686.6, y); sline(-685.8, -680.7, y); sline(-672.0, -667.3, y); sline(-704.2, -699.6, y); }
+    for (const [x, y] of [[-689.2, -71.2], [-689.2, -76.2], [-689.2, -81.2], [-689.2, -86.2], [-683.2, -73.7], [-683.2, -78.7], [-683.2, -83.7]]) car(x, y, x < -686 ? -Math.PI / 2 : Math.PI / 2);
+    // lungo via Martiri delle Foibe: la fascia d'erba con la siepe bassa fino al ciglio, subito dopo la fila di stalli
+    { const x0 = -667.3, yA = -89.2, yB = -69.5, H = (x, y) => hW(x, y) + 0.15;
+      const rows = ys(yA, yB, 1.0).map((y) => [[x0, y, H(x0, y)], [cF(y) - RW - 0.2, y, H(cF(y) - RW - 0.2, y)]]); sheet(o, rows, 'grass', 0.02);
+      cwall([x0, yA], [x0, yB], hW(x0, yA) - 0.05, hW(x0, yB) + 0.16, 0.15, '#cfcbc2', false); cwall([x0, yA], [cF(yA) - RW - 0.2, yA], hW(x0, yA) - 0.05, hW(x0, yA) + 0.16, 0.15, '#cfcbc2', false); cwall([x0, yB], [cF(yB) - RW - 0.2, yB], hW(x0, yB) - 0.05, hW(x0, yB) + 0.16, 0.15, '#cfcbc2', false);
+      for (let y = yA + 0.4; y < yB - 0.4; y += 2.0) { const yy = Math.min(yB - 0.4, y + 2.0), xm = (x0 + cF(y) - RW) / 2; I(kit); hedgeBox(kit, x0 + 0.6, cF(y) - RW - 0.8, hW(xm, y) + 0.15, hW(xm, y) + 0.95, -yy, -y, 'box', { ends: [y === yA + 0.4, yy >= yB - 0.4] }); }
+      col.addPolygon(boxPolyRot((x0 + cF(-79.4) - RW) / 2, 79.4, (cF(-79.4) - RW - x0) / 2, 9.85, 0), 1.2, null, [hW(-664, -79.4) - 0.5, hW(-664, -79.4) + 1.2]);
+      for (const [y, r] of [[-71.2, Math.PI / 2], [-76.2, Math.PI / 2], [-83.7, Math.PI / 2], [-86.2, Math.PI / 2]]) car(-669.6, y, r); }
+    // verso il condominio dietro: la fascia d'erba con la siepe bassa, il marciapiede, la fila di stalli con le aiuole tonde
+    { const H = (x, y) => hW(x, y);
+      sheet(o, ys(-93.0, -58.0, 1.0).map((y) => [[-713.8, y, H(-713.8, y) + 0.15], [-707.2, y, H(-707.2, y) + 0.15]]), 'grass', 0.02);
+      sheet(o, ys(-93.0, -58.0, 1.0).map((y) => [[-707.2, y, H(-707.2, y) + 0.15], [-704.4, y, H(-704.4, y) + 0.15]]), 'concrete', 0.0, '#c2beb4');
+      for (let y = -93.0; y < -58.5; y += 1.0) cwall([-704.4, y], [-704.4, y + 1.0], H(-704.4, y + 1) - 0.05, H(-704.4, y + 1) + 0.15, 0.14, '#cdc9bf', false);
+      for (let y = -92.6; y < -58.4; y += 2.0) { const yy = Math.min(-58.4, y + 2.0), h0 = H(-708.6, y) + 0.15; I(kit); hedgeBox(kit, -709.7, -707.5, h0, h0 + 0.7, -yy, -y, 'box', { ends: [y === -92.6, yy >= -58.4] }); }
+      for (const y of [-63.9, -71.1]) { const h0 = H(-702.2, y) + 0.15; I(kit); geo(kit, 'matte', new THREE.CylinderGeometry(1.3, 1.3, 0.35, 18), '#cfcbc2', -702.2, h0 - 0.17, -y); geo(kit, 'matte', new THREE.CylinderGeometry(1.15, 1.15, 0.02, 18), '#4a3a2c', -702.2, h0 + 0.01, -y); bush(-702.2, y, 1.6, 1.4, '#3e6a2e', 0.5, h0); col.addPolygon(boxPolyRot(-702.2, -y, 1.2, 1.2, 0), h0 + 1.0, null, [h0 - 0.5, h0 + 1.0]); }
+      for (const [y, r] of [[-78.6, -Math.PI / 2], [-81.1, -Math.PI / 2], [-86.1, -Math.PI / 2]]) car(-701.9, y, r); }
+    // stalli contro la testata est del palazzo
+    for (let x = -698.4; x <= -689.9; x += 2.5) sline(x, x + 0.01, -58.0);
+    I(kit); for (let x = -698.4; x <= -689.9; x += 2.5) kit.box('matte', '#e2e0da', x - 0.05, x + 0.05, 0.075, 0.085, 56.2, 61.2);
+    for (const x of [-697.2, -694.7, -689.7]) car(x, -58.7, 0);
+    for (const y of [-91.0, -72.0]) lamp(-686.2, y, hW(-686.2, y) + 0.18, Math.PI / 2);
+    tree('broad', -664.0, -91.5, 8.5, 0.9, '#4e7e36', 0.62, 0.25); }
+
+  // ---------------------------------------------------------------- palazzo a nord: parcheggio sulla via, lato su via Martiri delle Foibe, lato ovest
+  { const xW = (y) => cF(y) - RW;                                                                                        // ciglio ovest di via Martiri delle Foibe
+    ground([[-733.0, -29.0], [-682.4, -28.4], [xW(-28.0), -28.0], [xW(-14.0), -14.0], [-733.0, -14.6]], 'concrete', 0.065);
+    ground([[-682.4, -28.4], [xW(-28.0), -28.0], [xW(-55.5), -55.5], [-682.4, -55.2]], 'asphalt', 0.07);
+    ground([[-739.0, -29.0], [-731.0, -29.0], [-731.0, -56.0], [-739.0, -56.0]], 'asphalt', 0.07);
+    sheet(o, ys(-762, -733, 1).map((x) => { const y = -26.0 + (x + 762) * (0.6 / 29); return [[x, y - 2.75, 0], [x, y + 2.75, 0]]; }), 'asphalt', 0.088); // tratto di strada a ovest del parcheggio
+    // aiuole con la siepe fiorita e gli armadi dei contatori davanti al fronte nord, il marciapiede, gli stalli
+    I(kit); const gaps = [[-686.0, -684.0], [-698.3, -695.5], [-703.6, -701.4], [-709.3, -707.0], [-718.0, -715.0], [-728.0, -726.5]];
+    for (let x = -731.0; x < -682.6; x += 1.0) { if (gaps.some(([a, b]) => x + 1 > a && x < b)) continue; const y = -28.3 - (x + 682.7) * 0.0124;
+      kit.box('matte', '#c9c5bb', x, x + 1.0, 0, 0.3, -y - 2.2, -y + 0.05); hedgeBox(kit, x + 0.02, x + 0.98, 0.3, 1.0, -y - 2.05, -y - 0.15, (x * 7) % 3 < 1 ? 'photinia' : 'laurel', { ends: [false, false] }); }
+    for (const x of [-726.0, -712.0, -692.0]) { const y = -28.3 - (x + 682.7) * 0.0124; kit.box('matte', '#4a4e52', x - 1.2, x + 1.2, 0.0, 1.35, -y - 2.8, -y - 2.2); kit.box('matte', '#5a5e62', x - 1.25, x + 1.25, 1.35, 1.42, -y - 2.85, -y - 2.15); col.addPolygon(boxPolyRot(x, -y - 2.5, 1.25, 0.35, 0), 1.4); }
+    kit.box('matte', '#bdb9af', -731.0, -682.6, 0.065, 0.16, 24.5, 26.1);                                                     // marciapiede
+    for (let x = -729.5; x < -684; x += 2.5) kit.box('matte', '#e6e4dc', x - 0.06, x + 0.06, 0.075, 0.085, 19.5, 24.5);
+    kit.box('matte', '#d8b02a', -705.5, -703.0, 0.075, 0.085, 19.5, 24.5); // stallo giallo (disabili)
+    for (const [x, y, r] of [[-714.7, -22.0, 0], [-712.2, -22.0, 0], [-697.2, -22.0, Math.PI], [-688.5, -22.0, 0]]) car(x, y, r, 0);
+    o.pole?.(-704.3, -25.6, 0, 1, ['parking'], 2.0); o.pole?.(-700.8, -25.6, 0, 1, ['pedestrian'], 2.0);
+    for (const x of [-716.5, -703.8, -690.0]) lamp(x, -25.3, 0, -Math.PI / 2);
+    // lato est: siepe bassa lungo la via, stalli contro il fianco del palazzo
+    for (let y = -55.0; y < -29; y += 2.0) { kit.base = new THREE.Matrix4().makeRotationY(Math.atan2(2, cF(y + 2) - cF(y))).setPosition(xW(y) - 1.4, 0, -y); hedgeBox(kit, 0, 2.02, 0, 0.9, -0.7, 0.7, (y * 3) % 2 < 1 ? 'laurel' : 'box', { ends: [y === -55.0, y + 2 > -29] }); I(kit); }
+    for (let y = -53.0; y < -30; y += 2.5) kit.box('matte', '#e6e4dc', -682.2, -677.4, 0.075, 0.085, -y - 0.06, -y + 0.06);
+    for (const [y, r] of [[-49.2, Math.PI / 2], [-41.7, Math.PI / 2], [-34.2, -Math.PI / 2]]) car(-679.8, y, r, 0);
+    lamp(xW(-42) - 2.6, -42.0, 0, 0);
+    // lato ovest: fila di stalli contro il fianco
+    for (let y = -55.0; y < -30; y += 2.5) kit.box('matte', '#e6e4dc', -736.0, -731.2, 0.075, 0.085, -y - 0.06, -y + 0.06);
+    for (const [y, r] of [[-51.2, -Math.PI / 2], [-46.2, Math.PI / 2], [-36.2, -Math.PI / 2]]) car(-733.6, y, r, 0); }
+
+  // ---------------------------------------------------------------- capannone a shed: piazzale coi rottami, recinzione su via Pio X
+  { const PIO = (y, off = 4.3) => { const ux = -0.35538, uy = 0.93469, nx = -0.93469, ny = -0.35538, t = (y + 144.9 - ny * off) / uy; return [-545.2 + ux * t + nx * off, y]; };
+    ground([[-638.9, -77.5], [-636.7, -88.0], [-612.5, -88.0], [-612.5, -104.0], PIO(-104.0), PIO(-60.0), [-588.4, -65.3], [-620.9, -78.0], [-625.7, -65.8]], 'concrete', 0.064);
+    // recinzione: muretto, sbarre zincate, la rete arancione dietro nel tratto del cantiere; il cancello scorrevole
+    const F0 = PIO(-146.5), F1 = PIO(-93.0), F2 = PIO(-87.0), F3 = PIO(-55.0);
+    for (const [A, B, orangeNet] of [[F0, PIO(-112.0), false], [PIO(-112.0), F1, true], [F2, F3, true]]) { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), a = ang(A, B);
+      kit.base = new THREE.Matrix4().makeRotationY(a).setPosition(A[0], 0, -A[1]); kit.box('matte', '#bdb9ae', 0, L, 0, 0.45, -0.12, 0.12); kit.box('matte', '#c8c4b8', -0.02, L + 0.02, 0.45, 0.5, -0.15, 0.15);
+      for (let x = 0.06; x < L; x += 0.12) kit.box('metal', GAL, x - 0.012, x + 0.012, 0.5, 1.75, -0.012, 0.012);
+      for (const h of [0.62, 1.68]) kit.box('metal', GAL, 0, L, h - 0.02, h + 0.02, -0.02, 0.02);
+      for (let x = 0; x <= L; x += 2.5) kit.box('metal', '#8a9094', x - 0.04, x + 0.04, 0.45, 1.85, -0.04, 0.04);
+      I(kit); col.addPolygon(boxPolyRot((A[0] + B[0]) / 2, -(A[1] + B[1]) / 2, L / 2, 0.15, a), 1.8);
+      if (orangeNet) { const n = [-0.93469, -0.35538], o2 = (p) => [p[0] + n[0] * 0.4, p[1] + n[1] * 0.4]; /* dentro le sbarre */ orange([o2(A), o2(B)]); } }
+    { const L = Math.hypot(F2[0] - F1[0], F2[1] - F1[1]), a = ang(F1, F2); kit.base = new THREE.Matrix4().makeRotationY(a).setPosition(F1[0], 0, -F1[1]);
+      for (const x of [0, L]) kit.box('matte', '#c8c4b8', x - 0.22, x + 0.22, 0, 2.0, -0.22, 0.22);
+      for (let x = 0.3; x < L - 0.2; x += 0.12) kit.box('metal', GAL, x - 0.012, x + 0.012, 0.1, 1.7, -0.012, 0.012); for (const h of [0.15, 1.65]) kit.box('metal', GAL, 0.2, L - 0.2, h - 0.025, h + 0.025, -0.02, 0.02);
+      I(kit); col.addPolygon(boxPolyRot((F1[0] + F2[0]) / 2, -(F1[1] + F2[1]) / 2, L / 2, 0.15, a), 1.8); }
+    // cumulo di rottami e telai d'acciaio, il cassone blu, il bagno chimico, i bancali, i fari su palo
+    I(kit);
+    for (const [x, y, w, d, h, r] of [[-603.0, -90.0, 7.0, 4.5, 1.4, 0.3], [-596.5, -88.0, 4.0, 3.2, 1.1, -0.4], [-608.5, -86.0, 3.5, 2.6, 0.9, 0.8]]) { const g = new THREE.ConeGeometry(Math.max(w, d) / 2, h, 7); g.scale(1, 1, d / w); g.rotateY(r); geo(kit, 'matte', g, '#4a4440', x, h / 2, -y);
+      col.addPolygon(boxPolyRot(x, -y, w / 2, d / 2, r), h); }
+    for (let k = 0; k < 14; k++) { const x = -606 + (k * 3.7) % 11, y = -91.5 + (k * 2.3) % 6, h = 0.9 + (k % 3) * 0.3; kit.base = new THREE.Matrix4().makeRotationY(k * 0.7).setPosition(x, h, -y);
+      kit.box('metal', k % 2 ? '#3a4a5a' : '#5a3a2a', -1.2, 1.2, -0.05, 0.05, -0.05, 0.05); kit.box('metal', '#4a4a4a', -0.05, 0.05, -0.8, 0.05, -0.05, 0.05); I(kit); }
+    for (const [x, y, n] of [[-592.0, -96.0, 3], [-589.6, -96.0, 2], [-590.8, -93.6, 4]]) for (let k = 0; k < n; k++) { kit.box('matte', '#3a4a6a', x - 1.0, x + 1.0, k * 0.5, k * 0.5 + 0.45, -y - 0.6, -y + 0.6); }      // telai blu impilati
+    kit.base = new THREE.Matrix4().makeRotationY(0.36).setPosition(-596.0, 0, 78.5); kit.box('metal', '#2a6aa8', -2.8, 2.8, 0.1, 1.5, -1.1, 1.1); kit.box('metal', '#245c94', -2.9, 2.9, 1.4, 1.55, -1.15, 1.15); I(kit); col.addPolygon(boxPolyRot(-596.0, 78.5, 2.9, 1.15, 0.36), 1.55);
+    kit.base = new THREE.Matrix4().makeRotationY(0.36).setPosition(-584.8, 0, 72.5); kit.box('matte', '#2a5ab0', -0.6, 0.6, 0, 2.25, -0.6, 0.6); kit.box('matte', '#e8e8e4', -0.62, 0.62, 2.25, 2.4, -0.62, 0.62); kit.box('dark', '#1e3a7a', -0.45, 0.45, 0.1, 2.0, 0.6, 0.62); I(kit); col.addPolygon(boxPolyRot(-584.8, 72.5, 0.6, 0.6, 0.36), 2.4);
+    for (const [x, y] of [[-600.5, -72.8], [-599.0, -73.4]]) for (let k = 0; k < 3; k++) kit.box('matte', '#a8875a', x - 0.6, x + 0.6, k * 0.15, k * 0.15 + 0.13, -y - 0.4, -y + 0.4);
+    for (const [x, y] of [[-608.0, -95.0], [-586.0, -68.0]]) { const g = new THREE.CylinderGeometry(0.1, 0.16, 9.0, 8); geo(kit, 'metal', g, '#8a8e90', x, 4.5, -y); kit.box('metal', '#3a3c3e', x - 0.4, x + 0.4, 8.7, 9.2, -y - 0.15, -y + 0.15); col.addPolygon(boxPolyRot(x, -y, 0.18, 0.18, 0), 3); }
+    for (const [x, y, h] of [[-597.0, -70.0, 0.6], [-627.0, -82.0, 0.9], [-616.0, -98.0, 0.7]]) bush(x, y, h, 0.8, '#7a8a3e', 0.6); }
 
   // ---------------------------------------------------------------- prato in pendenza fra la via e il cortile, transenne, rete del cantiere
   { sheet(o, ys(-149.3, -116.0, 0.5).map((y) => { const a = xe(y), b = -627.0; return [0, 0.15, 0.35, 0.6, 1].map((f) => [lerp(a, b, f), y, hE(lerp(a, b, f), y)]); }), 'meadow', 0.02);
@@ -599,7 +768,7 @@ export function foibeLot(o) {
 
   // ---------------------------------------------------------------- azienda: parcheggio, cortile, tuie, aiuola, cancello
   { ground([[-627.0, -150.5], [-600.0, -151.15], [-558.5, -151.6], [-558.5, -121.5], [-614.7, -121.5], [-614.7, -148.1], [-627.0, -148.1]], 'asphalt', 0.07);
-    ground([[-627.0, -148.1], [-614.7, -148.1], [-614.7, -121.5], [-558.5, -121.5], [-558.5, -104.0], [-612.5, -104.0], [-612.5, -88.0], [-636.7, -88.0], [-634.8, -97.2], [-634.5, -100.6], [-634.5, -116.0], [-627.0, -116.0]], 'concrete', 0.065);
+    ground([[-627.0, -148.1], [-614.7, -148.1], [-614.7, -121.5], [-558.7, -121.5], [-565.35, -104.0], [-612.5, -104.0], [-612.5, -88.0], [-636.7, -88.0], [-634.8, -97.2], [-634.5, -100.6], [-634.5, -116.0], [-627.0, -116.0]], 'concrete', 0.065);
     // stalli davanti al corpo a lesene e lungo le tuie
     I(kit); const line = (x, y0, y1) => kit.box('matte', '#e8e8e2', x - 0.06, x + 0.06, 0.075, 0.085, -y1, -y0), line2 = (y) => kit.box('matte', '#e8e8e2', -577.6, -572.6, 0.075, 0.085, -y - 0.06, -y + 0.06); // stalli lungo il fianco est
     for (let x = -593.4; x < -559; x += 2.5) line(x, -141.1, -136.1);
@@ -635,9 +804,7 @@ export function foibeLot(o) {
       col.addPolygon(boxPolyRot(-627.0, 133.25, 0.06, 14.75, 0), 1.2); }
     prail([[xe(-120.0) + 0.4, -120.0, fe(-120.0)], [-627.0, -120.0, 0]], 1.1, GAL); // ringhiera zincata bassa in fondo al prato
     // recinzione zincata e cartellone generico a est del parcheggio
-    prail([[-558.3, -146.8, 0], [-558.3, -121.5, 0]], 1.1, GAL);
     board(-556.0, -141.0, 0.3, -0.95, 5.2, 1.3, 1.9, 'CICLI  BICI', { bg: '#f4f2ee', fg: '#1d3f9a', font: 'bold italic 96px Arial' }, '#8a8e92');
-    orange([[-557.2, -121.5], [-557.2, -134.0], [-551.0, -134.0]]);
     // cortile della casa ocra: bancali, un cassone, sacchi da cantiere
     I(kit); for (const [x, y, n] of [[-618.0, -112.0, 4], [-616.6, -110.4, 2]]) for (let k = 0; k < n; k++) { kit.box('matte', '#a8875a', x - 0.6, x + 0.6, k * 0.15, k * 0.15 + 0.13, -y - 0.4, -y + 0.4); }
     kit.box('matte', '#3a6a9a', -620.6, -617.0, 0, 1.3, 103.6, 105.6); kit.box('matte', '#2e5a86', -620.7, -616.9, 1.25, 1.35, 103.5, 105.7); col.addPolygon(boxPolyRot(-618.8, 104.6, 1.8, 1.0, 0), 1.35);
