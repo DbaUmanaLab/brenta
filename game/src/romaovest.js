@@ -20,6 +20,7 @@ import { hedgeBox } from './hedges.js';
 import { addGroundHole, addGroundLayer } from './underpass.js';
 import { prepareOvestStaz, ovestStazLot, OS_CUSTOM, OS_IDS } from './ovestaz.js';
 import { prepareFoibe, foibeLot, FB_CUSTOM, FB_IDS } from './foibe.js';
+import { prepareVelo, veloLot, VE_CUSTOM, VE_IDS } from './velo.js';
 import { surface, I, geo, shade, framesOf, fromEnd, extrude, win, french, door, garage, rail, balcony, plinth, band, pipe, lampW, ac,
   roof, flatRoof, chimney, antenna, fence, pier, gate, hedgeLine } from './casekit.js';
 
@@ -73,6 +74,7 @@ export const RO_IDS = {
   CASA_SUD: 367671515, CASA_SUD_ALA: 367675025, FRONTE_STAZ: 367675786,
   UFFICI: OS_IDS.UFFICI, ARANCIONE: OS_IDS.ARANCIONE, GIALLA_O: OS_IDS.GIALLA_O, CONDOMINIO: OS_IDS.CONDOMINIO, ANN_FOSSO: OS_IDS.ANN_FOSSO, ANN_ARANCIO: OS_IDS.ANN_ARANCIO,
   AZIENDA_N: FB_IDS.BANCA, CASA_OCRA: FB_IDS.OCRA, CAPANNONE_N: FB_IDS.CAPANNONE, CONDO_FOIBE: FB_IDS.CONDO_F, CONDO_DIETRO: FB_IDS.CONDO_N, PALAZZO_N: FB_IDS.PALAZZO_N, CAPANNONE_E: FB_IDS.CAPANNONE_E,
+  ...VE_IDS, // via Risorgimento e via Angelo Velo fino alla fornace (velo.js)
 };
 // edifici della mappa che non esistono (foto 2025 e ortofoto: giardini e prato); prepareRomaOvest li toglie dalla mappa
 export const RO_GHOSTS = [367670792, 367671847, 367672648];
@@ -89,6 +91,7 @@ const zoneY = (x, y) => { const [u, v] = LUo(x, y); return inPolyUV(u, v, ZPOLY)
 export function prepareRomaOvest(map) {
   prepareOvestStaz(); // a ovest della stazione: rampa e fosso fra uffici e casa arancione, cortile della casa gialla, rampa del condominio
   prepareFoibe(map); // di fronte: via Martiri delle Foibe in trincea, parcheggio ribassato del condominio, prato in pendenza (foibe.js)
+  prepareVelo(map); // oltre: via Angelo Velo in rilevato, corsia laterale e lotti ribassati, cuneo ribassato (velo.js)
   { const P = (u, v) => [-395.5 + u * Math.cos(0.287) - v * Math.sin(0.287), -136.8 + u * Math.sin(0.287) + v * Math.cos(0.287)];
     addGroundHole(ZPOLY.map(([u, v]) => P(u, v)));
     addGroundLayer((x, z) => { const [u, v] = LUo(x, -z); return inPolyUV(u, v, ZPOLY) ? ZY : null; }); }
@@ -993,6 +996,7 @@ export const RO_CUSTOM = {
   [RO_IDS.CASA_SUD]: casaSud, [RO_IDS.CASA_SUD_ALA]: casaSudAla, [RO_IDS.FRONTE_STAZ]: fronteStazione,
   ...OS_CUSTOM, // a ovest della stazione (ovestaz.js)
   ...FB_CUSTOM, // di fronte, attorno a via Martiri delle Foibe (foibe.js)
+  ...VE_CUSTOM, // via Risorgimento e via Angelo Velo fino alla fornace (velo.js)
 };
 export const RO_CLAIM = Object.values(RO_IDS);
 
@@ -1028,6 +1032,7 @@ export function romaOvestLot(o) {
   const { kit, col, scene } = o, r = mulberry(6620);
   ovestStazLot(o); // a ovest della stazione (ovestaz.js)
   foibeLot(o); // lato nord fra l'azienda a lame e il condominio grande, via Martiri delle Foibe in trincea (foibe.js)
+  veloLot(o); // via Risorgimento e via Angelo Velo fino alla fornace (velo.js)
   const tree = (sp, x, y, H, w, c, light = 0.6, rr = 0.25) => { addTree(sp, x, -y, H, { w, tint: leafTint(c, light), y: zoneY(x, y) }); col.addPolygon(boxPolyRot(x, -y, rr, rr, 0), 3); };
   const bush = (x, y, h, w, c, light = 0.55) => addTree('bush', x, -y, h, { w, tint: leafTint(c, light), y: zoneY(x, y) });
   const ground = (pts, kind, y = 0.05) => surface(o, pts, kind, y);

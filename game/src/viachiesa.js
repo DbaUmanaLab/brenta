@@ -5291,7 +5291,7 @@ function vrExtras(o) {
     kit.base = new THREE.Matrix4();
     const p = at(480, 1, W2 + 6); col.addPolygon(boxPolyRot(p.x, -p.y, 1.6, 1.4, Math.atan2(p.q.ty, p.q.tx)), 2.8);
   }
-  for (let s = 492; s < 640; s += 5) for (let k = 0; k < 4; k++) tree(s + (k % 2) * 2.5, 1, W2 + 6 + k * 6, 'broad', 4.5 + r() * 2, 0.55, '#7aa04a');
+  // il campo di alberi giovani del cuneo (ribassato) è in velo_cuneo.js
   {
     const { q, x, y } = at(548, 1, W2 + 4), rot = Math.atan2(-q.tx, q.ty);
     kit.base = new THREE.Matrix4().makeRotationY(rot).setPosition(x, 0, -y);
@@ -6500,7 +6500,7 @@ const STREETS = [
       { sd: 1, s0: 108, s1: 160, style: 'none' },                    // stradina, panificio, casetta del latte (romaovest.js)
       { sd: 1, s0: 160, s1: 243, style: 'none' },                    // giardino, locale di legno e casa di fronte alla stazione (romaovest.js)
       { sd: 1, s0: 236, s1: 420, style: 'none' },                    // azienda, prato, via Martiri delle Foibe, condominio grande: recinzioni in foibe.js
-      { sd: 1, s0: 440, s1: 520, style: 'guardrail', gate: false },
+      { sd: 1, s0: 440, s1: 532, style: 'guardrail', gate: false }, // ciglio verso il cuneo ribassato
       { sd: 1, s0: 600, s1: 812, style: 'none' },                    // muro del capannone coi murales
       { sd: 1, s0: 812, s1: 945, style: 'woodPicket', gate: false },
       { sd: 1, s0: 945, s1: 1530, style: 'guardrail', gate: false },
@@ -6519,8 +6519,8 @@ const STREETS = [
       { sd: -1, s0: 205, s1: 336, style: 'none' },                   // piazzale della stazione e uffici
       { sd: -1, s0: 336, s1: 390, style: 'none' },                   // casa arancione, casa gialla, condominio: recinzioni in ovestaz.js
       { sd: -1, s0: 390, s1: 420, style: 'none' },
-      { sd: -1, s0: 420, s1: 468, style: 'guardrail', gate: false },
-      { sd: -1, s0: 468, s1: 532, style: 'brickWall' },              // muro di mattoni
+      { sd: -1, s0: 420, s1: 447, style: 'none' },                   // casette e imbocco della corsia laterale (velo_sud.js)
+      { sd: -1, s0: 447, s1: 600, style: 'guardrail', gate: false }, // ciglio della carreggiata in rilevato; i muri di mattoni stanno sulla corsia bassa (velo_sud.js)
       { sd: -1, s0: 740, s1: 1072, style: 'none' },                  // capannoni e parcheggio camion
       { sd: -1, s0: 1072, s1: 1530, style: 'guardrail', gate: false },
       { sd: -1, s0: 1530, s1: 1645, style: 'none' },
