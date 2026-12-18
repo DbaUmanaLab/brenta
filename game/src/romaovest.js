@@ -18,6 +18,7 @@ import { boxPolyRot, mulberry } from './landmarks.js';
 import { addTree, leafTint } from './trees.js';
 import { hedgeBox } from './hedges.js';
 import { addGroundHole, addGroundLayer } from './underpass.js';
+import { prepareOvestStaz, ovestStazLot, OS_CUSTOM, OS_IDS } from './ovestaz.js';
 import { surface, I, geo, shade, framesOf, fromEnd, extrude, win, french, door, garage, rail, balcony, plinth, band, pipe, lampW, ac,
   roof, flatRoof, chimney, antenna, fence, pier, gate, hedgeLine } from './casekit.js';
 
@@ -69,6 +70,7 @@ export const RO_IDS = {
   KEBAB: 367674148, KEBAB_RETRO: 367671773,
   VILLA: 367669222, VILLA_IN: 367671517, CASA_VERDE: 367671048, PANIFICIO: 367675093,
   CASA_SUD: 367671515, CASA_SUD_ALA: 367675025, FRONTE_STAZ: 367675786,
+  UFFICI: OS_IDS.UFFICI, ARANCIONE: OS_IDS.ARANCIONE, GIALLA_O: OS_IDS.GIALLA_O, CONDOMINIO: OS_IDS.CONDOMINIO, ANN_FOSSO: OS_IDS.ANN_FOSSO, ANN_ARANCIO: OS_IDS.ANN_ARANCIO,
 };
 // edifici della mappa che non esistono (foto 2025 e ortofoto: giardini e prato); prepareRomaOvest li toglie dalla mappa
 export const RO_GHOSTS = [367670792, 367671847, 367672648];
@@ -83,6 +85,7 @@ const ZPOLY = [[-109.5, 8.5], [-88.6, 8.5], [-88.6, 6.35], [-76.0, 6.35], [-76.0
 const inPolyUV = (u, v, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ui, vi] = P[i], [uj, vj] = P[j]; if ((vi > v) !== (vj > v) && u < (uj - ui) * (v - vi) / (vj - vi) + ui) c = !c; } return c; };
 const zoneY = (x, y) => { const [u, v] = LUo(x, y); return inPolyUV(u, v, ZPOLY) ? ZY : 0; }; // quota del suolo (dati) nella zona ribassata
 export function prepareRomaOvest(map) {
+  prepareOvestStaz(); // a ovest della stazione: rampa e fosso fra uffici e casa arancione, cortile della casa gialla, rampa del condominio
   { const P = (u, v) => [-395.5 + u * Math.cos(0.287) - v * Math.sin(0.287), -136.8 + u * Math.sin(0.287) + v * Math.cos(0.287)];
     addGroundHole(ZPOLY.map(([u, v]) => P(u, v)));
     addGroundLayer((x, z) => { const [u, v] = LUo(x, -z); return inPolyUV(u, v, ZPOLY) ? ZY : null; }); }
@@ -985,6 +988,7 @@ export const RO_CUSTOM = {
   [RO_IDS.KEBAB]: kebab, [RO_IDS.KEBAB_RETRO]: kebabRetro,
   [RO_IDS.PANIFICIO]: panificio, [RO_IDS.CASA_VERDE]: casaVerde, [RO_IDS.VILLA]: villa, [RO_IDS.VILLA_IN]: villaSotto,
   [RO_IDS.CASA_SUD]: casaSud, [RO_IDS.CASA_SUD_ALA]: casaSudAla, [RO_IDS.FRONTE_STAZ]: fronteStazione,
+  ...OS_CUSTOM, // a ovest della stazione (ovestaz.js)
 };
 export const RO_CLAIM = Object.values(RO_IDS);
 
@@ -1018,6 +1022,7 @@ const angOf = (A, B) => Math.atan2(B[1] - A[1], B[0] - A[0]);
 
 export function romaOvestLot(o) {
   const { kit, col, scene } = o, r = mulberry(6620);
+  ovestStazLot(o); // a ovest della stazione (ovestaz.js)
   const tree = (sp, x, y, H, w, c, light = 0.6, rr = 0.25) => { addTree(sp, x, -y, H, { w, tint: leafTint(c, light), y: zoneY(x, y) }); col.addPolygon(boxPolyRot(x, -y, rr, rr, 0), 3); };
   const bush = (x, y, h, w, c, light = 0.55) => addTree('bush', x, -y, h, { w, tint: leafTint(c, light), y: zoneY(x, y) });
   const ground = (pts, kind, y = 0.05) => surface(o, pts, kind, y);
