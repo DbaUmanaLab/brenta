@@ -2415,7 +2415,6 @@ const VR_SPECS = {
   367676040: { h: 7.4, floors: 2, wall: '#dcc6a4', trim: '#c9b28e', shutter: '#6a4a30', shutterType: 'roller', roof: 'flat' },
   // palazzo del kebab (367674148) e il suo retro (367671773): costruttore dedicato in romaovest.js
   367674839: { h: 7.2, floors: 2, wall: '#efede6', trim: '#e2ddd2', shutter: '#2f6a4a', shutterType: 'roller', longBalcony: [1], railCol: '#3a3a38', ...VR_ROOF },
-  367675786: { h: 9.6, floors: 3, wall: '#efe6d2', trim: '#f6f0e2', shutter: '#8a4a2a', shutterType: 'wood', balcony: true, railCol: '#2a2a28', ...VR_ROOF, decorate: vrBar },
   367669949: { h: 8.0, floors: 2, blank: true, wall: '#e9e9e4', trim: '#d9d9d4', roof: 'flat', decorate: vrFins },
   367675219: { h: 7.4, floors: 2, groundH: 3.6, wall: '#9fb6dc', trim: '#f2f2ee', shutter: '#5a5e62', shutterType: 'roller', roof: 'flat', decorate: vrOffice },
   367670225: { h: 9.4, floors: 3, groundH: 3.0, wall: '#e48a3e', trim: '#f0c8a0', shutter: '#6a4a30', shutterType: 'roller', longBalcony: [1], railCol: '#f2f2ee', ...VR_ROOF },
@@ -6517,13 +6516,14 @@ const STREETS = [
     key: 'romaOvest', W2: 3.6,
     route: [[-310, -96], [-703, -155], [-1337, -239], [-1339, -207], [-1346, -166], [-1348, -154], [-1380, -36], [-1615, 27], [-1669, -29], [-1683, -46]],
     claim: [...VR_CLAIM, ...RO_CLAIM],
-    sidewalk: (q, s) => (s > 2 && s < 440 ? (s > 22 && s < 160 ? -1 : true) : false), // a nord dalla roggia al panificio niente marciapiede: cortili, prati e banchina erbosa arrivano al ciglio (roggia.js, romaovest.js)
+    sidewalk: (q, s) => (s > 2 && s < 440 ? (s > 22 && s < 243 ? -1 : true) : false), // a nord dalla roggia al panificio niente marciapiede: cortili, prati e banchina erbosa arrivano al ciglio (roggia.js, romaovest.js)
     fence: (q, s) => s > 30 && s < 1000 && !(s > 532 && s < 740),
     zones: [
       // lato nord (poi est, dopo la curva)
       { sd: 1, s0: 14, s1: 34.3, style: 'pipeRail', gate: false },   // roggia e aiuola ribassata davanti alla casa grande (roggia.js)
       { sd: 1, s0: 34.3, s1: 108, style: 'none' },                   // villa, casa verde chiaro, cortile e prato della roggia (romaovest.js, roggia.js)
       { sd: 1, s0: 108, s1: 160, style: 'none' },                    // stradina, panificio, casetta del latte (romaovest.js)
+      { sd: 1, s0: 160, s1: 243, style: 'none' },                    // giardino, locale di legno e casa di fronte alla stazione (romaovest.js)
       { sd: 1, s0: 236, s1: 336, style: 'none' },                    // azienda e parcheggio
       { sd: 1, s0: 350, s1: 420, style: 'none' },                    // condominio
       { sd: 1, s0: 440, s1: 520, style: 'guardrail', gate: false },
