@@ -332,6 +332,7 @@ export function surface(o, pts, kind, y = 0.06) {
   const m = new THREE.Mesh(g, kind === 'asphalt' ? asRoad(mt, 'tar') : mt); // l'asfalto ha la stessa superficie delle strade
   m.receiveShadow = true; o.scene.add(m);
   if (grassKind) o.world?.grassSources?.push({ mesh: m, kind: grassKind, flat: y < -0.1 }); // prati ribassati: nella maschera dell'erba vanno schiacciati (grass.js)
+  else if (y < -0.1) o.world?.grassSources?.push({ mesh: m, kind: 'none', flat: true, block: true }); // pavimentazione ribassata: toglie l'erba del prato di base sotto
   return m;
 }
 // superficie a quote variabili (scarpate, rampe, strade in trincea): righe di punti [x, y, quota] in dati, tutte con lo
@@ -347,6 +348,7 @@ export function sheet(o, rows, kind, lift = 0.03, color = null) {
   const m = new THREE.Mesh(g, kind === 'asphalt' ? asRoad(mt, 'tar') : mt);
   m.receiveShadow = true; o.scene.add(m);
   if (grassKind) o.world?.grassSources?.push({ mesh: m, kind: grassKind, flat: true });
+  else if (rows.some((r) => r.some(([, , h]) => h < -0.1))) o.world?.grassSources?.push({ mesh: m, kind: 'none', flat: true, block: true }); // strade e cortili ribassati: niente erba sopra
   return m;
 }
 

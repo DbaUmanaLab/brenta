@@ -5,6 +5,7 @@
 //  - velo_sud.js: lato sud di via Angelo Velo e il capannone a shed giallo verso via Roma - gruppi B ed E
 //  - velo_cuneo.js: il cuneo fra via Risorgimento e via Angelo Velo - gruppo C
 //  - velo_nord.js: il lato nord di via Risorgimento - gruppo D
+//  - velo_ovest.js: via Angelo Velo a ovest della fornace, il capannone coi murales e le case del lato sud
 import * as THREE from 'three';
 import { addGroundHole, addGroundLayer } from './underpass.js';
 import { sheet } from './casekit.js';
@@ -13,9 +14,10 @@ import { FO_IDS, FO_CUSTOM, fornaceLot } from './fornace.js';
 import { VS_IDS, VS_CUSTOM, veloSudLot } from './velo_sud.js';
 import { VC_IDS, VC_CUSTOM, veloCuneoLot } from './velo_cuneo.js';
 import { VN_IDS, VN_CUSTOM, veloNordLot } from './velo_nord.js';
+import { VO_IDS, VO_CUSTOM, veloOvestLot } from './velo_ovest.js';
 
-export const VE_IDS = { ...FO_IDS, ...VS_IDS, ...VC_IDS, ...VN_IDS };
-export const VE_CUSTOM = { ...FO_CUSTOM, ...VS_CUSTOM, ...VC_CUSTOM, ...VN_CUSTOM };
+export const VE_IDS = { ...FO_IDS, ...VS_IDS, ...VC_IDS, ...VN_IDS, ...VO_IDS };
+export const VE_CUSTOM = { ...FO_CUSTOM, ...VS_CUSTOM, ...VC_CUSTOM, ...VN_CUSTOM, ...VO_CUSTOM };
 
 export function prepareVelo(map) {
   addGroundHole(SPOLY); addGroundHole(CPOLY); // non si toccano: le separa la carreggiata in rilevato
@@ -48,6 +50,6 @@ export function veloLot(o) {
       if ((s | 0) % 6 === 4) kit.box('matte', '#8e8a80', L * 0.4, L * 0.4 + 0.35, h0, 0.05, 0.05, 0.06); // colature
       kit.base = new THREE.Matrix4(); }
   }
-  fornaceLot(o); veloSudLot(o); veloCuneoLot(o); veloNordLot(o);
+  fornaceLot(o); veloSudLot(o); veloCuneoLot(o); veloNordLot(o); veloOvestLot(o);
 }
 export { gy };

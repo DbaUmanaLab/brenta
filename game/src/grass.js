@@ -105,17 +105,19 @@ export class Grass {
     this.sources = [];
     // flat: superficie scavata sotto il piano di campagna (prati ribassati, roggia.js): la camera della maschera vede solo
     // fra +0.6 e -0.1 m, quindi la si disegna nella maschera schiacciata a quota 0; i fili prendono poi la quota vera da groundY
-    for (const { mesh, kind, flat } of world.grassSources) for (const src of E.bridge.nodesOf(mesh)) {
-      const K = KIND[kind];
+    // block: superficie pavimentata ribassata (asfalto, ghiaia, cortili sotto quota): la si schiaccia un filo sopra i prati
+    // ribassati e la si disegna in nero, così toglie l'erba che il prato di base sotto di lei metterebbe sulla strada
+    for (const { mesh, kind, flat, block } of world.grassSources) for (const src of E.bridge.nodesOf(mesh)) {
+      const K = KIND[kind] ?? { h: 0, tint: 0 };
       const mm = new StandardMaterial('grassMask-' + kind, scene);
       // il materiale linearizza l'emissivo: codifico in gamma perché i canali arrivino intatti nella maschera
-      mm.disableLighting = true; mm.emissiveColor = new Color3(1, K.h, K.tint).toGammaSpace(); mm.diffuseColor = new Color3(0, 0, 0); mm.fogEnabled = false;
+      mm.disableLighting = true; mm.emissiveColor = block ? new Color3(0, 0, 0) : new Color3(1, K.h, K.tint).toGammaSpace(); mm.diffuseColor = new Color3(0, 0, 0); mm.fogEnabled = false;
       mm.depthFunction = Constants.LEQUAL; mm.disableDepthWrite = true; mm.backFaceCulling = false;
       mm.zOffset = 0; mm.zOffsetUnits = 0;
       const m = new Mesh('grassMask-' + kind, scene);
       if (flat) {
         const vd = VertexData.ExtractFromMesh(src, true, true), P = vd.positions.slice(), W = src.getWorldMatrix(), v = new Vector3();
-        for (let i = 0; i < P.length; i += 3) { Vector3.TransformCoordinatesFromFloatsToRef(P[i], P[i + 1], P[i + 2], W, v); P[i] = v.x; P[i + 1] = 0.02; P[i + 2] = v.z; }
+        for (let i = 0; i < P.length; i += 3) { Vector3.TransformCoordinatesFromFloatsToRef(P[i], P[i + 1], P[i + 2], W, v); P[i] = v.x; P[i + 1] = block ? 0.035 : 0.02; P[i + 2] = v.z; }
         const f = new VertexData(); f.positions = P; f.indices = vd.indices; f.applyToMesh(m);
       } else src.geometry.applyToMesh(m);
       m.material = mm; m.renderingGroupId = 1;
