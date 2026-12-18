@@ -1687,12 +1687,6 @@ function vrBar(kit, d) { // bar: avancorpo con la facciata in legno scuro e l'in
   for (let x = a0 + 1.2; x < a1 - 0.8; x += 2.2) { archBay(kit, 'matte', '#5a3a22', x - 0.6, x + 0.6, 1.9, 2.5, D + 0.12, D + 0.18); kit.box('glass', '#3a4650', x - 0.55, x + 0.55, 0.5, 1.9, D + 0.12, D + 0.16); }
   ctx.sign(F, (a0 + a1) / 2, 3.05, D + 0.14, 1.6, 0.42, 'BAR', { bg: '#2a1e16', fg: '#f2d27a', font: 'bold 70px Georgia' });
 }
-function vrFins(kit, d) { // azienda moderna: facciata bianca a lame verticali, insegna generica
-  const { L, ctx, F } = d, H = 8.0;
-  for (let x = 0.6; x < L - 0.3; x += 1.5) kit.box('matte', '#f6f6f2', x - 0.2, x + 0.2, 0.5, H - 0.4, 0, 0.6);
-  kit.box('matte', '#d9d9d4', -0.1, L + 0.1, H - 0.4, H, -0.05, 0.65);
-  ctx.sign(F, L * 0.7, H + 0.7, 0.3, 4.2, 0.9, 'BICICLETTE', { bg: '#f4f4f0', fg: '#c8202a', font: 'bold italic 64px Arial' });
-}
 function vrOffice(kit, d) { // uffici azzurri con lesene bianche e ingresso vetrato a tutta altezza (s 300-320)
   const { L, groundH, floorH } = d, H = groundH + floorH;
   for (let x = 0; x <= L + 0.01; x += L / Math.max(2, Math.round(L / 4))) kit.box('matte', '#f2f2ee', x - 0.2, x + 0.2, 0, H + 0.2, 0, 0.25);
@@ -2415,8 +2409,6 @@ const VR_SPECS = {
   367676040: { h: 7.4, floors: 2, wall: '#dcc6a4', trim: '#c9b28e', shutter: '#6a4a30', shutterType: 'roller', roof: 'flat' },
   // palazzo del kebab (367674148) e il suo retro (367671773): costruttore dedicato in romaovest.js
   367674839: { h: 7.2, floors: 2, wall: '#efede6', trim: '#e2ddd2', shutter: '#2f6a4a', shutterType: 'roller', longBalcony: [1], railCol: '#3a3a38', ...VR_ROOF },
-  367669949: { h: 8.0, floors: 2, blank: true, wall: '#e9e9e4', trim: '#d9d9d4', roof: 'flat', decorate: vrFins },
-  367675906: { h: 13.0, floors: 4, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#d6cdbf', trim: '#e9e4da', shutter: '#7a6a5a', shutterType: 'roller', balconies: true, railCol: '#6a6a66', roof: 'flat' },
   367672631: { h: 8.4, floors: 2, groundH: 3.2, wall: '#efede6', trim: '#e2ddd2', shutter: '#6a6a66', shutterType: 'wood', balcony: true, railCol: '#3a3a38', roof: 'hip', roofCol: '#6a6a6a', eave: 0.8, pitch: 0.36, chimneys: 1 },
   367672846: { h: 9.4, floors: 3, groundH: 3.2, wall: '#e6c48c', trim: '#f2e4c6', shutter: '#6a4a30', shutterType: 'wood', archDoor: true, ...VR_ROOF },
   367670334: { h: 8.9, floors: 3, wall: '#e3d3a8', trim: '#efe6cc', shutter: '#6a4a30', shutterType: 'wood', ...VR_ROOF },
@@ -5280,21 +5272,10 @@ function vrExtras(o) {
     const p = at(244, -1, W2 + 9); col.addPolygon(boxPolyRot(p.x, -p.y, 3.2, 2.0, Math.atan2(p.q.ty, p.q.tx)), 2.5);
     car(252, -1, W2 + 9, false);
   }
-  // --- azienda moderna: siepe di bossi a palla e parcheggio; uffici azzurri: parcheggio
-  flat(238, 334, 1, W2 - 0.05, W2 + 16, '#8f8b84', 0.07, true);
-  for (let s = 244; s < 330; s += 1.7) { const { x, y } = at(s, 1, W2 + 2.2); if (inBuilding(x, y) || otherDist(x, y) < 3) continue; const g = new THREE.IcosahedronGeometry(0.42, 1); g.translate(x, 0.45, -y); kit.add('leaf', g, '#3f6b2e'); }
-  for (let s = 250; s < 330; s += 2.6) stall(s, 1, W2 + 3.4, 4.8);
-  car(262, 1, W2 + 5.8, true); car(296, 1, W2 + 5.8, true); car(312, 1, W2 + 5.8, true);
+  // --- lato nord dall'azienda a lame al condominio grande: parcheggi, prato e via Martiri delle Foibe in foibe.js; uffici azzurri: parcheggio
   flat(306.0, 328.5, -1, W2 - 0.05, W2 + 9.4, '#8f8b84', 0.07, true); // parcheggio degli uffici azzurri: si ferma prima della rampa e del fosso (ovestaz.js)
   for (let s = 308.5; s < 327; s += 2.6) stall(s, -1, W2 + 1.5, 4.8);
   car(314.2, -1, W2 + 3.9, true);
-  // --- condominio grande: parcheggio con la siepe d'edera bassa e due alberi
-  flat(352, 420, 1, W2 - 0.05, W2 + 22, '#8f8b84', 0.07, true);
-  for (let s = 354; s < 418; s += 1) { kit.base = local(s, 1, W2 + 1.8); hedgeBox(kit, -0.52, 0.52, 0, 0.7, -0.6, 0.6, 'ivy', { ends: [s === 354, s === 417] }); }
-  kit.base = new THREE.Matrix4();
-  for (let s = 360; s < 414; s += 2.6) stall(s, 1, W2 + 9, 4.8);
-  for (const s of [362, 367.2, 375, 382.8, 390.6, 401]) car(s, 1, W2 + 11.4, true);
-  tree(372, 1, W2 + 4, 'broad', 8, 1.1, '#3e6a2e'); tree(410, 1, W2 + 4, 'broad', 7, 1.0, '#4a7a34');
   // --- uffici col cespuglio giallo e il furgone (s 400)
   flat(392, 418, -1, W2 - 0.05, W2 + 12, '#8f8b84', 0.07, true);
   for (let s = 396; s < 414; s += 1.2) { const { x, y } = at(s, -1, W2 + 2.2); const g = new THREE.IcosahedronGeometry(0.55, 1); g.scale(1, 0.7, 1); g.translate(x, 0.45, -y); kit.add('leaf', g, '#c9b84a'); }
@@ -6510,7 +6491,7 @@ const STREETS = [
     key: 'romaOvest', W2: 3.6,
     route: [[-310, -96], [-703, -155], [-1337, -239], [-1339, -207], [-1346, -166], [-1348, -154], [-1380, -36], [-1615, 27], [-1669, -29], [-1683, -46]],
     claim: [...VR_CLAIM, ...RO_CLAIM],
-    sidewalk: (q, s) => (s > 2 && s < 440 ? (s > 22 && s < 243 ? -1 : s > 328 && s < 420 ? 1 : true) : false), // a nord dalla roggia al panificio niente marciapiede: cortili, prati e banchina erbosa arrivano al ciglio (roggia.js, romaovest.js)
+    sidewalk: (q, s) => (s > 2 && s < 440 ? (s > 22 && s < 243 ? -1 : s >= 243 && s < 300 ? true : s >= 300 && s < 328 ? -1 : false) : false), // a nord dalla roggia al panificio niente marciapiede: cortili, prati e banchina erbosa arrivano al ciglio (roggia.js, romaovest.js); a nord il marciapiede solo davanti alle tuie dell'azienda (foibe.js)
     fence: (q, s) => s > 30 && s < 1000 && !(s > 532 && s < 740),
     zones: [
       // lato nord (poi est, dopo la curva)
@@ -6518,8 +6499,7 @@ const STREETS = [
       { sd: 1, s0: 34.3, s1: 108, style: 'none' },                   // villa, casa verde chiaro, cortile e prato della roggia (romaovest.js, roggia.js)
       { sd: 1, s0: 108, s1: 160, style: 'none' },                    // stradina, panificio, casetta del latte (romaovest.js)
       { sd: 1, s0: 160, s1: 243, style: 'none' },                    // giardino, locale di legno e casa di fronte alla stazione (romaovest.js)
-      { sd: 1, s0: 236, s1: 336, style: 'none' },                    // azienda e parcheggio
-      { sd: 1, s0: 350, s1: 420, style: 'none' },                    // condominio
+      { sd: 1, s0: 236, s1: 420, style: 'none' },                    // azienda, prato, via Martiri delle Foibe, condominio grande: recinzioni in foibe.js
       { sd: 1, s0: 440, s1: 520, style: 'guardrail', gate: false },
       { sd: 1, s0: 600, s1: 812, style: 'none' },                    // muro del capannone coi murales
       { sd: 1, s0: 812, s1: 945, style: 'woodPicket', gate: false },
@@ -6549,7 +6529,7 @@ const STREETS = [
       { sd: -1, s0: 2105, s1: 2162, style: 'guardrail', gate: false },
       { sd: 1, s0: 2162, s1: 2200, style: 'none' }, { sd: -1, s0: 2162, s1: 2200, style: 'none' }, // parapetti del ponte (extras)
     ],
-    zebraS: [12, 222, 330],
+    zebraS: [12, 222, 290.2, 330], // 290.2: davanti alla scalinata dell'azienda a lame (foto 46 Via Roma)
     junctionFrom: 6,
     polesFrom: false,
     gardenTrees: 0.06,
@@ -8061,19 +8041,20 @@ function buildStreet(scene, world, def, P, kit, ctx) {
   }
 
   // --- segnali verticali
-  const pole = (x, y, fx, fy, types, h = 2.2) => {
-    if (inBuilding(x, y) || onRoad(x, y, 0.3)) return; // niente cartelli in mezzo a una strada
+  const pole = (x, y, fx, fy, types, h = 2.2, po = {}) => { // po.force: anche dentro una carreggiata (isole spartitraffico); po.y0: quota del piede
+    if (inBuilding(x, y) || (!po.force && onRoad(x, y, 0.3))) return; // niente cartelli in mezzo a una strada
     { // due vie che si incrociano descrivono lo stesso incrocio: un solo palo per segnale uguale rivolto dalla stessa parte
       const key = types.join('|').toLowerCase(), L = Math.hypot(fx, fy) || 1, list = (ctx.poleDone ||= []);
       if (list.some((p) => p.key === key && Math.hypot(p.x - x, p.y - y) < 4 && (p.fx * fx + p.fy * fy) / L > 0.7)) return;
       list.push({ key, x, y, fx: fx / L, fy: fy / L });
     }
-    kit.base = new THREE.Matrix4().makeTranslation(x, 0, -y);
+    const b0 = po.y0 ?? 0;
+    kit.base = new THREE.Matrix4().makeTranslation(x, b0, -y);
     { const H = h + types.length * 0.7, g = new THREE.CylinderGeometry(0.038, 0.038, H, 12); g.translate(0, H / 2, 0); kit.add('metal', g, '#9aa0a5'); }
     kit.base = new THREE.Matrix4();
     const rot = Math.atan2(fx, -fy);
     types.forEach((t, i) => {
-      const yy = h + (types.length - 1 - i) * 0.7 + 0.32;
+      const yy = b0 + h + (types.length - 1 - i) * 0.7 + 0.32;
       let m;
       const street = t.startsWith('street:') && parseStreet(t.slice(7));
       if (street) { // nome della via a bandiera: sporge dal lato libero, di preferenza verso il marciapiede

@@ -319,6 +319,7 @@ const SURF = {
   grass: ['#506535', 'ground', 'grass'], park: ['#4b6a36', 'ground', 'park'], meadow: ['#5a6234', 'ground', 'scrub'],
   woods: ['#3c4a2a', 'ground', 'wood'], soil: ['#6a5c44', 'field', null], dirt: ['#7a6a52', 'ground', null],
   gravel: ['#958d7a', 'gravel', null], whiteGravel: ['#d9d3c4', 'gravel', null], concrete: ['#b8b4aa', 'gravel', null], pavers: ['#9a6a58', 'gravel', null], asphalt: ['#6c6a64', 'gravel', null], porfido: ['#6e6660', 'gravel', null],
+  ivy: ['#2f4a24', 'ground', null],
 };
 export const isSurface = (k) => !!SURF[k];
 export function surface(o, pts, kind, y = 0.06) {
@@ -331,6 +332,21 @@ export function surface(o, pts, kind, y = 0.06) {
   const m = new THREE.Mesh(g, kind === 'asphalt' ? asRoad(mt, 'tar') : mt); // l'asfalto ha la stessa superficie delle strade
   m.receiveShadow = true; o.scene.add(m);
   if (grassKind) o.world?.grassSources?.push({ mesh: m, kind: grassKind, flat: y < -0.1 }); // prati ribassati: nella maschera dell'erba vanno schiacciati (grass.js)
+  return m;
+}
+// superficie a quote variabili (scarpate, rampe, strade in trincea): righe di punti [x, y, quota] in dati, tutte con lo
+// stesso numero di punti; lift la solleva sul suolo. L'erba la prende dalla maschera schiacciata e la quota da groundY.
+export function sheet(o, rows, kind, lift = 0.03, color = null) {
+  const [c0, tk, grassKind] = SURF[kind], n = rows[0].length, P = [], U = [], ix = [];
+  for (const r of rows) for (const [x, y, h] of r) { P.push(x, h + lift, -y); U.push(x / 8, -y / 8); }
+  for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j, b = a + 1, c = a + n, d = c + 1; ix.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(ix); g.computeVertexNormals();
+  const N = g.attributes.normal; let up = 0; for (let i = 0; i < N.count; i++) up += N.getY(i);
+  if (up < 0) { for (let i = 0; i < N.count; i++) N.setXYZ(i, -N.getX(i), -N.getY(i), -N.getZ(i)); for (let i = 0; i < ix.length; i += 3) [ix[i + 1], ix[i + 2]] = [ix[i + 2], ix[i + 1]]; g.setIndex(ix); }
+  const mt = new THREE.MeshStandardMaterial({ color: color ?? c0, map: o.world?.textures?.[tk] || null, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -5 });
+  const m = new THREE.Mesh(g, kind === 'asphalt' ? asRoad(mt, 'tar') : mt);
+  m.receiveShadow = true; o.scene.add(m);
+  if (grassKind) o.world?.grassSources?.push({ mesh: m, kind: grassKind, flat: true });
   return m;
 }
 
