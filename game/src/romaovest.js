@@ -68,6 +68,7 @@ export const RO_IDS = {
   ANNESSO_BEIGE: 367674313, FORNACI: 367673168, FORNACI_B: 367674074, FORNACI_C: 367671888,
   KEBAB: 367674148, KEBAB_RETRO: 367671773,
   VILLA: 367669222, VILLA_IN: 367671517, CASA_VERDE: 367671048, PANIFICIO: 367675093,
+  CASA_SUD: 367671515, CASA_SUD_ALA: 367675025,
 };
 // edifici della mappa che non esistono (foto 2025 e ortofoto: giardini e prato); prepareRomaOvest li toglie dalla mappa
 export const RO_GHOSTS = [367670792, 367671847, 367672648];
@@ -76,7 +77,15 @@ export const RO_GHOSTS = [367670792, 367671847, 367672648];
 const DRV = { u0: -32.0, u1: -27.35, v0: 22.8, v1: 48.0, d: 1.6 };
 const drvY = (v) => -DRV.d * Math.max(0, Math.min(1, (v - DRV.v0) / 8.0, (DRV.v1 - v) / 6.0));
 const LUo = (x, y) => { const dx = x + 395.5, dy = y + 136.8, c = Math.cos(0.287), s = Math.sin(0.287); return [dx * c + dy * s, -dx * s + dy * c]; };
+// lato sud di via Roma fra il corpo basso a est e la stradina della stazione: la via corre in rilevato e case e giardini
+// stanno 2 m più in basso (foto r12-r17 2025-04); resta a quota strada solo il terrazzino davanti al corpo principale
+const ZPOLY = [[-109.5, 8.5], [-88.6, 8.5], [-88.6, 6.35], [-76.0, 6.35], [-76.0, 8.5], [-60.0, 8.5], [-60.0, -15.0], [-109.5, -15.0]], ZY = -2.0;
+const inPolyUV = (u, v, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ui, vi] = P[i], [uj, vj] = P[j]; if ((vi > v) !== (vj > v) && u < (uj - ui) * (v - vi) / (vj - vi) + ui) c = !c; } return c; };
+const zoneY = (x, y) => { const [u, v] = LUo(x, y); return inPolyUV(u, v, ZPOLY) ? ZY : 0; }; // quota del suolo (dati) nella zona ribassata
 export function prepareRomaOvest(map) {
+  { const P = (u, v) => [-395.5 + u * Math.cos(0.287) - v * Math.sin(0.287), -136.8 + u * Math.sin(0.287) + v * Math.cos(0.287)];
+    addGroundHole(ZPOLY.map(([u, v]) => P(u, v)));
+    addGroundLayer((x, z) => { const [u, v] = LUo(x, -z); return inPolyUV(u, v, ZPOLY) ? ZY : null; }); }
   { const P = (u, v) => [-395.5 + u * Math.cos(0.287) - v * Math.sin(0.287), -136.8 + u * Math.sin(0.287) + v * Math.cos(0.287)];
     addGroundHole([P(DRV.u0, DRV.v0), P(DRV.u1, DRV.v0), P(DRV.u1, DRV.v1), P(DRV.u0, DRV.v1)]);
     addGroundLayer((x, z) => { const [u, v] = LUo(x, -z); return u >= DRV.u0 && u <= DRV.u1 && v >= DRV.v0 && v <= DRV.v1 ? drvY(v) : null; }); }
@@ -798,6 +807,78 @@ function villa(kit, bd) {
 }
 const villaSotto = (kit, bd) => done(bd, 6.4, 6.2);
 
+
+// ---------------------------------------------------------------- casa a est della stazione (367671515 + 367675025)
+// Via Roma qui è in rilevato: la casa ha un piano seminterrato che si vede intero sui fianchi e sul retro (2 m sotto la
+// strada). Corpo principale di tre piani e sottotetto, intonaco beige grigiastro macchiato, gronda larga scura: a ovest il
+// negozio con la serranda a griglia e la tenda a lamelle d'alluminio, il portone di legno a due ante e la porta, sopra il
+// poggiolo con le colonnine in pietra scura dentro la cornice bianca, la fila di finestrelle quadre del sottotetto. A est
+// l'ala bassa col tetto a padiglione in coppi: un piano sopra la strada (la portafinestra col poggiolino bianco a volute)
+// e il seminterrato nella bocca di lupo; dietro, il corpo basso del retro. Il cartello verticale "FOTO" sul palo.
+function casaSud(kit, bd, ctx) {
+  const M0 = FKB.R(-88.5, -76.0, -2.4, 6.35), H = 11.0, BE = '#c9c0a2', ST = '#e8e4d8', DK = '#3a3836';
+  extrude(kit, M0, ZY, H, 'plaster', BE);
+  const R = roof(kit, M0, H, { eave: 0.75, pitch: 0.28, col: '#7a5444', fascia: DK, fasciaH: 0.45, soffit: '#4a4644', gutter: '#5a5a58' });
+  const wb = { frame: '#6a4a30', sill: ST, shut: { type: 'none' }, mull: 1, surround: { col: ST, w: 0.1 }, glass: '#2c3236' };
+  const dirt = (L, op) => { for (let k = 0; k < L * 2.2; k++) { const x = ((k * 0.618) % 1) * (L - 0.6), y = 0.8 + ((k * 0.377) % 1) * (H - 2.2), w = 0.12 + (k % 4) * 0.12, h = 0.6 + (k % 5) * 0.4;
+      if (op.some(([a, b, c, d]) => x < b && x + w > a && y < d && y + h > c)) continue; kit.box('plaster', k % 3 ? '#b8ae90' : '#a89e84', x, x + w, y, y + h, 0, 0.006); } }; // colature grigie
+  fac(kit, M0, 2, (t, L) => { // fronte su via Roma
+    const B = (mat, c, a, b, y0, y1, z0, z1) => kit.box(mat, c, ...span(t, a, b), y0, y1, z0, z1);
+    const op = [[0.4, 3.8, 0, 3.0], [4.2, 8.4, 0, 3.0], [8.9, 12.0, 0.9, 2.2], [0.8, 3.1, 3.7, 5.4], [4.0, 8.6, 3.2, 6.3], [8.9, 11.9, 3.7, 5.4], [0.8, 3.1, 6.7, 8.4], [4.6, 8.0, 6.7, 8.4], [8.9, 11.9, 6.7, 8.4], [0.6, 12.0, 9.5, 10.4]];
+    dirt(L, op.map(([a, b, c, d]) => [...span(t, a, b), c, d]));
+    B('matte', '#8e8a80', 0, L, 0, 0.45, 0, 0.04); B('matte', ST, -0.05, L + 0.05, 3.05, 3.3, 0, 0.12); for (let m = 0.3; m < L; m += 0.7) B('matte', '#9a9688', m, m + 0.25, 3.05, 3.12, 0.12, 0.125); // fascia con le macchie
+    // negozio: serranda a griglia, tenda a lamelle
+    B('dark', '#24282a', 0.5, 3.7, 0.45, 2.75, 0, 0.03); for (let m = 0.6; m < 3.7; m += 0.16) B('metal', '#7a8086', m, m + 0.02, 0.45, 2.75, 0.03, 0.05); for (let y = 0.6; y < 2.75; y += 0.32) B('metal', '#7a8086', 0.5, 3.7, y, y + 0.02, 0.03, 0.05);
+    for (let k = 0; k < 7; k++) { const z0 = 0.15 + k * 0.19, y = 2.95 - k * 0.09; B('metal', k % 2 ? '#cfd2d2' : '#b8bcbe', 0.35, 3.85, y, y + 0.05, z0, z0 + 0.2); } B('metal', '#9a9ea0', 0.35, 3.85, 1.65 + 0.85, 2.95, 1.45, 1.5);
+    // portone a due ante e porta di legno, campanelli e cassette
+    for (const [a, b] of [[4.6, 5.9], [7.0, 7.95]]) { B('matte', ST, a - 0.12, b + 0.12, 0.45, 2.95, 0, 0.05); B('matte', '#b5773f', a, b, 0.45, 2.78, 0.0, 0.05); for (const yy of [0.75, 1.75]) B('matte', '#9a6232', a + 0.1, b - 0.1, yy, yy + 0.75, 0.05, 0.065); B('matte', '#7a4a28', (a + b) / 2 - 0.01, (a + b) / 2 + 0.01, 0.5, 2.7, 0.05, 0.07); }
+    B('metal', '#c8c8c4', 4.3, 4.5, 1.2, 1.5, 0, 0.04); B('metal', '#c8c8c4', 8.15, 8.35, 1.2, 1.5, 0, 0.04); B('matte', '#d8d4c8', 6.15, 6.6, 1.0, 1.35, 0, 0.06);
+    for (const m of [9.7, 11.1]) win(kit, t(m), 1.0, 0.95, 1.3, { ...wb, surround: { col: ST, w: 0.1 } });
+    // gradini e pedana davanti alle porte
+    for (const [y, d] of [[0.0, 1.05], [0.15, 0.75], [0.3, 0.45]]) B('matte', '#a8a49a', 4.2, 8.4, 0.05 + y, 0.2 + y, 0, d);
+    // poggiolo con le colonnine di pietra scura dentro la cornice bianca della campata
+    B('matte', ST, 4.0, 4.2, 3.3, 6.3, 0, 0.1); B('matte', ST, 8.4, 8.6, 3.3, 6.3, 0, 0.1); B('matte', ST, 4.0, 8.6, 6.1, 6.3, 0, 0.1);
+    { const [x0, x1] = span(t, 4.1, 8.5), y = 3.35, d = 0.95; kit.box('matte', '#55524c', x0, x1, y - 0.18, y, 0, d); kit.box('matte', DK, x0, x1, y + 0.82, y + 0.92, d - 0.2, d);
+      for (let x = x0 + 0.1; x < x1 - 0.05; x += 0.16) { kit.box('matte', '#4a4844', x - 0.03, x + 0.03, y, y + 0.82, d - 0.14, d - 0.06); kit.box('matte', '#4a4844', x - 0.055, x + 0.055, y + 0.25, y + 0.55, d - 0.16, d - 0.04); }
+      for (const xx of [x0 + 0.05, x1 - 0.05]) for (let z = 0.15; z < d - 0.15; z += 0.16) kit.box('matte', '#4a4844', xx - 0.03, xx + 0.03, y, y + 0.82, z - 0.03, z + 0.03);
+      for (const xx of [x0 + 0.4, x1 - 0.4]) kit.box('matte', '#55524c', xx - 0.1, xx + 0.1, y - 0.5, y - 0.18, 0, 0.6); }
+    for (const m of [5.25, 7.45]) french(kit, t(m), 3.35, 1.0, 2.35, wb);
+    for (const m of [1.35, 2.55, 9.7, 11.1]) win(kit, t(m), 3.9, 0.85, 1.4, wb);
+    for (const m of [1.35, 2.55, 5.25, 7.45, 9.7, 11.1]) win(kit, t(m), 6.9, 0.85, 1.4, wb);
+    for (const m of [1.35, 2.55, 5.25, 7.45, 9.7, 11.1]) { win(kit, t(m), 9.7, 0.6, 0.45, { ...wb, mull: 0 }); B('matte', '#5a5652', m + 0.55, m + 0.75, 9.85, 9.95, 0, 0.02); } // finestrelle del sottotetto
+    pipe(kit, t(0.12), 0, H - 0.3, '#4a4a48'); pipe(kit, t(L - 0.12), 0, H - 0.3, '#4a4a48');
+  });
+  for (const k of [0, 3]) fac(kit, M0, k, (t, L) => { // retro e fianco ovest: il seminterrato intero sul giardino
+    kit.box('matte', '#8e8a80', 0, L, ZY, ZY + 0.5, 0, 0.04); kit.box('matte', '#b4ac90', 0, L, ZY + 0.5, 0.2, 0, 0.012);
+    for (let m = 1.6; m < L - 1.0; m += 3.2) { win(kit, t(m), ZY + 0.9, 0.9, 1.1, { ...wb, grate: '#3a3a38' }); for (const y of [1.0, 3.9, 6.9]) win(kit, t(m), y, 0.85, 1.35, wb); win(kit, t(m), 9.7, 0.6, 0.45, { ...wb, mull: 0 }); }
+    if (k === 0) door(kit, t(L / 2), ZY + 0.02, 0.95, 2.1, '#6a4a30', {});
+    dirt(L, []); });
+  // ---- ala bassa a est: un piano sopra la strada e il seminterrato nella bocca di lupo
+  const A0 = FKB.R(-76.0, -68.2, -4.3, 6.65), HA = 3.7;
+  extrude(kit, A0, ZY, HA, 'plaster', BE);
+  roof(kit, A0, HA, { eave: 0.7, pitch: 0.36, col: '#8a5a46', fascia: DK, fasciaH: 0.3, soffit: '#4a4644', gutter: '#5a5a58' });
+  const wl = { ...wb, grate: '#4a4e52' };
+  fac(kit, A0, 2, (t, L) => { const B = (mat, c, a, b, y0, y1, z0, z1) => kit.box(mat, c, ...span(t, a, b), y0, y1, z0, z1);
+    B('matte', '#8e8a80', 0, L, ZY, ZY + 0.4, 0, 0.04); B('matte', ST, -0.05, L + 0.05, 0.35, 0.55, 0, 0.1);
+    win(kit, t(1.5), ZY + 0.6, 1.0, 1.4, wl); door(kit, t(4.2), ZY + 0.02, 1.0, 2.1, '#6a4a30', { panels: true }); win(kit, t(6.4), ZY + 0.6, 0.9, 1.2, wl);
+    { const [a, b] = span(t, 3.4, 5.0), g = new THREE.BoxGeometry(b - a, 0.03, 0.7); g.rotateX(0.35); g.translate((a + b) / 2, 0.15, 0.35); kit.add('matte', g, '#7a4a32'); } // tendina marrone sul seminterrato
+    french(kit, t(2.4), 0.6, 1.05, 2.3, wb); { const [a, b] = span(t, 1.7, 3.1); kit.box('matte', ST, a, b, 0.45, 0.6, 0, 0.45);
+      for (let x = a + 0.1; x < b; x += 0.2) { const g = new THREE.TorusGeometry(0.08, 0.012, 5, 10); geo(kit, 'metal', g, '#f2f2ee', x + 0.05, 0.85, 0.44); } kit.box('metal', '#f2f2ee', a, b, 1.08, 1.12, 0.42, 0.46); kit.box('metal', '#f2f2ee', a, b, 0.6, 0.64, 0.42, 0.46); }
+    for (const m of [5.0, 6.4]) win(kit, t(m), 1.4, 0.85, 1.3, wb);
+    pipe(kit, t(L - 0.12), ZY, HA - 0.2, '#4a4a48'); });
+  for (const k of [0, 1]) fac(kit, A0, k, (t, L) => { kit.box('matte', '#8e8a80', 0, L, ZY, ZY + 0.4, 0, 0.04);
+    for (let m = 1.6; m < L - 1.0; m += 2.6) { win(kit, t(m), ZY + 0.7, 0.9, 1.2, wl); win(kit, t(m), 1.3, 0.85, 1.3, wb); }
+    if (k === 1) { kit.box('matte', '#8a8e90', ...span(t, 4.0, 6.4), ZY + 0.02, ZY + 2.3, 0, 0.05); for (let y = ZY + 0.2; y < ZY + 2.3; y += 0.16) kit.box('matte', '#7a7e80', ...span(t, 4.0, 6.4), y, y + 0.02, 0.05, 0.06); } }); // basculante del garage
+  // corpo basso del retro, un piano dal giardino col tetto piano
+  const B0 = FKB.R(-88.35, -76.0, -4.65, -2.4); extrude(kit, B0, ZY, 0.9, 'plaster', BE); flatRoof(kit, B0, 0.9, { fascia: '#bdb6a0', over: 0.2, th: 0.18, top: '#7a7670' });
+  // cartello verticale del fotografo sul palo, all'angolo fra i due corpi
+  { const [x, y] = FKB.p(-76.6, 9.2); I(kit); kit.box('metal', '#8a8e92', x - 0.04, x + 0.04, 0, 4.2, -y - 0.04, -y + 0.04);
+    const Mx = new THREE.Matrix4().makeRotationY(FKB.ang).setPosition(x, 0, -y); kit.base = Mx; kit.box('matte', '#f2f2ee', -0.3, 0.3, 2.4, 4.1, 0.05, 0.1); kit.box('matte', '#3a5a8a', -0.3, 0.3, 3.75, 4.1, 0.1, 0.105); I(kit);
+    ctx?.sign?.({ M: Mx }, 0, 3.4, 0.11, 0.55, 0.5, 'FOTO', { bg: '#f2f2ee', fg: '#2a3a5a', font: 'bold 80px Arial' }); }
+  done(bd, R.top + 0.5, H);
+}
+const casaSudAla = (kit, bd) => done(bd, 3.7 + 1.5, 3.7);
+
 export const RO_CUSTOM = {
   [RO_IDS.GRIGIA]: grigia, [RO_IDS.GARAGE]: garageGrigio, [RO_IDS.BIANCA3]: bianca3, [RO_IDS.OFFICINA]: officina, [RO_IDS.CREMA]: crema,
   [RO_IDS.LOGGIA]: loggia, [RO_IDS.BIFA_N]: bifaN, [RO_IDS.BIFA_S]: bifaS, [RO_IDS.MATTONI]: mattoni, [RO_IDS.GIALLA]: gialla,
@@ -807,6 +888,7 @@ export const RO_CUSTOM = {
   [RO_IDS.ANNESSO_BEIGE]: annessoBeige, [RO_IDS.FORNACI]: fornaci, [RO_IDS.FORNACI_B]: sotto, [RO_IDS.FORNACI_C]: sotto,
   [RO_IDS.KEBAB]: kebab, [RO_IDS.KEBAB_RETRO]: kebabRetro,
   [RO_IDS.PANIFICIO]: panificio, [RO_IDS.CASA_VERDE]: casaVerde, [RO_IDS.VILLA]: villa, [RO_IDS.VILLA_IN]: villaSotto,
+  [RO_IDS.CASA_SUD]: casaSud, [RO_IDS.CASA_SUD_ALA]: casaSudAla,
 };
 export const RO_CLAIM = Object.values(RO_IDS);
 
@@ -840,8 +922,8 @@ const angOf = (A, B) => Math.atan2(B[1] - A[1], B[0] - A[0]);
 
 export function romaOvestLot(o) {
   const { kit, col, scene } = o, r = mulberry(6620);
-  const tree = (sp, x, y, H, w, c, light = 0.6, rr = 0.25) => { addTree(sp, x, -y, H, { w, tint: leafTint(c, light) }); col.addPolygon(boxPolyRot(x, -y, rr, rr, 0), 3); };
-  const bush = (x, y, h, w, c, light = 0.55) => addTree('bush', x, -y, h, { w, tint: leafTint(c, light) });
+  const tree = (sp, x, y, H, w, c, light = 0.6, rr = 0.25) => { addTree(sp, x, -y, H, { w, tint: leafTint(c, light), y: zoneY(x, y) }); col.addPolygon(boxPolyRot(x, -y, rr, rr, 0), 3); };
+  const bush = (x, y, h, w, c, light = 0.55) => addTree('bush', x, -y, h, { w, tint: leafTint(c, light), y: zoneY(x, y) });
   const ground = (pts, kind, y = 0.05) => surface(o, pts, kind, y);
   // muretto di cemento lungo una spezzata, con lo sporco e la copertina
   const wall = (pts, h, c = '#bdb9ae', t = 0.22, o2 = {}) => {
@@ -1052,18 +1134,77 @@ export function romaOvestLot(o) {
   tree('broad', -451.5, -145.5, 4.8, 1.6, '#4f7a34', 0.55, 0.6);
   hedge([[-451.0, -149.5], [-447.0, -158.5]], 2.6, 1.0, 'leyland');
   bush(-452.6, -141.6, 1.5, 1.2, '#8a2a2a', 0.5); // fotinia
-  // giardino incolto tra via Roma e la ferrovia, verso la stazione: rete a maglie quadre sul muretto, arbusti, alberi,
-  // la cabina elettrica bianca bassa e il vaso rosso
-  { const g = [[-481.5, -151.6], [-505.6, -156.4], [-506.0, -167.5], [-506.5, -182.5], [-481.5, -172.5]];
-    ground(g, 'meadow', 0.04);
-    mesh([[-482.0, -153.4], [-505.2, -158.4]], 1.2, 0.3, '#2f5a3a');
-    for (let k = 0; k < 16; k++) { const u = r(), v = r(), x = -483 - u * 22, y = -156 - v * 15 - u * 6; bush(x, y, 1.2 + r() * 1.6, 0.9 + r() * 0.6, ['#4f7a34', '#5a8a3a', '#7a2a2a', '#6a9a40'][Math.floor(r() * 4)]); }
-    for (const [x, y, h] of [[-484.5, -166.0, 8], [-490.0, -171.0, 10], [-500.0, -177.0, 9], [-486.0, -160.0, 6]]) tree('broad', x, y, h, 1.0, '#4f7a34', 0.55, 0.3);
-    tree('aspen', -497.0, -163.0, 7, 0.5, '#8aa04a', 0.6, 0.15);
-    for (const [x, y] of [[-486.0, -155.5], [-493.0, -157.5]]) bush(x, y, 1.4, 0.9, '#b03a2a', 0.5); // fotinie rosse
-    { const R = frame([-504.6, -163.2], angOf([-470, -148.6], [-505.4, -157.0])); kit.base = R.M; kit.box('plaster', '#eeede8', -1.2, 1.2, 0, 2.2, -1.0, 1.0); kit.box('matte', '#d8d6d0', -1.35, 1.35, 2.2, 2.32, -1.15, 1.15); kit.box('metal', '#8a8e92', -0.5, 0.5, 0.05, 2.0, 1.0, 1.04); I(kit); col.addPolygon(boxPolyRot(-504.6, 163.2, 1.2, 1.0, 0), 2.2); }
-    { const g2 = new THREE.CylinderGeometry(0.42, 0.3, 0.7, 14); geo(kit, 'matte', g2, '#c8302a', -497.5, 0.35, 156.2); I(kit); bush(-497.5, -156.2, 0.6, 0.5, '#5a8a3a'); } // vaso rosso
+  // ---- lato sud fra il corpo basso e la stradina della stazione: tutto 2 m sotto via Roma (foto r12-r17 2025-04).
+  // Muri di sostegno in cemento con l'edera, la ringhiera zincata a tubi sul ciglio del marciapiede, il prato incolto
+  // del giardino a ovest con arbusti, alberi e fotinie, le scale che scendono dal terrazzino e dal fianco della casa
+  { const P = FKB.p, a = FKB.ang, at = (u, v, rot = 0, h = 0) => new THREE.Matrix4().makeRotationY(a + rot).setPosition(P(u, v)[0], h, -P(u, v)[1]);
+    const GZ = '#a8aeb2';
+    const wallZ = (u0, v0, u1, v1, ivy = true) => { const [x0, y0] = P(u0, v0), [x1, y1] = P(u1, v1), L = Math.hypot(x1 - x0, y1 - y0), an = Math.atan2(y1 - y0, x1 - x0);
+      kit.base = new THREE.Matrix4().makeRotationY(an).setPosition(x0, 0, -y0); kit.box('matte', '#b2ada2', 0, L, ZY - 0.05, 0.08, -0.13, 0.13);
+      for (let x = 0.3; x < L - 0.4; x += 0.9 + ((x * 3.7) % 1) * 1.2) kit.box('matte', '#9a958a', x, x + 0.08 + ((x * 5.3) % 1) * 0.12, ZY + 0.2, -0.1, -0.135, 0.135); // colature
+      if (ivy) for (let x = 0.2; x < L - 0.6; x += 2.2 + ((x * 1.7) % 1) * 2.0) { const w = 1.0 + ((x * 2.3) % 1) * 1.8; hedgeBox(kit, x, Math.min(L, x + w), ZY + 0.05, ZY + 1.2 + ((x * 4.1) % 1) * 0.8, 0.13, 0.4, 'ivy', { ends: [true, true] }); hedgeBox(kit, x, Math.min(L, x + w), ZY + 0.05, ZY + 1.2 + ((x * 4.1) % 1) * 0.8, -0.4, -0.13, 'ivy', { ends: [true, true] }); }
+      I(kit); col.addPolygon(boxPolyRot((x0 + x1) / 2, -(y0 + y1) / 2, L / 2, 0.15, an), 1.1); };
+    const pipeRail = (u0, v0, u1, v1, y = 0.08, h = 1.05) => { const [x0, y0] = P(u0, v0), [x1, y1] = P(u1, v1), L = Math.hypot(x1 - x0, y1 - y0), an = Math.atan2(y1 - y0, x1 - x0);
+      kit.base = new THREE.Matrix4().makeRotationY(an).setPosition(x0, 0, -y0); const n = Math.max(1, Math.round(L / 1.8));
+      for (let k = 0; k <= n; k++) { const x = L * k / n; kit.box('metal', GZ, x - 0.025, x + 0.025, y, y + h, -0.025, 0.025); }
+      for (const yy of [y + h * 0.5, y + h]) { const g = new THREE.CylinderGeometry(0.024, 0.024, L, 8); g.rotateZ(Math.PI / 2); geo(kit, 'metal', g, GZ, L / 2, yy, 0); }
+      I(kit); col.addPolygon(boxPolyRot((x0 + x1) / 2, -(y0 + y1) / 2, L / 2, 0.08, an), y + h); };
+    // muri sul ciglio (con la ringhiera), ai lati e sul fondo verso la ferrovia
+    wallZ(-109.5, 8.63, -88.6, 8.63); pipeRail(-109.3, 8.63, -89.7, 8.63); wallZ(-76.0, 8.63, -60.0, 8.63); pipeRail(-75.9, 8.63, -60.2, 8.63);
+    wallZ(-88.73, 8.6, -88.73, 6.35, false); wallZ(-75.87, 8.6, -75.87, 6.35, false);
+    wallZ(-109.63, -15.0, -109.63, 8.6); wallZ(-59.87, -15.0, -59.87, 8.6); wallZ(-109.5, -15.13, -60.0, -15.13);
+    ground([P(-109.5, 8.75), P(-60.0, 8.75), P(-60.0, 9.55), P(-109.5, 9.55)], 'concrete', 0.05); // ciglio fra il muro e il marciapiede
+    ground([P(-109.4, -14.9), P(-60.1, -14.9), P(-60.1, 8.4), P(-75.9, 8.4), P(-75.9, 6.3), P(-88.7, 6.3), P(-88.7, 8.4), P(-109.4, 8.4)], 'meadow', ZY + 0.04);
+    ground([P(-76.0, 6.7), P(-68.2, 6.7), P(-68.2, 8.45), P(-76.0, 8.45)], 'concrete', ZY + 0.06); // bocca di lupo davanti all'ala
+    ground([P(-68.2, -4.3), P(-60.1, -4.3), P(-60.1, 8.45), P(-68.2, 8.45)], 'concrete', ZY + 0.055); // cortile basso a est dell'ala
+    // terrazzino in porfido davanti al corpo principale, i tre vasi di cotto coi bossi a palla
+    ground([P(-88.6, 6.35), P(-76.0, 6.35), P(-76.0, 9.55), P(-88.6, 9.55)], 'porfido', 0.055);
+    for (const u of [-84.0, -82.3, -80.5]) { kit.base = at(u, 8.6); kit.box('matte', '#b8603e', -0.36, 0.36, 0.05, 0.45, -0.26, 0.26); kit.box('matte', '#a8553a', -0.4, 0.4, 0.4, 0.48, -0.3, 0.3); I(kit);
+      const [x, y] = P(u, 8.6); addTree('bush', x, -y, 1.05, { w: 0.75, tint: leafTint('#4e7a30', 0.62), y: 0.42 }); col.addPolygon(boxPolyRot(x, -y, 0.4, 0.3, a), 1.2); }
+    // scala dal terrazzino giù nella bocca di lupo dell'ala, col corrimano nero
+    { kit.base = at(-76.0, 7.05); const n = 12, run = 0.24, rise = -ZY / n; for (let k = 0; k < n; k++) kit.box('matte', '#b8b4aa', k * run, (k + 1) * run, ZY, -k * rise + 0.02, -1.0, 0);
+      tube(kit, [0, 0.95, -1.0], [n * run, ZY + 0.95, -1.0], 0.022, '#262626'); for (let k = 0; k <= n; k += 4) tube(kit, [k * run, -k * rise, -1.0], [k * run, -k * rise + 0.95, -1.0], 0.016, '#262626'); I(kit); }
+    // scala sul fianco ovest della casa, col cancelletto in cima
+    { kit.base = at(-89.6, 8.45, -Math.PI / 2); const n = 12, run = 0.26, rise = -ZY / n; for (let k = 0; k < n; k++) kit.box('matte', '#b8b4aa', k * run, (k + 1) * run, ZY, -k * rise + 0.02, -0.45, 0.45);
+      tube(kit, [0, 1.0, 0.5], [n * run, ZY + 1.0, 0.5], 0.022, GZ); for (let k = 0; k <= n; k += 4) tube(kit, [k * run, -k * rise, 0.5], [k * run, -k * rise + 1.0, 0.5], 0.02, GZ); I(kit);
+      gate(kit, col, P(-90.05, 8.55), P(-89.15, 8.55), 'bars', { h: 1.0, col: '#7a7e80', y: 0.08 }); }
+    // giardino: arbusti, alberi, l'acero rosso, l'edera sugli alberi, le fotinie, il vaso rosso sul ciglio, la cabina bianca
+    for (let k = 0; k < 18; k++) { const u = -107 + r() * 16.5, v = -13 + r() * 20.5; bush(...P(u, v), 1.2 + r() * 1.8, 0.7 + r() * 0.4, ['#4f7a34', '#5a8a3a', '#7a2a2a', '#6a9a40', '#3e6a2e'][Math.floor(r() * 5)]); }
+    for (const [u, v, h, sp, c] of [[-92.0, -8.0, 9, 'broad', '#4f7a34'], [-100.0, -11.0, 10, 'broad', '#3f6a2c'], [-106.0, -6.0, 7, 'pine', '#2a4a24'], [-97.5, 1.0, 5.5, 'broad', '#c0602a'], [-104.0, 3.5, 8, 'pine', '#24401e'], [-64.0, -10.0, 9, 'broad', '#4a7a34'], [-66.0, -1.0, 6, 'broad', '#5a8a3a']]) tree(sp, ...P(u, v), h, sp === 'pine' ? 0.45 : 1.0, c, 0.56, 0.3);
+    for (const [u, v] of [[-95.0, 6.6], [-101.5, 6.2]]) bush(...P(u, v), 1.6, 0.8, '#b03a2a', 0.5); // fotinie rosse sotto la ringhiera
+    { const g2 = new THREE.CylinderGeometry(0.42, 0.3, 0.7, 14); geo(kit, 'matte', g2, '#c8302a', -497.5, 0.35, 156.2); I(kit); bush(-497.5, -156.2, 0.6, 0.5, '#5a8a3a'); } // vaso rosso sul ciglio
+    { const R = frame([-504.6, -163.2], angOf([-470, -148.6], [-505.4, -157.0])); kit.base = R.M; kit.box('plaster', '#eeede8', -1.2, 1.2, 0, 2.2, -1.0, 1.0); kit.box('matte', '#d8d6d0', -1.35, 1.35, 2.2, 2.32, -1.15, 1.15); kit.box('metal', '#5a3a2a', -0.45, 0.45, 0.05, 2.0, 1.0, 1.04); I(kit); col.addPolygon(boxPolyRot(-504.6, 163.2, 1.2, 1.0, angOf([-470, -148.6], [-505.4, -157.0])), 2.3); } // cabina elettrica bianca con la porta marrone (resta a quota strada)
   }
+  // ---- intorno alla stazione (foto r17-r20 2025-04): il palo coperto d'edera dietro la cabina, la siepe e gli alberelli fra la
+  // stradina e il fabbricato, l'albero grande a ovest del piazzale, la steccata di legno sul fondo, i pioppi oltre i binari
+  { const P = FKB.p, a = FKB.ang;
+    { const [x, y] = P(-114.6, 4.0); kit.base = new THREE.Matrix4().setPosition(x, 0, -y); kit.box('matte', '#5a4636', -0.12, 0.12, 0, 6.8, -0.12, 0.12); hedgeBox(kit, -0.45, 0.45, 0.2, 6.6, -0.45, 0.45, 'ivy', { ends: [true, true] }); I(kit); col.addPolygon(boxPolyRot(x, -y, 0.45, 0.45, 0), 3); }
+    { const [x, y] = P(-121.0, 0.4); kit.base = new THREE.Matrix4().makeRotationY(a).setPosition(x, 0, -y); hedgeBox(kit, -12.0, 0, 0, 1.3, -0.45, 0.45, 'laurel', { ends: [true, true] }); I(kit); const [x1, y1] = P(-133.0, 0.4); col.addPolygon(boxPolyRot((x + x1) / 2, -(y + y1) / 2, 6.0, 0.45, a), 1.3); }
+    for (const [u, v, h, c] of [[-124.5, -4.5, 6.5, '#4a7a34'], [-129.5, -6.5, 5.5, '#3e6a2c'], [-117.5, -2.0, 4.5, '#5a8a3a']]) tree('broad', ...P(u, v), h, 1.0, c, 0.58, 0.25);
+    for (const [u, v, h, c] of [[-118.5, 1.5, 1.5, '#b03a2a'], [-120.0, -6.5, 1.8, '#4f7a34'], [-132.0, -12.0, 1.6, '#5a8a3a']]) bush(...P(u, v), h, 0.9, c, 0.56);
+    tree('broad', ...P(-168.0, -17.5), 14, 1.5, '#3f6a2c', 0.55, 0.4); // albero grande a ovest del piazzale
+    { const [x0, y0] = P(-156.0, -16.6), [x1, y1] = P(-196.0, -16.6), L = Math.hypot(x1 - x0, y1 - y0), an = Math.atan2(y1 - y0, x1 - x0); kit.base = new THREE.Matrix4().makeRotationY(an).setPosition(x0, 0, -y0);
+      for (let x = 0.05; x < L; x += 0.14) kit.box('matte', shade('#6e4a30', 0.9 + 0.2 * ((x * 7.3) % 1)), x - 0.05, x + 0.05, 0.05, 1.3, -0.012, 0.012); for (const y of [0.3, 1.0]) kit.box('matte', '#5a3c26', 0, L, y - 0.04, y + 0.04, -0.04, -0.012);
+      for (let x = 0; x <= L; x += 2.5) kit.box('matte', '#4a3220', x - 0.05, x + 0.05, 0, 1.35, -0.08, -0.012); I(kit); col.addPolygon(boxPolyRot((x0 + x1) / 2, -(y0 + y1) / 2, L / 2, 0.06, an), 1.3); } // steccata sul fondo del piazzale
+    for (let k = 0; k < 7; k++) tree('aspen', ...P(-162 - k * 5.2, -46.5 - (k % 2) * 1.5), 17 + (k % 3), 0.45, '#3e6a2c', 0.55, 0.3); // pioppi oltre i binari
+  }
+  // ---- vecchio passaggio a livello di via dell'Unità d'Italia: sopra la galleria del sottopasso la strada è chiusa prima dei
+  // binari da una recinzione di stecche in cemento su muretto, coi pilastrini, e una siepe scura dietro (foto dell'utente)
+  { const A = [-389.5, -255.9], B = [-506.5, -22.2], L = Math.hypot(B[0] - A[0], B[1] - A[1]), tx = (B[0] - A[0]) / L, ty = (B[1] - A[1]) / L;
+    const CP = (sv, o) => [A[0] + tx * sv + ty * o, A[1] + ty * sv - tx * o]; // o > 0 a destra (est)
+    const palisade = (sv, o0, o1, back) => { // back: lato della siepe (+1 verso nord, -1 verso sud)
+      const [x0, y0] = CP(sv, o0), [x1, y1] = CP(sv, o1), Lf = Math.hypot(x1 - x0, y1 - y0), an = Math.atan2(y1 - y0, x1 - x0), C = '#a9a69e';
+      kit.base = new THREE.Matrix4().makeRotationY(an).setPosition(x0, 0, -y0);
+      kit.box('matte', '#a4a198', 0, Lf, 0, 0.45, -0.13, 0.13); kit.box('matte', '#b4b1a8', -0.02, Lf + 0.02, 0.45, 0.5, -0.15, 0.15);
+      for (let x = 0.03; x < Lf - 0.05; x += 0.2 + ((x * 3.3) % 1) * 0.01) kit.box('matte', '#8e8b84', x, x + 0.06 + ((x * 7.1) % 1) * 0.1, 0.05, 0.42, -0.135, -0.13); // colature sul muretto
+      const n = Math.max(1, Math.round(Lf / 1.9));
+      for (let k = 0; k <= n; k++) { const x = Lf * k / n; kit.box('matte', C, x - 0.08, x + 0.08, 0.45, 1.75, -0.08, 0.08); kit.box('matte', shade(C, 0.92), x - 0.1, x + 0.1, 1.75, 1.82, -0.1, 0.1); }
+      const pk = Lf / n; for (let x = 0.15; x < Lf - 0.1; x += 0.14) { if (Math.abs(x - Math.round(x / pk) * pk) < 0.13) continue; kit.box('matte', C, x - 0.035, x + 0.035, 0.5, 1.58, -0.025, 0.025);
+        const g = new THREE.CylinderGeometry(0.035, 0.035, 0.05, 8, 1, false, 0, Math.PI); g.rotateX(Math.PI / 2); g.rotateZ(Math.PI / 2); geo(kit, 'matte', g, C, x, 1.58, 0); } // stecche con la testa tonda
+      for (const y of [0.72, 1.38]) kit.box('matte', shade(C, 0.95), 0, Lf, y - 0.04, y + 0.04, -0.06, -0.025);
+      hedgeBox(kit, -0.3, Lf + 0.3, 0, 2.7, back * 0.25, back * 1.3, 'leyland', { ends: [true, true] }); I(kit);
+      col.addPolygon(boxPolyRot((x0 + x1) / 2, -(y0 + y1) / 2, Lf / 2 + 0.3, 0.2, an), 1.8, null, [-0.5, 30]); }; // blocca solo in superficie: sotto, in galleria, si passa
+    palisade(105.5, -5.6, 7.6, 1); palisade(93.0, -5.6, 7.6, -1); } // la siepe sta sempre dalla parte dei binari
   // fornaci: piazzale in cemento davanti alle campate (ortofoto) e i due alberi sul lato est
   col.addPolygon(FORNACI_POLY.map(([x, y]) => [x, -y]), 5.6); // l'intero capannone (la mappa ne ha solo tre pezzi)
   ground([FK.p(-1.0, -6.0), FK.p(K_W + 1.0, -6.0), FK.p(K_W + 1.0, -0.2), FK.p(-1.0, -0.2)], 'gravel', 0.04);
@@ -1204,7 +1345,7 @@ export function romaOvestLot(o) {
     // ---- casetta di legno del distributore automatico del latte, sul ciglio ovest della trincea di via dell'Unità d'Italia
     // (foto r11, r12 2025-04): assi marroni, montanti e scossaline verdi, tetto a capanna in lamiera aggraffata col
     // frontone verso est; sul fronte il distributore del latte (sportello, display) e quello delle bottiglie (anta a vetri)
-    { const KU = -58.0, KV = 20.65, WO = '#7a4a2a', GN = '#2f6a44', K = () => at(KU, KV, Math.PI / 2); // x lungo +v, z verso est (fronte)
+    { const KU = -58.0, KV = 21.2, WO = '#7a4a2a', GN = '#2f6a44', K = () => at(KU, KV, Math.PI / 2); // x lungo +v, z verso est (fronte)
       kit.base = K(); const X = 1.05, Z = 0.8, HW = 2.35, HR = 2.95;
       kit.box('matte', '#b4b0a6', -X - 0.25, X + 0.25, 0, 0.12, -Z - 0.2, Z + 0.55); // basamento con lo scalino davanti
       kit.box('matte', WO, -X, X, 0.12, HW, -Z, Z); for (let y = 0.3; y < HW; y += 0.15) for (const [x0, x1, z0, z1] of [[-X - 0.005, X + 0.005, -Z - 0.005, -Z], [-X - 0.005, -X, -Z, Z], [X, X + 0.005, -Z, Z]]) kit.box('matte', '#5a3420', x0, x1, y, y + 0.018, z0, z1);
@@ -1225,9 +1366,9 @@ export function romaOvestLot(o) {
       kit.box('matte', '#3a3a38', 0.3, 0.7, 0.14, 0.4, Z + 0.07, Z + 0.09); // ritiro del resto
       I(kit); col.addPolygon(boxPolyRot(...((q) => [q[0], -q[1]])(P(KU, KV)), Z + 0.2, X + 0.2, a + Math.PI / 2), 3);
       // guardrail zincato a doppia onda verso via Roma, la fotinia rossa e il filare di pioppi cipressini alle spalle
-      kit.base = at(-63.5, 18.95); const GL = 6.4; for (let x = 0; x <= GL + 0.01; x += 1.6) kit.box('metal', '#a8acae', x - 0.05, x + 0.05, 0, 0.8, -0.06, 0.06);
+      kit.base = at(-63.2, 18.7); const GL = 6.1; for (let x = 0; x <= GL + 0.01; x += 1.6) kit.box('metal', '#a8acae', x - 0.05, x + 0.05, 0, 0.8, -0.06, 0.06);
       for (const y of [0.42, 0.62]) { kit.box('metal', '#b8bcbe', 0, GL, y - 0.08, y + 0.08, 0.06, 0.1); kit.box('metal', '#9a9ea0', 0, GL, y - 0.02, y + 0.02, 0.1, 0.12); } I(kit);
-      { const [x0, y0] = P(-63.5, 18.95), [x1, y1] = P(-63.5 + GL, 18.95); col.addPolygon(boxPolyRot((x0 + x1) / 2, -(y0 + y1) / 2, GL / 2, 0.1, a), 0.8); }
+      { const [x0, y0] = P(-63.2, 18.7), [x1, y1] = P(-63.2 + GL, 18.7); col.addPolygon(boxPolyRot((x0 + x1) / 2, -(y0 + y1) / 2, GL / 2, 0.1, a), 0.8); }
       bush(...P(-59.6, 22.4), 1.6, 0.9, '#9a3a2c', 0.6);
       for (const [u, v, h] of [[-60.6, 26.5, 17], [-61.3, 29.0, 18.5], [-62.0, 31.5, 17.5], [-62.6, 34.0, 19], [-63.2, 36.5, 18]]) tree('aspen', ...P(u, v), h, 0.42, '#3e6a2c', 0.55, 0.3);
       tree('broad', ...P(-60.2, 39.5), 9, 1.2, '#4a7a34', 0.6, 0.3); }

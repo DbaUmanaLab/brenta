@@ -1754,7 +1754,7 @@ const ST_SHELTER2 = 1240212428; // la piccola costruzione sul secondo marciapied
 function fontanivaStation(kit, bd, ctx) {
   const world = ctx.world, col = world.collision, scene = ctx.scene;
   const G = 0.55;                                    // quota dei marciapiedi e del pavimento del fabbricato
-  const H = 8.75 + G, WALL = '#efe3bf', TRIM = '#f6f3ea', PLINTH = '#e4e0d6', RED = '#8a2a30';
+  const H = 8.75 + G, WALL = '#efe3bf', TRIM = '#f6f3ea', PLINTH = '#aebcc6', RED = '#8a2a30'; // zoccolo e marcapiano azzurrini (foto 2025-04)
   const T1 = new Chain(ST_T1), T2 = new Chain(ST_T2);
   const frameAt = (C, s, off = 0, rot = 0) => {
     const q = C.at(s);
@@ -1817,8 +1817,8 @@ function fontanivaStation(kit, bd, ctx) {
   for (const e of edges) {
     const F = facadeFrame(e.A, e.B, e.N), L = F.len;
     kit.base = F.M;
-    kit.box('matte', PLINTH, -0.05, L + 0.05, 0, G + 0.45, -0.01, 0.05);                      // zoccolo
-    kit.box('matte', TRIM, -0.12, L + 0.12, G + 4.2, G + 4.55, 0, 0.14);                     // cornice marcapiano
+    kit.box('matte', PLINTH, -0.05, L + 0.05, 0, G + 0.75, -0.01, 0.05);                      // zoccolo
+    kit.box('matte', '#b4c2cc', -0.12, L + 0.12, G + 4.2, G + 4.55, 0, 0.14);                // cornice marcapiano azzurrina
     kit.box('matte', TRIM, -0.08, L + 0.08, G + 4.55, G + 4.64, 0, 0.08);
     for (let x = 0.16; x < L - 0.1; x += 0.32) kit.box('matte', TRIM, x - 0.06, x + 0.06, G + 4.05, G + 4.2, 0, 0.09); // dentelli
     kit.box('matte', TRIM, -0.05, L + 0.05, G + 4.98, G + 5.03, 0, 0.06);                    // fascia dei davanzali
@@ -2415,8 +2415,6 @@ const VR_SPECS = {
   367676040: { h: 7.4, floors: 2, wall: '#dcc6a4', trim: '#c9b28e', shutter: '#6a4a30', shutterType: 'roller', roof: 'flat' },
   // palazzo del kebab (367674148) e il suo retro (367671773): costruttore dedicato in romaovest.js
   367674839: { h: 7.2, floors: 2, wall: '#efede6', trim: '#e2ddd2', shutter: '#2f6a4a', shutterType: 'roller', longBalcony: [1], railCol: '#3a3a38', ...VR_ROOF },
-  367675025: { h: 9.6, floors: 3, groundH: 3.0, wall: '#dccaa4', trim: '#e9dcc0', shutter: '#6a4a30', shutterType: 'wood', balcony: true, railCol: '#2a2a28', ...VR_ROOF },
-  367671515: { h: 9.6, floors: 3, groundH: 3.0, wall: '#dccaa4', trim: '#e9dcc0', shutter: '#6a4a30', shutterType: 'wood', ...VR_ROOF },
   367675786: { h: 9.6, floors: 3, wall: '#efe6d2', trim: '#f6f0e2', shutter: '#8a4a2a', shutterType: 'wood', balcony: true, railCol: '#2a2a28', ...VR_ROOF, decorate: vrBar },
   367669949: { h: 8.0, floors: 2, blank: true, wall: '#e9e9e4', trim: '#d9d9d4', roof: 'flat', decorate: vrFins },
   367675219: { h: 7.4, floors: 2, groundH: 3.6, wall: '#9fb6dc', trim: '#f2f2ee', shutter: '#5a5e62', shutterType: 'roller', roof: 'flat', decorate: vrOffice },
@@ -4946,12 +4944,12 @@ function giovanniExtras({ kit, col, rand, pole, tryTree, inBuilding, planeMesh, 
   const facing = (s, sd, off, back) => { const { q, x, y } = at(s, sd, off); return [x, y, back ? q.tx : -q.tx, back ? q.ty : -q.ty]; };
   const frame = (s, sd = 1) => { const q = chain.at(s); return new THREE.Matrix4().makeRotationY(Math.atan2(q.ty, q.tx) + (sd < 0 ? Math.PI : 0)).setPosition(q.x, 0, -q.y); };
   const r = mulberry(2323);
-  const flat = (s0, s1, sd, r0, r1, color, y = 0.07) => { // superficie a nastro lungo la via
+  const flat = (s0, s1, sd, r0, r1, color, y = 0.07, tar = false) => { // superficie a nastro lungo la via (tar: asfalto come le strade)
     const pts = [];
     for (let s = s0; s <= s1 + 0.01; s += 2) { const q = chain.at(Math.min(s, s1)); pts.push([q.x + q.rx * sd * r0, q.y + q.ry * sd * r0]); }
     for (let s = s1; s >= s0 - 0.01; s -= 2) { const q = chain.at(Math.max(s, s0)); pts.push([q.x + q.rx * sd * r1, q.y + q.ry * sd * r1]); }
     const g = new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, yy]) => new THREE.Vector2(x, yy)))); g.rotateX(-Math.PI / 2); g.translate(0, y, 0);
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -5 }));
+    const m = new THREE.Mesh(g, (tar ? (mt) => asRoad(mt, 'tar') : (mt) => mt)(new THREE.MeshStandardMaterial({ color, roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -5 })));
     m.receiveShadow = true; scene.add(m);
   };
   const lines = []; // stalli
@@ -5210,12 +5208,13 @@ function vrExtras(o) {
   const facing = (s, sd, off, back) => { const { q, x, y } = at(s, sd, off); return [x, y, back ? q.tx : -q.tx, back ? q.ty : -q.ty]; };
   const local = (s, sd, off, dx = 0) => { const q = chain.at(s); return new THREE.Matrix4().makeRotationY(Math.atan2(q.ty, q.tx) + (sd < 0 ? Math.PI : 0)).setPosition(q.x + q.rx * sd * off + q.tx * dx, 0, -(q.y + q.ry * sd * off + q.ty * dx)); };
   const r = mulberry(5151);
-  const flat = (s0, s1, sd, r0, r1, color, y = 0.07) => {
+  const flat = (s0, s1, sd, r0, r1, color, y = 0.07, tar = false) => { // tar: asfalto come le strade (asphalt.js)
     const pts = [];
     for (let s = s0; s <= s1 + 0.01; s += 2) { const q = chain.at(Math.min(s, s1)); pts.push([q.x + q.rx * sd * r0, q.y + q.ry * sd * r0]); }
     for (let s = s1; s >= s0 - 0.01; s -= 2) { const q = chain.at(Math.max(s, s0)); pts.push([q.x + q.rx * sd * r1, q.y + q.ry * sd * r1]); }
     const g = new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, yy]) => new THREE.Vector2(x, yy)))); g.rotateX(-Math.PI / 2); g.translate(0, y, 0);
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -5 }));
+    const mt = new THREE.MeshStandardMaterial({ color, roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -5 });
+    const m = new THREE.Mesh(g, tar ? asRoad(mt, 'tar') : mt);
     m.receiveShadow = true; scene.add(m);
   };
   const lines = [];
@@ -5265,7 +5264,15 @@ function vrExtras(o) {
   // piazzale del panificio e banchina: romaovest.js
   car(126, 1, W2 + 3.5, true); car(146, 1, W2 + 4, true);
   // --- piazzale della stazione con il mercato e i parcheggi
-  flat(205, 292, -1, W2 - 0.05, W2 + 26, '#8f8b84'); // prima (s 156-205) il giardino incolto dietro il guardrail
+  flat(205, 292, -1, W2 - 0.05, W2 + 26, '#8f8b84', 0.07, true); // piazzale della stazione in asfalto; prima (s 156-205) il giardino incolto
+  { // asfalto vecchio del piazzale (foto 2025-04): toppe più scure e più chiare, una striscia rifatta, i chiusini
+    const patch = (s, off, w, l, c, rot = 0) => { kit.base = local(s, -1, off); if (rot) kit.base.multiply(new THREE.Matrix4().makeRotationY(rot)); const g = new THREE.BoxGeometry(l, 0.012, w); g.translate(0, 0.085, 0); kit.add('matte', g, c); };
+    const P = [[211, 8, 1.6, 2.4, '#5e5c58'], [219, 15, 2.2, 1.4, '#86827c', 0.2], [228, 21, 1.2, 3.0, '#5a5854'], [236, 6, 2.8, 1.8, '#625f5a', -0.3], [247, 18, 1.5, 1.5, '#84807a'], [255, 24, 2.0, 2.6, '#585652'],
+      [263, 11, 1.1, 2.0, '#82807a', 0.5], [271, 20, 2.4, 1.6, '#5c5a56'], [280, 8, 1.8, 2.2, '#605e5a', 0.15], [286, 16, 1.3, 1.3, '#85827c']];
+    for (const [s, off, w, l, c, rot] of P) patch(s, W2 + off, w, l, c, rot || 0);
+    patch(240, W2 + 12.5, 0.9, 30, '#66635e'); // scavo richiuso di traverso al piazzale
+    for (const [s, off] of [[224, W2 + 9], [258, W2 + 14], [284, W2 + 21]]) { kit.base = local(s, -1, off); const g = new THREE.CylinderGeometry(0.32, 0.32, 0.02, 18); g.translate(0, 0.088, 0); kit.add('dark', g, '#2a2826'); }
+    kit.base = new THREE.Matrix4(); }
   for (let s = 207; s < 230; s += 2.6) stall(s, -1, W2 + 14, 4.8);
   for (let s = 262; s < 290; s += 2.6) stall(s, -1, W2 + 1.5, 4.8);
   car(206, -1, W2 + 16.4, true); car(214, -1, W2 + 16.4, true); car(222, -1, W2 + 16.4, true); car(266, -1, W2 + 3.9, true); car(274, -1, W2 + 3.9, true);
@@ -5281,22 +5288,22 @@ function vrExtras(o) {
     car(252, -1, W2 + 9, false);
   }
   // --- azienda moderna: siepe di bossi a palla e parcheggio; uffici azzurri: parcheggio
-  flat(238, 334, 1, W2 - 0.05, W2 + 16, '#8f8b84');
+  flat(238, 334, 1, W2 - 0.05, W2 + 16, '#8f8b84', 0.07, true);
   for (let s = 244; s < 330; s += 1.7) { const { x, y } = at(s, 1, W2 + 2.2); if (inBuilding(x, y) || otherDist(x, y) < 3) continue; const g = new THREE.IcosahedronGeometry(0.42, 1); g.translate(x, 0.45, -y); kit.add('leaf', g, '#3f6b2e'); }
   for (let s = 250; s < 330; s += 2.6) stall(s, 1, W2 + 3.4, 4.8);
   car(262, 1, W2 + 5.8, true); car(296, 1, W2 + 5.8, true); car(312, 1, W2 + 5.8, true);
-  flat(292, 336, -1, W2 - 0.05, W2 + 12, '#8f8b84');
+  flat(292, 336, -1, W2 - 0.05, W2 + 12, '#8f8b84', 0.07, true);
   for (let s = 296; s < 334; s += 2.6) stall(s, -1, W2 + 1.5, 4.8);
   car(302, -1, W2 + 3.9, true); car(310, -1, W2 + 3.9, true);
   // --- condominio grande: parcheggio con la siepe d'edera bassa e due alberi
-  flat(352, 420, 1, W2 - 0.05, W2 + 22, '#8f8b84');
+  flat(352, 420, 1, W2 - 0.05, W2 + 22, '#8f8b84', 0.07, true);
   for (let s = 354; s < 418; s += 1) { kit.base = local(s, 1, W2 + 1.8); hedgeBox(kit, -0.52, 0.52, 0, 0.7, -0.6, 0.6, 'ivy', { ends: [s === 354, s === 417] }); }
   kit.base = new THREE.Matrix4();
   for (let s = 360; s < 414; s += 2.6) stall(s, 1, W2 + 9, 4.8);
   for (const s of [362, 367.2, 375, 382.8, 390.6, 401]) car(s, 1, W2 + 11.4, true);
   tree(372, 1, W2 + 4, 'broad', 8, 1.1, '#3e6a2e'); tree(410, 1, W2 + 4, 'broad', 7, 1.0, '#4a7a34');
   // --- uffici col cespuglio giallo e il furgone (s 400)
-  flat(392, 418, -1, W2 - 0.05, W2 + 12, '#8f8b84');
+  flat(392, 418, -1, W2 - 0.05, W2 + 12, '#8f8b84', 0.07, true);
   for (let s = 396; s < 414; s += 1.2) { const { x, y } = at(s, -1, W2 + 2.2); const g = new THREE.IcosahedronGeometry(0.55, 1); g.scale(1, 0.7, 1); g.translate(x, 0.45, -y); kit.add('leaf', g, '#c9b84a'); }
   car(404, -1, W2 + 7, false);
 
@@ -6510,12 +6517,12 @@ const STREETS = [
     key: 'romaOvest', W2: 3.6,
     route: [[-310, -96], [-703, -155], [-1337, -239], [-1339, -207], [-1346, -166], [-1348, -154], [-1380, -36], [-1615, 27], [-1669, -29], [-1683, -46]],
     claim: [...VR_CLAIM, ...RO_CLAIM],
-    sidewalk: (q, s) => (s > 2 && s < 440 ? (s > 22 && s < 140 ? -1 : true) : false), // a nord dalla roggia al panificio niente marciapiede: cortili, prati e banchina erbosa arrivano al ciglio (roggia.js, romaovest.js)
+    sidewalk: (q, s) => (s > 2 && s < 440 ? (s > 22 && s < 160 ? -1 : true) : false), // a nord dalla roggia al panificio niente marciapiede: cortili, prati e banchina erbosa arrivano al ciglio (roggia.js, romaovest.js)
     fence: (q, s) => s > 30 && s < 1000 && !(s > 532 && s < 740),
     zones: [
       // lato nord (poi est, dopo la curva)
       { sd: 1, s0: 14, s1: 34.3, style: 'pipeRail', gate: false },   // roggia e aiuola ribassata davanti alla casa grande (roggia.js)
-      { sd: 1, s0: 34.3, s1: 108, style: 'none' },                   // villa, casa verde chiaro: recinzioni in romaovest.js                     // cortile della casa grande, prato della casetta, siepe della villa: roggia.js
+      { sd: 1, s0: 34.3, s1: 108, style: 'none' },                   // villa, casa verde chiaro, cortile e prato della roggia (romaovest.js, roggia.js)
       { sd: 1, s0: 108, s1: 160, style: 'none' },                    // stradina, panificio, casetta del latte (romaovest.js)
       { sd: 1, s0: 236, s1: 336, style: 'none' },                    // azienda e parcheggio
       { sd: 1, s0: 350, s1: 420, style: 'none' },                    // condominio
@@ -6533,7 +6540,8 @@ const STREETS = [
       { sd: -1, s0: 24.6, s1: 30, style: 'pipeRail', gate: false },
       { sd: -1, s0: 30, s1: 100, style: 'none' },                    // casa in mattoni, villetta beige, lotto in ghiaia e palazzo del kebab: recinzioni in romaovest.js
       { sd: -1, s0: 100, s1: 156, style: 'photinia' },
-      { sd: -1, s0: 156, s1: 205, style: 'guardrail', gate: false }, // giardino incolto (foto r15-r17)
+      { sd: -1, s0: 156, s1: 183, style: 'none' },                   // casa in rilevato a est della stazione: muro e ringhiera in romaovest.js
+      { sd: -1, s0: 183, s1: 205, style: 'guardrail', gate: false }, // giardino incolto ribassato (foto r15-r17)
       { sd: -1, s0: 205, s1: 336, style: 'none' },                   // piazzale della stazione e uffici
       { sd: -1, s0: 390, s1: 420, style: 'none' },
       { sd: -1, s0: 420, s1: 468, style: 'guardrail', gate: false },

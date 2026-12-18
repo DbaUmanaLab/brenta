@@ -349,9 +349,17 @@ export function buildUnderpasses(scene, world, T) {
       }
     }
     // copertine dei muri e parapetti (dove la trincea è profonda); sopra la galleria passano binari e via Roma
-    for (const [o0, o1] of [[-d.left - 0.35, -d.left], [d.right, d.right + 0.35]]) {
-      strip(o0, o1, () => 0.35, conc);
-      wall(o0, () => 0, () => 0.35, false, conc); wall(o1, () => 0, () => 0.35, true, conc);
+    { // fuori dalla galleria: sopra la soletta passano via Roma e la vecchia strada al passaggio a livello, niente gradino
+      const all = samples.slice(), parts = cov ? [all.filter((s) => s <= cov[0] - 0.5), all.filter((s) => s >= cov[1] + 0.5)] : [all];
+      for (const part of parts) {
+        if (part.length < 2) continue;
+        samples.length = 0; samples.push(...part);
+        for (const [o0, o1] of [[-d.left - 0.35, -d.left], [d.right, d.right + 0.35]]) {
+          strip(o0, o1, () => 0.35, conc);
+          wall(o0, () => 0, () => 0.35, false, conc); wall(o1, () => 0, () => 0.35, true, conc);
+        }
+      }
+      samples.length = 0; samples.push(...all);
     }
     for (let s = 1; s < chain.len - 1; s += d.fence === 'mesh' ? 2.5 : 2) {
       if (dep(s) > -0.6 || inCover(s) || inCover(s + 2.5)) continue;

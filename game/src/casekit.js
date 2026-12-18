@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { W, facadeFrame, obb, hipRoof, boxPolyRot } from './landmarks.js';
 import { hedgeBox } from './hedges.js';
+import { asRoad } from './asphalt.js';
 
 export const I = (kit) => { kit.base = new THREE.Matrix4(); };
 export const geo = (kit, mat, g, c, x, y, z) => { g.translate(x, y, z); kit.add(mat, g, c); };
@@ -317,7 +318,7 @@ export function hedgeLine(kit, col, A, B, h, d, kind = 'laurel', off = 0) {
 const SURF = {
   grass: ['#506535', 'ground', 'grass'], park: ['#4b6a36', 'ground', 'park'], meadow: ['#5a6234', 'ground', 'scrub'],
   woods: ['#3c4a2a', 'ground', 'wood'], soil: ['#6a5c44', 'field', null], dirt: ['#7a6a52', 'ground', null],
-  gravel: ['#958d7a', 'gravel', null], whiteGravel: ['#d9d3c4', 'gravel', null], concrete: ['#b8b4aa', 'gravel', null], pavers: ['#9a6a58', 'gravel', null], asphalt: ['#6c6a64', 'gravel', null],
+  gravel: ['#958d7a', 'gravel', null], whiteGravel: ['#d9d3c4', 'gravel', null], concrete: ['#b8b4aa', 'gravel', null], pavers: ['#9a6a58', 'gravel', null], asphalt: ['#6c6a64', 'gravel', null], porfido: ['#6e6660', 'gravel', null],
 };
 export const isSurface = (k) => !!SURF[k];
 export function surface(o, pts, kind, y = 0.06) {
@@ -326,9 +327,10 @@ export function surface(o, pts, kind, y = 0.06) {
   const pos = g.attributes.position, uv = g.attributes.uv;
   for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / 8, pos.getZ(i) / 8); // UV in metri/8 come flatGeom
   const map = o.world?.textures?.[tk] || null;
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, map, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -5 }));
+  const mt = new THREE.MeshStandardMaterial({ color, map, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -5 });
+  const m = new THREE.Mesh(g, kind === 'asphalt' ? asRoad(mt, 'tar') : mt); // l'asfalto ha la stessa superficie delle strade
   m.receiveShadow = true; o.scene.add(m);
-  if (grassKind) o.world?.grassSources?.push({ mesh: m, kind: grassKind });
+  if (grassKind) o.world?.grassSources?.push({ mesh: m, kind: grassKind, flat: y < -0.1 }); // prati ribassati: nella maschera dell'erba vanno schiacciati (grass.js)
   return m;
 }
 
