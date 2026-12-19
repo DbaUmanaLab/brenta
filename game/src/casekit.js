@@ -320,6 +320,7 @@ const SURF = {
   woods: ['#3c4a2a', 'ground', 'wood'], soil: ['#6a5c44', 'field', null], dirt: ['#7a6a52', 'ground', null],
   gravel: ['#958d7a', 'gravel', null], whiteGravel: ['#d9d3c4', 'gravel', null], concrete: ['#b8b4aa', 'gravel', null], pavers: ['#9a6a58', 'gravel', null], asphalt: ['#6c6a64', 'gravel', null], porfido: ['#6e6660', 'gravel', null],
   ivy: ['#2f4a24', 'ground', null],
+  terrain: ['#4a5135', 'ground', 'base'], // il terreno di base del gioco (world.js): stesso colore, stessa scala della texture, stessa erba
 };
 export const isSurface = (k) => !!SURF[k];
 export function surface(o, pts, kind, y = 0.06) {
@@ -339,7 +340,8 @@ export function surface(o, pts, kind, y = 0.06) {
 // stesso numero di punti; lift la solleva sul suolo. L'erba la prende dalla maschera schiacciata e la quota da groundY.
 export function sheet(o, rows, kind, lift = 0.03, color = null) {
   const [c0, tk, grassKind] = SURF[kind], n = rows[0].length, P = [], U = [], ix = [];
-  for (const r of rows) for (const [x, y, h] of r) { P.push(x, h + lift, -y); U.push(x / 8, -y / 8); }
+  const b = kind === 'terrain' ? o.world?.map?.bounds : null, tW = b ? b.maxX - b.minX + 1600 : 0, tH = b ? b.maxY - b.minY + 1600 : 0, tcx = b ? (b.minX + b.maxX) / 2 : 0, tcy = b ? (b.minY + b.maxY) / 2 : 0;
+  for (const r of rows) for (const [x, y, h] of r) { P.push(x, h + lift, -y); if (b) U.push((x - tcx) / tW + 0.5, (y - tcy) / tH + 0.5); else U.push(x / 8, -y / 8); } // terreno: UV come groundGeometry (la texture è ripetuta W/10 volte)
   for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j, b = a + 1, c = a + n, d = c + 1; ix.push(a, c, b, b, c, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(ix); g.computeVertexNormals();
   const N = g.attributes.normal; let up = 0; for (let i = 0; i < N.count; i++) up += N.getY(i);

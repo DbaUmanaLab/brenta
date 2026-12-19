@@ -45,9 +45,10 @@ function muralTex(seed) {
 }
 
 // ================================================================ capannone coi murales (367670326)
-const FC = frame([-1058.1, -370.1], 0.661);              // u lungo il fronte sulla strada verso nord-est, v verso nord-ovest
+const FC = frame([-1058.1, -370.1], 0.661);
+const VO_V0 = -2.8;                                      // le pano x/y di questo tratto stanno ~5 m a nord-ovest: la distanza vera è dall'ortofoto              // u lungo il fronte sulla strada verso nord-est, v verso nord-ovest
 function murales(kit, bd, ctx) {
-  const U = 197.6, V = 12.3, V0 = -5.8, H = 7.0, R = FC.R(0, U, V0, V0 + V), BL = '#2f62a8'; // il fronte sta 5.8 m più vicino alla strada del contorno OSM (foto x03-x08)
+  const U = 197.6, V = 12.3, V0 = VO_V0, H = 7.0, R = FC.R(0, U, V0, V0 + V), BL = '#2f62a8'; // il fronte sta 2.8 m più vicino alla strada del contorno OSM (ortofoto: 12 m dall'asse in testa ovest)
   extrude(kit, R, -0.1, H, 'plaster', '#c4d8ea');
   const panel = 6.1;
   // fronte sulla strada e testata nord-est: pannelli dipinti fra i giunti, zoccolo sporco, pluviali blu, gronda blu
@@ -244,7 +245,7 @@ export function veloOvestLot(o) {
     { const [x, y] = F5.p(11.5, 4.0); tree('broad', x, y, 4.5, 1.0, '#e8a8c0', 0.8, 0.2); } { const [x, y] = F5.p(13.8, 2.0); addTree('bush', x, -y, 2.6, { w: 1.1, tint: leafTint('#7a1e24', 0.45) }); }
     for (const [u, v] of [[7.0, 5.8], [9.5, 6.0], [14.5, 6.0]]) { const [x, y] = F5.p(u, v); bush(x, y, 0.8, 0.7, '#4a7a34'); } }
   // ---- capannone: erba alta davanti, pali, qualche cespuglio
-  { const p = (u, v) => FC.p(u, v - 5.8); ground([p(0, 0), p(197.6, 0), p(197.6, -2.8), p(0, -2.8)], 'meadow', 0.06); ground([p(0, 0), p(197.6, 0), p(197.6, -0.9), p(0, -0.9)], 'concrete', 0.07);
+  { const p = (u, v) => FC.p(u, v + VO_V0); ground([p(0, 0), p(197.6, 0), p(197.6, -2.8), p(0, -2.8)], 'meadow', 0.06); ground([p(0, 0), p(197.6, 0), p(197.6, -0.9), p(0, -0.9)], 'concrete', 0.07);
     for (let u = 8; u < 196; u += 34) { const [x, y] = p(u, -1.8); I(kit); const g = new THREE.CylinderGeometry(0.1, 0.14, 8.5, 8); geo(kit, 'matte', g, '#9a968e', x, 4.25, -y); col.addPolygon(boxPolyRot(x, -y, 0.16, 0.16, 0), 3); }
     for (let u = 4; u < 196; u += 11) { const [x, y] = p(u + ((u * 7) % 5), -0.6); bush(x, y, 0.7 + ((u * 3) % 4) * 0.15, 0.8, '#6a8a3a', 0.6); } }
 }

@@ -6,6 +6,7 @@
 //  - velo_cuneo.js: il cuneo fra via Risorgimento e via Angelo Velo - gruppo C
 //  - velo_nord.js: il lato nord di via Risorgimento - gruppo D
 //  - velo_ovest.js: via Angelo Velo a ovest della fornace, il capannone coi murales e le case del lato sud
+//  - velo_ind.js: i capannoni sui due lati fino all'incrocio con via Venticinque Aprile, piazzale e corte ribassati
 import * as THREE from 'three';
 import { addGroundHole, addGroundLayer } from './underpass.js';
 import { sheet } from './casekit.js';
@@ -15,13 +16,15 @@ import { VS_IDS, VS_CUSTOM, veloSudLot } from './velo_sud.js';
 import { VC_IDS, VC_CUSTOM, veloCuneoLot } from './velo_cuneo.js';
 import { VN_IDS, VN_CUSTOM, veloNordLot } from './velo_nord.js';
 import { VO_IDS, VO_CUSTOM, veloOvestLot } from './velo_ovest.js';
+import { VI_IDS, VI_CUSTOM, veloIndLot, prepareVeloInd } from './velo_ind.js';
 
-export const VE_IDS = { ...FO_IDS, ...VS_IDS, ...VC_IDS, ...VN_IDS, ...VO_IDS };
-export const VE_CUSTOM = { ...FO_CUSTOM, ...VS_CUSTOM, ...VC_CUSTOM, ...VN_CUSTOM, ...VO_CUSTOM };
+export const VE_IDS = { ...FO_IDS, ...VS_IDS, ...VC_IDS, ...VN_IDS, ...VO_IDS, ...VI_IDS };
+export const VE_CUSTOM = { ...FO_CUSTOM, ...VS_CUSTOM, ...VC_CUSTOM, ...VN_CUSTOM, ...VO_CUSTOM, ...VI_CUSTOM };
 
 export function prepareVelo(map) {
   addGroundHole(SPOLY); addGroundHole(CPOLY); // non si toccano: le separa la carreggiata in rilevato
   addGroundLayer((x, z) => veY(x, -z));
+  prepareVeloInd();                          // piazzale e corte ribassati dei capannoni verso via Venticinque Aprile
   // la corsia laterale bassa si ridisegna qui, in pendenza (il tratto a ovest del ricongiungimento resta a quota strada)
   for (const r of map.roads) if (r.name === 'Via Angelo Velo' && r.t === 'residential' && r.pts.length > 4) r.sunk = true;
 }
@@ -35,11 +38,11 @@ export function veloLot(o) {
   { const E = SPOLY.slice(0, SPOLY.length - 4), top = E[0][1], bot = E[E.length - 1][1];
     const edgeX = (y) => { for (let i = 1; i < E.length; i++) if (y >= E[i][1]) { const [x0, y0] = E[i - 1], [x1, y1] = E[i]; return x0 + (x1 - x0) * (y - y0) / (y1 - y0); } return E[E.length - 1][0]; };
     const rows = ys(-300, top, 1.5).map((y) => { const a = y > bot ? Math.max(-878, edgeX(y)) : -878, b = -752; const n = 48; return Array.from({ length: n + 1 }, (_, k) => { const x = lerp(a, b, k / n); return [x, y, veY(x, y) ?? 0]; }); });
-    sheet(o, rows, 'grass', 0.01); }
+    sheet(o, rows, 'terrain', 0.01); }
   { const N = CPOLY.slice(0, CPOLY.length - 3), xT = N[0][0], top = N[0][1], bot = N[N.length - 1][1];
     const nX = (y) => { if (y >= top) return xT; for (let i = 1; i < N.length; i++) if (y >= N[i][1]) { const [x0, y0] = N[i - 1], [x1, y1] = N[i]; return x0 + (x1 - x0) * (y - y0) / (y1 - y0); } return N[N.length - 1][0]; };
     const rows = ys(bot, RISE, 1.5).map((y) => { const a = -906, b = nX(y), n = 48; return Array.from({ length: n + 1 }, (_, k) => { const x = lerp(a, b, k / n); return [x, y, veY(x, y) ?? 0]; }); });
-    sheet(o, rows, 'grass', 0.01); }
+    sheet(o, rows, 'terrain', 0.01); }
   // ---------------------------------------------------------------- corsia laterale bassa
   { const rows = []; for (let s = 0; s <= LANE.L + 0.01; s += 1.0) { const q = LANE.at(Math.min(s, LANE.L)), h = laneY(q.x, q.y); rows.push([-1, -0.5, 0, 0.5, 1].map((f) => [q.x + q.nx * LW * f, q.y + q.ny * LW * f, h])); }
     sheet(o, rows, 'asphalt', 0.088); }
@@ -50,6 +53,6 @@ export function veloLot(o) {
       if ((s | 0) % 6 === 4) kit.box('matte', '#8e8a80', L * 0.4, L * 0.4 + 0.35, h0, 0.05, 0.05, 0.06); // colature
       kit.base = new THREE.Matrix4(); }
   }
-  fornaceLot(o); veloSudLot(o); veloCuneoLot(o); veloNordLot(o); veloOvestLot(o);
+  fornaceLot(o); veloSudLot(o); veloCuneoLot(o); veloNordLot(o); veloOvestLot(o); veloIndLot(o);
 }
 export { gy };

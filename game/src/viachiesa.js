@@ -1698,12 +1698,6 @@ function vrOffice(kit, d) { // uffici azzurri con lesene bianche e ingresso vetr
 function vrBand(col, h0, h1) { // fascia colorata del piano terra (casa gialla e magenta, s 960)
   return (kit, d) => kit.box('plaster', col, -0.04, d.L + 0.04, h0, h1, 0, 0.05);
 }
-function vrBlueTrim(kit, d) { // palazzina bianca con le fasce blu (s 780-800)
-  const { L, groundH, floorH } = d;
-  for (const y of [groundH, groundH + floorH]) kit.box('matte', '#2a5aa8', -0.05, L + 0.05, y - 0.1, y + 0.05, 0, 0.12);
-  kit.box('matte', '#2a5aa8', -0.05, L + 0.05, d.groundH + floorH * 2 - 0.15, d.groundH + floorH * 2 + 0.05, 0, 0.12);
-}
-
 // capannone industriale coi murales a grandi cerchi pastello e la gronda in lamiera blu
 const MURAL = ['#e9a39c', '#f0d878', '#bcd88e', '#f6f4ee', '#9ec4e4', '#f2b8a4'];
 function muralShed({ roof = 'blue', wall = '#cfe0ec', h } = {}) {
@@ -2414,7 +2408,6 @@ const VR_SPECS = {
   367670334: { h: 8.9, floors: 3, wall: '#e3d3a8', trim: '#efe6cc', shutter: '#6a4a30', shutterType: 'wood', ...VR_ROOF },
   367675126: { h: 9.0, floors: 3, groundH: 2.8, wall: '#e3c48e', trim: '#efdcb8', shutter: '#6a4a30', shutterType: 'wood', ...VR_ROOF, roofCol: '#8a5a44', chimneys: 2 },
   367673517: { h: 8.5, floors: 3, groundH: 2.8, wall: '#c86a62', trim: '#f2e4dc', shutter: '#6a4a30', shutterType: 'roller', longBalcony: [1, 2], railCol: '#f2f2ee', ...VR_ROOF, decorate: vrBand('#f2e8dc', 5.9, 6.3) },
-  367670560: { h: 9.0, floors: 3, groundH: 3.0, wall: '#f2f2ee', trim: '#2a5aa8', shutter: '#8a6a4a', shutterType: 'roller', grates: true, roof: 'flat', decorate: vrBlueTrim },
   367673159: { h: 10.3, floors: 3, groundH: 3.0, wall: '#ecd86a', trim: '#f4ecc0', shutter: '#3a5aa8', shutterType: 'roller', balcony: true, railCol: '#2a2a28', ...VR_ROOF, eave: 1.0, decorate: vrBand('#c0508a', 0, 3.0) },
   367670283: { h: 10.1, floors: 3, groundH: 3.0, wall: '#ecd86a', trim: '#f4ecc0', shutter: '#3a5aa8', shutterType: 'roller', balcony: true, railCol: '#2a2a28', ...VR_ROOF, eave: 1.0, decorate: vrBand('#c0508a', 0, 3.0) },
   367669909: { h: 7.0, floors: 2, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#e8b06a', trim: '#f2dcc0', shutter: '#6a4a30', shutterType: 'roller', ...VR_ROOF },
@@ -2427,9 +2420,6 @@ const VR_CUSTOM = {
   [FORNACE_S]: fornace,
   [POSTA]: postOffice,
   367670326: muralShed({ roof: 'blue' }),
-  367673020: muralShed({ roof: 'tile', wall: '#cfdcea' }),
-  367670301: muralShed({ roof: 'blue', wall: '#eef0f2' }),
-  367670552: muralShed({ roof: 'blue', wall: '#e9eef2' }),
   367670553: muralShed({ roof: 'blue' }),
 };
 
@@ -6502,7 +6492,7 @@ const STREETS = [
       { sd: 1, s0: 236, s1: 420, style: 'none' },                    // azienda, prato, via Martiri delle Foibe, condominio grande: recinzioni in foibe.js
       { sd: 1, s0: 440, s1: 532, style: 'guardrail', gate: false }, // ciglio verso il cuneo ribassato
       { sd: 1, s0: 600, s1: 812, style: 'none' },                    // muro del capannone coi murales
-      { sd: 1, s0: 812, s1: 945, style: 'woodPicket', gate: false },
+      { sd: 1, s0: 812, s1: 945, style: 'none' },                    // staccionata sul ciglio del piazzale ribassato (velo_ind.js)
       { sd: 1, s0: 945, s1: 1530, style: 'guardrail', gate: false },
       { sd: 1, s0: 1530, s1: 1640, style: 'none' },                  // svincoli
       { sd: 1, s0: 1640, s1: 1700, style: 'mesh', gate: false },
@@ -6521,7 +6511,7 @@ const STREETS = [
       { sd: -1, s0: 390, s1: 420, style: 'none' },
       { sd: -1, s0: 420, s1: 447, style: 'none' },                   // casette e imbocco della corsia laterale (velo_sud.js)
       { sd: -1, s0: 447, s1: 600, style: 'guardrail', gate: false }, // ciglio della carreggiata in rilevato; i muri di mattoni stanno sulla corsia bassa (velo_sud.js)
-      { sd: -1, s0: 740, s1: 1072, style: 'none' },                  // capannoni e parcheggio camion
+      { sd: -1, s0: 740, s1: 1072, style: 'none' },                  // capannoni, palazzine e guardrail in velo_ind.js
       { sd: -1, s0: 1072, s1: 1530, style: 'guardrail', gate: false },
       { sd: -1, s0: 1530, s1: 1645, style: 'none' },
       { sd: -1, s0: 1645, s1: 1835, style: 'guardrail', gate: false },
