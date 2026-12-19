@@ -4887,8 +4887,8 @@ function lattice(kit, col, w0, w1, h, step, t) {
   }
 }
 // traliccio dell'alta tensione; restituisce le punte delle mensole (mondo) per i conduttori
-function pylon(kit, x, z, rot) {
-  kit.base = new THREE.Matrix4().makeRotationY(rot).setPosition(x, 0, z);
+function pylon(kit, x, z, rot, y = 0) {
+  kit.base = new THREE.Matrix4().makeRotationY(rot).setPosition(x, y, z);
   const H = 27, col = '#8e9397';
   lattice(kit, col, 5.0, 1.2, H, 2.6, 0.07);
   for (const [y, w] of [[19, 6.5], [23, 5.0]]) {
@@ -5306,14 +5306,7 @@ function vrExtras(o) {
   // cipressi della casa gialla e magenta
   for (const s of [976, 978.5]) { const { x, y } = at(s, -1, W2 + 5); tryTree(x, y, (px, pz) => cypress(kit, px, pz, 7)); }
 
-  // --- bosco del Brenta lungo la curva (lato ovest) e boschetti a est
-  for (let s = 1078; s < 1830; s += 6) for (let k = 0; k < 3; k++) {
-    if (s > 1530 && s < 1645) continue; // svincolo di via delle Zattere
-    tree(s + k * 2 + r() * 2, -1, W2 + 4 + k * 6 + r() * 3, k === 2 && r() < 0.4 ? 'aspen' : 'broad', 8 + r() * 6, 0.9 + r() * 0.3, ['#4a7a34', '#5a8a3a', '#6a9a44'][k]);
-  }
-  for (let s = 1050; s < 1170; s += 7) tree(s, 1, W2 + 5 + r() * 4, 'broad', 6 + r() * 3, 0.9, '#5a8a3a');
-  for (let s = 1500; s < 1640; s += 7) tree(s, 1, W2 + 5 + r() * 5, 'broad', 8 + r() * 4, 1.0, '#5a8a3a');
-  for (let s = 1680; s < 1830; s += 4) { const { x, y } = at(s, 1, W2 + 3); tryTree(x, y, (px, pz) => blobTree(kit, px, pz, r, { h: 2.6, r: 1.4, cols: ['#8a2c2a', '#9c3a30'] })); } // fotinie
+  // bosco del Brenta, boschetti, fotinie e terreno ribassato oltre la curva (s 1078-2200): velo_ponte.js
   // cartelli a frecce sulla curva (lato esterno)
   for (let s = 1112; s < 1300; s += 26) pole(...facing(s, -1, W2 + 1.1, true), ['chevron'], 0.55);
   pole(...facing(1596, 1, W2 + 1.0, true), ['keepRight'], 1.2);
@@ -5322,15 +5315,16 @@ function vrExtras(o) {
 
   // --- tralicci e conduttori (s 1360 e s 2120, lato est)
   {
-    const P = [[1360, 16], [2120, 12]].map(([s, off]) => { const { q, x, y } = at(s, 1, W2 + off); col.addPolygon(boxPolyRot(x, -y, 2.6, 2.6, 0), 28); return pylon(kit, x, -y, Math.atan2(q.ty, q.tx)); });
+    const P = [[1360, 16], [2120, 12]].map(([s, off]) => { const { q, x, y } = at(s, 1, W2 + off); col.addPolygon(boxPolyRot(x, -y, 2.6, 2.6, 0), 28); return pylon(kit, x, -y, Math.atan2(q.ty, q.tx), groundY(x, -y)); }); // al piede, sul terreno ribassato
     const pts = [];
     for (let c = 0; c < 5; c++) { const A = P[0][c], B = P[1][c], N = 30; for (let k = 0; k < N; k++) { const t0 = k / N, t1 = (k + 1) / N, sag = (t) => Math.sin(t * Math.PI) * 6; pts.push(A.x + (B.x - A.x) * t0, A.y + (B.y - A.y) * t0 - sag(t0), A.z + (B.z - A.z) * t0, A.x + (B.x - A.x) * t1, A.y + (B.y - A.y) * t1 - sag(t1), A.z + (B.z - A.z) * t1); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
     scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#3a3a3a' })));
   }
   // silos orizzontali in acciaio accanto al capannone (s 1480)
+  const lift = (M) => { M.elements[13] += groundY(M.elements[12], M.elements[14]); return M; }; // sul terreno ribassato (velo_ponte.js)
   for (const dx of [-4, 4]) {
-    kit.base = local(1482, 1, W2 + 12, dx);
+    kit.base = lift(local(1482, 1, W2 + 12, dx));
     const c = new THREE.CylinderGeometry(1.3, 1.3, 7, 20); c.rotateZ(Math.PI / 2); c.translate(0, 1.6, 0); kit.add('metal', c, '#b9bec2');
     for (const x of [-2.5, 2.5]) kit.box('metal', '#6a6e72', x - 0.1, x + 0.1, 0, 0.6, -0.8, 0.8);
     kit.base = new THREE.Matrix4();
@@ -5342,24 +5336,24 @@ function vrExtras(o) {
     for (const [s, off, rad, h] of piles) {
       const { x, y } = at(s, -1, W2 + off);
       if (inBuilding(x, y)) continue;
-      const g = new THREE.ConeGeometry(rad, h, 18, 3); g.translate(x, h / 2, -y);
+      const g = new THREE.ConeGeometry(rad, h, 18, 3); g.translate(x, h / 2 + groundY(x, -y) - 0.3, -y);
       const pos = g.attributes.position; for (let i = 0; i < pos.count; i++) if (pos.getY(i) > 0.2 && pos.getY(i) < h - 0.2) { pos.setX(i, pos.getX(i) + (r() - 0.5) * 0.8); pos.setZ(i, pos.getZ(i) + (r() - 0.5) * 0.8); }
       kit.add('matte', g, ['#cbbb9e', '#b9a98c', '#a69a86'][Math.floor(r() * 3)]);
       col.addPolygon(boxPolyRot(x, -y, rad * 0.7, rad * 0.7, 0), h);
     }
     // nastri trasportatori inclinati verso i cumuli
     for (const [s, off, len, ang] of [[1960, 70, 26, 0.5], [2030, 60, 22, -0.7], [2080, 50, 24, 0.2]]) {
-      kit.base = local(s, -1, W2 + off).multiply(new THREE.Matrix4().makeRotationY(ang));
+      kit.base = lift(local(s, -1, W2 + off)).multiply(new THREE.Matrix4().makeRotationY(ang));
       strut(kit, 'metal', '#7a4a2e', [0, 1.2, 0], [len, 12, 0], 0.5);
       for (let k = 1; k < 5; k++) strut(kit, 'metal', '#6a3e26', [len * k / 5, 0, 0], [len * k / 5, 1.2 + 10.8 * k / 5, 0], 0.18);
       kit.base = new THREE.Matrix4();
     }
-    kit.base = local(2070, -1, W2 + 70);
-    kit.box('matte', '#c9c5bb', -9, 9, 0, 7, -6, 6); kit.box('metal', '#8d9298', -9.3, 9.3, 7, 7.4, -6.3, 6.3);
+    kit.base = lift(local(2070, -1, W2 + 70));
+    kit.box('matte', '#c9c5bb', -9, 9, -0.6, 7, -6, 6); kit.box('metal', '#8d9298', -9.3, 9.3, 7, 7.4, -6.3, 6.3);
     for (const [x, z] of [[-4, 9], [0, 9], [4, 9]]) { const c = new THREE.CylinderGeometry(1.6, 1.6, 10, 18); c.translate(x, 9, z); kit.add('metal', c, '#d9d9d4'); const cn = new THREE.ConeGeometry(1.6, 2.4, 18); cn.rotateX(Math.PI); cn.translate(x, 2.8, z); kit.add('metal', cn, '#cfcfca'); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) strut(kit, 'metal', '#7a7e82', [x + a * 1.1, 0, z + b * 1.1], [x + a * 1.1, 4, z + b * 1.1], 0.15); }
     kit.base = new THREE.Matrix4();
     { const p = at(2070, -1, W2 + 70); col.addPolygon(boxPolyRot(p.x, -p.y, 9, 9, Math.atan2(p.q.ty, p.q.tx)), 8); }
-    flat(1850, 2110, -1, W2 + 6, W2 + 90, '#bdb19a', 0.04); // piazzale di ghiaia
+    // il piazzale di ghiaia, adagiato sul fondo del cappio, è in velo_ponte.js
   }
   // torre dell'acqua a fungo (lontana, a est della rampa)
   {

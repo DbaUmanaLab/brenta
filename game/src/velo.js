@@ -7,6 +7,7 @@
 //  - velo_nord.js: il lato nord di via Risorgimento - gruppo D
 //  - velo_ovest.js: via Angelo Velo a ovest della fornace, il capannone coi murales e le case del lato sud
 //  - velo_ind.js: i capannoni sui due lati fino all'incrocio con via Venticinque Aprile, piazzale e corte ribassati
+//  - velo_ponte.js: dalla curva del bosco al ponte sul Brenta, via delle Zattere e le rampe, terreno ribassato e vegetazione
 //  - velo_case25.js: oltre l'incrocio, lato sud-est: villa bianca, casa gialla e magenta, ristorante-albergo col piazzale, casetta
 import * as THREE from 'three';
 import { addGroundHole, addGroundLayer } from './underpass.js';
@@ -19,6 +20,7 @@ import { VN_IDS, VN_CUSTOM, veloNordLot } from './velo_nord.js';
 import { VO_IDS, VO_CUSTOM, veloOvestLot } from './velo_ovest.js';
 import { VI_IDS, VI_CUSTOM, veloIndLot, prepareVeloInd } from './velo_ind.js';
 import { VQ_IDS, VQ_CUSTOM, veloQLot } from './velo_case25.js';
+import { prepareVeloPonte, veloPonteLot } from './velo_ponte.js';
 
 export const VE_IDS = { ...FO_IDS, ...VS_IDS, ...VC_IDS, ...VN_IDS, ...VO_IDS, ...VI_IDS, ...VQ_IDS };
 export const VE_CUSTOM = { ...FO_CUSTOM, ...VS_CUSTOM, ...VC_CUSTOM, ...VN_CUSTOM, ...VO_CUSTOM, ...VI_CUSTOM, ...VQ_CUSTOM };
@@ -29,6 +31,7 @@ export function prepareVelo(map) {
   prepareVeloInd();                          // piazzale e corte ribassati dei capannoni verso via Venticinque Aprile
   // la corsia laterale bassa si ridisegna qui, in pendenza (il tratto a ovest del ricongiungimento resta a quota strada)
   for (const r of map.roads) if (r.name === 'Via Angelo Velo' && r.t === 'residential' && r.pts.length > 4) r.sunk = true;
+  prepareVeloPonte(map);                     // dalla curva del bosco al ponte sul Brenta: curve lisciate, terreno ribassato, via delle Zattere (velo_ponte.js)
 }
 
 // quota della corsia laterale lungo il suo asse
@@ -55,6 +58,6 @@ export function veloLot(o) {
       if ((s | 0) % 6 === 4) kit.box('matte', '#8e8a80', L * 0.4, L * 0.4 + 0.35, h0, 0.05, 0.05, 0.06); // colature
       kit.base = new THREE.Matrix4(); }
   }
-  fornaceLot(o); veloSudLot(o); veloCuneoLot(o); veloNordLot(o); veloOvestLot(o); veloIndLot(o); veloQLot(o);
+  fornaceLot(o); veloSudLot(o); veloCuneoLot(o); veloNordLot(o); veloOvestLot(o); veloIndLot(o); veloQLot(o); veloPonteLot(o);
 }
 export { gy };

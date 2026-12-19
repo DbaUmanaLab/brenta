@@ -23,6 +23,21 @@ let STEP = null;     // passo dei vertici per riquadro: 1 (2 m) sul letto e sui 
 let NCI = 0, NCJ = 0;
 let DIAG = null;     // diagonale di ogni quadrilatero (indice del vertice in alto a sinistra): 0 = a-c, 1 = b-d
 const DECKS = [];    // impalcati calpestabili: { fr, s0, s1, z0, z1, y(s) }
+// quote del terreno fuori dalla valle disegnato insieme ad essa (velo_ponte.js: il ciglio fra via Velo e via delle Zattere):
+// EDGE(i, j) → quota del vertice OUT della griglia, o null (resta il bordo a -0,03 sotto il piano di campagna)
+let EDGE = null, HOOK = null;
+export function setBrentaEdge(fn) { EDGE = fn; }
+// impalcati calpestabili (per chi registra uno strato di quote prima di quello della valle)
+export function deckAt(x, z, yRef) {
+  const y = -z;
+  for (const D of DECKS) {
+    const [s, o] = D.fr.proj(x, y);
+    if (s < D.s0 || s > D.s1 || o < D.z0 || o > D.z1) continue;
+    const h = D.y(s);
+    if (yRef == null || yRef > h - 0.7) return h;
+  }
+  return null;
+}
 
 export async function loadBrenta() {
   try {
@@ -97,6 +112,8 @@ export function prepareBrenta(map) {
   STEP = new Uint8Array(NCI * NCJ);
   HV = new Float32Array(nx * ny);
   for (let k = 0; k < nx * ny; k++) HV[k] = B.h[k] * 0.01;
+  HOOK = new Uint8Array(nx * ny);
+  if (EDGE) for (let i = 0; i < ny; i++) for (let j = 0; j < nx; j++) { const k = i * nx + j; if (B.c[k] !== OUT) continue; const v = EDGE(i, j); if (v != null) { HV[k] = v; HOOK[k] = 1; } }
   for (let ci = 0; ci < NCI; ci++) for (let cj = 0; cj < NCJ; cj++) {
     let fine = false, any = false;
     const i0 = Math.max(0, ci * CH - 2), i1 = Math.min(ny - 1, ci * CH + CH + 2), j0 = Math.max(0, cj * CH - 2), j1 = Math.min(nx - 1, cj * CH + CH + 2);
@@ -446,7 +463,7 @@ function buildTerrain({ scene, mats, tex, T }) {
       const c = B.c[key], mix = isMix(i, j, key);
       // i vertici sul confine ghiaia/terra si spostano un po' (fissi per vertice): il bordo diventa irregolare
       if (mix && i % CH && j % CH) { const hsh = Math.sin(key * 12.9898) * 43758.5453; x += ((hsh - Math.floor(hsh)) - 0.5) * 1.1; const h2 = Math.sin(key * 78.233) * 43758.5453; y += ((h2 - Math.floor(h2)) - 0.5) * 1.1; }
-      o.pos.push(x, c === OUT ? -0.03 : HV[key], -y);
+      o.pos.push(x, c === OUT ? (HOOK[key] ? HV[key] : -0.03) : HV[key], -y);
       // sul confine ghiaia/terra i due materiali hanno lo stesso colore: resta diversa solo la trama
       if (mix) for (let q = 0; q < 3; q++) o.col.push((colBed[key * 3 + q] + colSoil[key * 3 + q]) / 2 * (o === out.s ? kSoil : 1));
       else o.col.push(o.colr[key * 3], o.colr[key * 3 + 1], o.colr[key * 3 + 2]);
@@ -495,7 +512,7 @@ function buildSunkRoads({ scene, world, T }) {
   const lists = { g: [], a: [] };
   for (const r of world.map.roads) {
     if (!r.brenta) continue;
-    const soft = ['path', 'track', 'footway', 'steps', 'cycleway', 'bridleway'].includes(r.t);
+    const soft = !r.paved && ['path', 'track', 'footway', 'steps', 'cycleway', 'bridleway'].includes(r.t); // paved: ciclabili asfaltate (velo_ponte.js)
     const pos = [], uv = [], idx = [];
     let acc = 0, prev = -1;
     for (let k = 1; k < r.pts.length; k++) {
@@ -555,7 +572,8 @@ function buildRoadBridge(ctx) {
   const kit = new Kit(); kit.base = fr.m;
   const rand = mulberry(53);
   // spalle: dove il terreno sotto l'impalcato comincia a scendere
-  const prof = (s) => Math.min(...[-5.5, 0, 5.5, 9.8, 11.4].map((z) => terrainH(...fr.P(s, z))));
+  const rawH = (x, y) => (cellAt(x, y) === OUT ? 0 : terrainH(x, y)); // le spalle stanno dove scende la valle, non il terreno ribassato attorno
+  const prof = (s) => Math.min(...[-5.5, 0, 5.5, 9.8, 11.4].map((z) => rawH(...fr.P(s, z))));
   let sA = 0, sB = L;
   for (let s = 0; s < L; s += 0.5) if (prof(s) < -0.4) { sA = s - 1; break; }
   for (let s = L; s > 0; s -= 0.5) if (prof(s) < -0.4) { sB = s + 1; break; }

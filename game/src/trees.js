@@ -18,8 +18,11 @@ export const TREES = [];
  *     'cedar' (cedri), 'deodar' (cedro piangente), 'bush' (arbusti), 'dead' (albero secco)
  * x, z: coordinate mondo; H: altezza totale (m); o.w: larghezza relativa; o.tint: colore delle foglie; o.y: quota del piede (greto)
  */
+// quota del piede quando chi pianta non la dice: fn(x, z) → quota o null (velo_ponte.js: terreno ribassato verso il Brenta)
+let TREE_GROUND = null;
+export function setTreeGround(fn) { TREE_GROUND = fn; }
 export function addTree(sp, x, z, H, o = {}) {
-  TREES.push({ sp, x, z, y: o.y ?? 0, H, w: o.w ?? 1, tint: new THREE.Color(o.tint ?? 0xffffff) });
+  TREES.push({ sp, x, z, y: o.y ?? TREE_GROUND?.(x, z) ?? 0, H, w: o.w ?? 1, tint: new THREE.Color(o.tint ?? 0xffffff) });
 }
 /** tinta delle foglie a partire da un colore "di chioma": la texture è già verde, quindi la tinta è chiara */
 export function leafTint(hex, light = 0.72) {
