@@ -78,7 +78,18 @@ function makeTex() {
     for (let i = 0; i < 14; i++) { g.fillStyle = `rgba(235,230,220,${0.12 + Math.random() * 0.18})`; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 12 + Math.random() * 40, 6 + Math.random() * 22, 0, 0, 7); g.fill(); } // calce e salnitro
     for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '60,50,40' : '255,250,240'},${Math.random() * 0.12})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
   });
-  return { plaster, brick, kiln, slats, pebble, oldbrick, pavers: paversTex(), herring: herringTex() };
+  // calcestruzzo a vista: grana fine, giunti dei casseri, fori dei distanziatori, colature (tinta dal colore del pezzo)
+  const concrete = tex(256, 256, (g, w, h) => {
+    g.fillStyle = '#f2f1ee'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9000; i++) { const v = Math.random() * 0.09; g.fillStyle = Math.random() < 0.5 ? `rgba(0,0,0,${v})` : `rgba(255,255,255,${v})`; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); }
+    for (let i = 0; i < 22; i++) { g.fillStyle = `rgba(80,76,70,${0.03 + Math.random() * 0.05})`; g.fillRect(Math.random() * w, 0, 3 + Math.random() * 14, h); }
+    g.strokeStyle = 'rgba(60,58,54,0.22)'; g.lineWidth = 1;
+    for (let y = 0; y < h; y += 64) { g.beginPath(); g.moveTo(0, y + 0.5); g.lineTo(w, y + 0.5); g.stroke(); }
+    for (let x = 0; x < w; x += 128) { g.beginPath(); g.moveTo(x + 0.5, 0); g.lineTo(x + 0.5, h); g.stroke(); }
+    g.fillStyle = 'rgba(40,38,36,0.45)'; for (let y = 32; y < h; y += 64) for (let x = 32; x < w; x += 64) { g.beginPath(); g.arc(x, y, 1.5, 0, 7); g.fill(); }
+    for (let i = 0; i < 10; i++) { const x = Math.random() * w, gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(70,62,50,0.16)'); gr.addColorStop(1, 'rgba(70,62,50,0)'); g.fillStyle = gr; g.fillRect(x, 0, 2 + Math.random() * 4, h * (0.3 + Math.random() * 0.7)); }
+  });
+  return { plaster, brick, kiln, slats, pebble, oldbrick, concrete, pavers: paversTex(), herring: herringTex() };
 }
 
 // muro di cinta del cimitero (foto dell'utente): corsi di mattoni vecchi rosati alternati a fasce di ciottoli
@@ -165,7 +176,7 @@ function paversTex() {
 }
 
 // ---------------------------------------------------------------- kit di modellazione
-export const TILE = { plaster: 3, brick: 1.6, pebble: 1.2, pavers: 1.6, herring: 1.6 };
+export const TILE = { plaster: 3, brick: 1.6, pebble: 1.2, pavers: 1.6, herring: 1.6, concrete: 2.5 };
 
 export class Kit {
   constructor() { this.parts = new Map(); this.base = new THREE.Matrix4(); }
@@ -231,14 +242,16 @@ export class Kit {
     this.add(mat, g, color);
   }
 
-  build(scene, mats) {
+  build(scene, mats) { // un materiale che il kit non ha (es. 'concrete', 'paint') ripiega su uno simile invece del bianco predefinito
     for (const [key, list] of this.parts) {
-      const m = new THREE.Mesh(mergeGeometries(list), mats[key] || roadMats()[key]);
+      const m = new THREE.Mesh(mergeGeometries(list), mats[key] || roadMats()[key] || mats[MAT_ALIAS[key]] || mats.matte);
       m.castShadow = key !== 'rdTar' && key !== 'rdPaint'; m.receiveShadow = true;
       E.bridge.bake(m, scene); // statico: convertito una volta e congelato
     }
   }
 }
+
+const MAT_ALIAS = { paint: 'matte', stone: 'plaster', wood: 'matte' };
 
 // Sistema di riferimento di una facciata: origine all'estremo sinistro (visto da fuori),
 // x verso destra lungo il muro, z verso l'esterno.
@@ -1248,6 +1261,7 @@ export function makeMats(T) {
     metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.5, side: THREE.DoubleSide }),
     lead: new THREE.MeshStandardMaterial({ color: '#8d9497', roughness: 0.45, metalness: 0.7, vertexColors: true }),
     brick: new THREE.MeshStandardMaterial({ map: LT.brick, vertexColors: true, roughness: 0.95 }),
+    concrete: new THREE.MeshStandardMaterial({ map: LT.concrete, vertexColors: true, roughness: 0.93 }),
     kiln: new THREE.MeshStandardMaterial({ map: LT.kiln, vertexColors: true, roughness: 0.95 }),
     oldbrick: new THREE.MeshStandardMaterial({ map: LT.oldbrick, vertexColors: true, roughness: 0.96 }),
     leaf: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }),

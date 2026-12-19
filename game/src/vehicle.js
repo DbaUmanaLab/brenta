@@ -361,6 +361,16 @@ export class Vehicle {
     return true;
   }
 
+  // teletrasporto (debug) restando al volante: l'auto si sposta col giocatore, ferma e in piano
+  teleport(x, z) {
+    const y = this.world.groundY(x, z);
+    this.car.position.set(x, y, z);
+    this.car.rotation.x = 0; this.car.rotation.z = 0;
+    this.speed = 0; this.steer = 0;
+    this._syncView();
+    const p = this.player; if (p) { p.pos.set(x, y, z); p.visY = y; }
+  }
+
   // torna davanti a casa (cambi di giornata)
   reset() {
     if (this.driving) this.exit(true);
@@ -494,7 +504,7 @@ export class Vehicle {
     this._syncView();
     // il giocatore viaggia con l'auto
     const p = this.player;
-    p.pos.set(c.x, 0, c.z);
+    p.pos.set(c.x, c.y, c.z); p.visY = c.y; // alla quota dell'auto: la camera sale sui ponti e sui cavalcavia, scendendo si resta sopra
     p.yaw = this.heading;
     p.speed = 0;
     p.noise = 20;

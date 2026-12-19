@@ -343,8 +343,8 @@ export class UI {
       }
     }
     const veh = state.g?.vehicle;
-    if (veh?.driving) veh.exit(true);
-    player.pos.set(x, this.world.groundY(x, z), z);
+    if (veh?.driving) veh.teleport(x, z); // in macchina si resta al volante: si sposta l'auto
+    else player.pos.set(x, this.world.groundY(x, z), z);
     this.closePanel();
     this.input.lock();
     this.toast(`Teletrasporto (debug): x ${x.toFixed(0)}, y ${(-z).toFixed(0)}`, 2500);

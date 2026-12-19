@@ -5355,16 +5355,7 @@ function vrExtras(o) {
     { const p = at(2070, -1, W2 + 70); col.addPolygon(boxPolyRot(p.x, -p.y, 9, 9, Math.atan2(p.q.ty, p.q.tx)), 8); }
     // il piazzale di ghiaia, adagiato sul fondo del cappio, è in velo_ponte.js
   }
-  // torre dell'acqua a fungo (lontana, a est della rampa)
-  {
-    const { x, y } = at(1945, 1, W2 + 110);
-    kit.base = new THREE.Matrix4().makeTranslation(x, 0, -y);
-    const sh = new THREE.CylinderGeometry(1.8, 2.2, 24, 12); sh.translate(0, 12, 0); kit.add('matte', sh, '#c9c9c4');
-    for (let yy = 3; yy < 24; yy += 3) kit.box('dark', '#7a7e82', -1.9, 1.9, yy, yy + 0.25, -1.9, 1.9);
-    const tk = new THREE.CylinderGeometry(7.5, 2.4, 4, 24); tk.translate(0, 26, 0); kit.add('matte', tk, '#d9d9d4');
-    const cp = new THREE.CylinderGeometry(7.6, 7.6, 1.4, 24); cp.translate(0, 28.7, 0); kit.add('matte', cp, '#cfcfca');
-    kit.base = new THREE.Matrix4();
-  }
+  // la torre dell'acqua (torre piezometrica dell'acquedotto) è in velo_svincolo.js
   // testa del ponte: parapetti in cemento
   for (let s = chain.len - 26; s < chain.len - 1; s += 2) for (const sd of [-1, 1]) {
     kit.base = local(s + 1, sd, W2 + 0.9);

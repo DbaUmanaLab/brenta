@@ -286,6 +286,31 @@ export function prepareVeloPonte(map) {
     F = G;
   }
 
+  // ---- ripiano del quartiere a est (foto l1_Js, e1_Esw, recinto della torre visto dalla rampa): case, vie e recinto
+  //      dell'acquedotto stanno 1,25 m sotto via Velo e le rampe, che ci scendono con le loro scarpate; il ripiano
+  //      risale a 0 verso est (x -1290..-1255), al bordo nord della griglia (y 140..164) e a sud (y -110..-128)
+  const PLAT = [[-1352, -128], [-1250, -128], [-1250, 166], [-1480, 166], [-1472, 128], [-1454, 104], [-1424, 80], [-1408, 46], [-1393, 4], [-1376, -50], [-1360, -100]];
+  const platAt = VP.platAt = (x, y) => {
+    if (!pip(x, y, PLAT)) return 0;
+    let de = 1e9; for (let k = 0; k < PLAT.length; k++) { const a = PLAT[k], b = PLAT[(k + 1) % PLAT.length], dx = b[0] - a[0], dy = b[1] - a[1], u = c01(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy)); de = Math.min(de, Math.hypot(x - a[0] - dx * u, y - a[1] - dy * u)); }
+    return -1.25 * sm(0, 6, de) * (1 - sm(-1290, -1255, x)) * (1 - sm(140, 164, y)) * sm(-128, -110, y);
+  };
+  for (let i = I0; i <= I1; i++) for (let j = J0; j <= J1; j++) { const v = vid(i, j), h = platAt(vx(j), vy(i)); if (h < F[v]) F[v] = h; }
+  // le vie del quartiere seguono il ripiano: tagliate al confine (x -1250, y 166), il tratto dentro lo disegna brenta.js adagiato
+  const inPlat = (p) => p[0] <= -1250 && p[1] <= 166 && pip(p[0], p[1], PLAT);
+  const splitTown = (r) => {
+    const P = r.pts, parts = []; let cur = [P[0]], st = inPlat(P[0]);
+    for (let k = 1; k < P.length; k++) { const a = P[k - 1], b = P[k], sb = inPlat(b);
+      if (sb !== st) { let lo = 0, hi = 1; for (let it = 0; it < 24; it++) { const m = (lo + hi) / 2, q = [a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m]; if (inPlat(q) === st) lo = m; else hi = m; }
+        const c = [Math.round((a[0] + (b[0] - a[0]) * lo) * 100) / 100, Math.round((a[1] + (b[1] - a[1]) * lo) * 100) / 100]; cur.push(c); parts.push([st, cur]); cur = [c]; st = sb; }
+      cur.push(b); }
+    parts.push([st, cur]);
+    const ins = parts.filter(([i, q]) => i && q.length > 1), outs = parts.filter(([i, q]) => !i && q.length > 1);
+    if (!outs.length) { r.brenta = r.sunk = r.town = true; return; }
+    r.pts = outs[0][1]; for (const [, q] of outs.slice(1)) map.roads.push({ ...r, pts: q });
+    for (const [, q] of ins) map.roads.push({ ...r, pts: q, brenta: true, sunk: true, town: true });
+  };
+
   // ---- sorgenti: strade e edifici che tengono la loro quota (riporto o scavo attorno)
   const SRC = [];
   const profile = (P, ctrl) => { // quota per vertice interpolando i punti di controllo lungo la polilinea
@@ -305,6 +330,7 @@ export function prepareVeloPonte(map) {
       SRC.push({ pts: P, lv: profile(P, [[...P[0], a], [...P[P.length - 1], b]]), e: r.w / 2 + 0.6, k: 1 / 1.6, cut: true }); r.brenta = r.sunk = true; return;
     }
     if (r.name === 'Via Angelo Velo' || ['trunk', 'trunk_link', 'secondary', 'primary'].includes(r.t)) { SRC.push({ pts: r.pts, lv: null, e: Math.max(r.w / 2, 3.6) + 1.7, k: 1 / 1.6, zero: true }); return; }
+    if (['residential', 'unclassified', 'living_street', 'service'].includes(r.t) && r.pts.some((p) => platAt(p[0], p[1]) < -0.3)) { splitTown(r); return; }
     if (['residential', 'unclassified', 'living_street', 'service', 'tertiary'].includes(r.t) && !sunkSet.has(idx)) SRC.push({ pts: r.pts, lv: null, e: r.w / 2 + 1.5, k: 1 / 2.5 });
   });
   SRC.push({ pts: chain.p, lv: null, e: 3.6 + 1.8, k: 1 / 1.6, zero: true });
@@ -323,7 +349,7 @@ export function prepareVeloPonte(map) {
   for (const bd of map.buildings) {
     if (!bd.poly.some(inS)) continue;
     let cx = 0, cy = 0; for (const p of bd.poly) { cx += p[0]; cy += p[1]; } cx /= bd.poly.length; cy /= bd.poly.length;
-    if (nearChain([cx, cy], 34)) { ZB.push(bd); SRC.push({ pts: [...bd.poly, bd.poly[0]], lv: null, e: 1.5, k: 1 / 2, poly: bd.poly }); }
+    if (nearChain([cx, cy], 34) && !(platAt(cx, cy) < -0.3)) { ZB.push(bd); SRC.push({ pts: [...bd.poly, bd.poly[0]], lv: null, e: 1.5, k: 1 / 2, poly: bd.poly }); }
   }
 
   // ---- quote finali: base, riporti, scavi, poi di nuovo il rilevato di via Velo
@@ -771,37 +797,37 @@ function overpassLot(o) {
       return cols; });
     sheet(o, rows, 'grass', 0.02, '#5a6c36');
     for (const Wl of walls) for (let k = 1; k < Wl.length; k++) { const [x0, y0, t0, f0] = Wl[k - 1], [x1, y1, t1, f1] = Wl[k], tp = (t0 + t1) / 2, ft = Math.min(f0, f1);
-      bar(kit, 'concrete', '#b4afa4', [x0, (tp + ft) / 2, -y0], [x1, (tp + ft) / 2, -y1], 0.35, tp - ft); bar(kit, 'concrete', '#c8c3b8', [x0, tp + 0.05, -y0], [x1, tp + 0.05, -y1], 0.45, 0.1);
+      bar(kit, 'concrete', '#94928c', [x0, (tp + ft) / 2, -y0], [x1, (tp + ft) / 2, -y1], 0.35, tp - ft); bar(kit, 'concrete', '#a4a29c', [x0, tp + 0.05, -y0], [x1, tp + 0.05, -y1], 0.45, 0.1);
       col.addPolygon([[x0, -y0], [x1, -y1], [x1 + 0.1, -y1 + 0.1], [x0 + 0.1, -y0 + 0.1]], tp - ft, null, null); }
   }
   // impalcato: soletta, travi a cassone, cordoli e veletta; spalle con muri d'ala che chiudono la scarpata
-  const SP = S.filter(span), conc = '#bdb8ad', concD = '#a8a398';
+  const SP = S.filter(span), conc = '#9e9c96', concD = '#8c8a84';
   const sp0 = S.filter((p) => p.t <= s0).pop(), sp1 = S.find((p) => p.t >= s1);
   const DK = [sp0, ...SP, sp1].filter(Boolean);
   for (let k = 1; k < DK.length; k++) { const a = DK[k - 1], b = DK[k], A = (d, z) => [...off(a, d), a.h + z], B = (d, z) => [...off(b, d), b.h + z], W3 = (p) => [p[0], p[2], -p[1]];
     bar(kit, 'concrete', conc, W3(A(0, -0.25)), W3(B(0, -0.25)), 2 * hw + 0.3, 0.5); // soletta
     for (const d of [-hw * 0.62, 0, hw * 0.62]) bar(kit, 'concrete', concD, W3(A(d, -1.05)), W3(B(d, -1.05)), 1.4, 1.1); // cassoni
-    for (const sd of [-1, 1]) { bar(kit, 'concrete', '#cfcac0', W3(A(sd * (hw - 0.05), 0.15)), W3(B(sd * (hw - 0.05), 0.15)), 0.6, 0.5); // cordolo
-      bar(kit, 'concrete', '#c6c1b6', W3(A(sd * (hw + 0.2), -0.25)), W3(B(sd * (hw + 0.2), -0.25)), 0.12, 1.1); } // veletta
+    for (const sd of [-1, 1]) { bar(kit, 'concrete', '#a8a6a0', W3(A(sd * (hw - 0.05), 0.15)), W3(B(sd * (hw - 0.05), 0.15)), 0.6, 0.5); // cordolo
+      bar(kit, 'concrete', '#a09e98', W3(A(sd * (hw + 0.2), -0.25)), W3(B(sd * (hw + 0.2), -0.25)), 0.12, 1.1); } // veletta
   }
   for (const p of [sp0, sp1]) { if (!p) continue;
     const away = p === sp0 ? -1 : 1, g0 = Math.min(ovBase(...off(p, 0)), ovBase(...off(p, hw)), ovBase(...off(p, -hw))), run = (p.h + 1.8) * slope, a = Math.atan2(p.ty, p.tx);
     const sh = new THREE.Shape(); sh.moveTo(-(hw + run), g0 - 0.6); sh.lineTo(-(hw + run), g0 + 0.3); sh.lineTo(-hw - 0.4, p.h + 0.4); sh.lineTo(hw + 0.4, p.h + 0.4); sh.lineTo(hw + run, g0 + 0.3); sh.lineTo(hw + run, g0 - 0.6); sh.closePath();
     const g = new THREE.ExtrudeGeometry(sh, { depth: 0.7, bevelEnabled: false }); // x locale = sinistra, y = quota, z = verso
     const M = new THREE.Matrix4().makeBasis(new THREE.Vector3(-p.ty * away, 0, -p.tx * away), new THREE.Vector3(0, 1, 0), new THREE.Vector3(p.tx * away, 0, -p.ty * away)).setPosition(p.x, 0, -p.y);
-    g.applyMatrix4(M); g.translate(-p.tx * away * 0.7, 0, p.ty * away * 0.7); kit.add('concrete', g, '#c2bdb2');
+    g.applyMatrix4(M); g.translate(-p.tx * away * 0.7, 0, p.ty * away * 0.7); kit.add('concrete', g, '#9c9a94');
     // paramento della spalla sotto l'impalcato e banchina d'appoggio
     const [fx, fy] = [p.x + p.tx * away * 0.3, p.y + p.ty * away * 0.3];
     kit.base = new THREE.Matrix4().makeRotationY(a).setPosition(fx, 0, -fy);
-    kit.box('concrete', '#b3aea3', -0.5, 0.5, g0 - 0.6, p.h - 1.6, -hw - 0.6, hw + 0.6);
-    kit.box('concrete', '#c9c4b9', -0.9, 0.9, p.h - 1.75, p.h - 1.6, -hw - 0.3, hw + 0.3);
+    kit.box('concrete', '#93918b', -0.5, 0.5, g0 - 0.6, p.h - 1.6, -hw - 0.6, hw + 0.6);
+    kit.box('concrete', '#a5a39d', -0.9, 0.9, p.h - 1.75, p.h - 1.6, -hw - 0.3, hw + 0.3);
     kit.base = new THREE.Matrix4();
     col.addPolygon(boxPolyRot(fx, -fy, 0.6, hw + run, a), p.h + 0.4, null, [g0 - 1, p.h - 0.5]);
   }
   // pila: due fusti tondi e pulvino nello spartitraffico, nel verso delle carreggiate
   for (const pr of OV.piers) { const p = S.reduce((b, q) => (Math.abs(q.t - pr.t) < Math.abs(b.t - pr.t) ? q : b)), g0 = ovBase(p.x, p.y);
-    for (const d of [-hw * 0.5, hw * 0.5]) { const [x, y] = off(p, d), c = new THREE.CylinderGeometry(0.55, 0.6, p.h - 1.6 - g0 + 0.3, 20); c.translate(x, (p.h - 1.6 + g0 - 0.3) / 2, -y); kit.add('concrete', c, '#bab5aa'); col.addPolygon(boxPolyRot(x, -y, 0.6, 0.6, 0), p.h - 1.6, null, [g0 - 1, p.h - 1.6]); }
-    const [a0, a1] = [off(p, -hw + 0.4), off(p, hw - 0.4)]; bar(kit, 'concrete', '#c4bfb4', [a0[0], p.h - 1.9, -a0[1]], [a1[0], p.h - 1.9, -a1[1]], 1.4, 0.7);
+    for (const d of [-hw * 0.5, hw * 0.5]) { const [x, y] = off(p, d), c = new THREE.CylinderGeometry(0.55, 0.6, p.h - 1.6 - g0 + 0.3, 20); c.translate(x, (p.h - 1.6 + g0 - 0.3) / 2, -y); kit.add('concrete', c, '#9a9892'); col.addPolygon(boxPolyRot(x, -y, 0.6, 0.6, 0), p.h - 1.6, null, [g0 - 1, p.h - 1.6]); }
+    const [a0, a1] = [off(p, -hw + 0.4), off(p, hw - 0.4)]; bar(kit, 'concrete', '#a19f99', [a0[0], p.h - 1.9, -a0[1]], [a1[0], p.h - 1.9, -a1[1]], 1.4, 0.7);
   }
   // guardrail a doppia onda sul rilevato, ringhiera da ponte sull'impalcato
   const GR = w / 2 + 0.9;
@@ -830,23 +856,7 @@ function overpassLot(o) {
   { const p = S.reduce((b, q) => (Math.abs(q.t - (OV.tE - 14)) < Math.abs(b.t - (OV.tE - 14)) ? q : b)), [x, y] = off(p, w / 2 + 1.0);
     o.pole?.(x, y, p.tx, p.ty, ['noEntry'], 1.9, { y0: p.h, force: true }); }
 
-  // ---------------------------------------------------------------- torre piezometrica dell'acquedotto (v1700, v1784, v1868)
-  { const x = -1446, y = 159, g = groundY(x, -y), R = 3.3, NC = 8, HT = 27;
-    kit.add('concrete', new THREE.CylinderGeometry(R + 1.2, R + 1.4, 0.6, 24).translate(x, g + 0.3, -y), '#b9b5ac');
-    const cp = []; for (let k = 0; k < NC; k++) { const a = (k / NC) * Math.PI * 2; cp.push([x + R * Math.cos(a), y + R * Math.sin(a)]); }
-    for (const [cx, cy] of cp) { kit.add('concrete', new THREE.CylinderGeometry(0.28, 0.32, HT, 10).translate(cx, g + HT / 2, -cy), '#dcdad3'); col.addPolygon(boxPolyRot(cx, -cy, 0.35, 0.35, 0), HT); }
-    kit.add('concrete', new THREE.CylinderGeometry(1.0, 1.0, HT, 16).translate(x, g + HT / 2, -y), '#cfccc4'); // canna delle condotte e della scala
-    for (let hh = 4.5; hh < HT; hh += 4.5) for (let k = 0; k < NC; k++) { const a = cp[k], b = cp[(k + 1) % NC]; bar(kit, 'concrete', '#d6d3cb', [a[0], g + hh, -a[1]], [b[0], g + hh, -b[1]], 0.35, 0.5); }
-    const yb = g + HT;
-    kit.add('concrete', new THREE.CylinderGeometry(7.2, R + 0.6, 3.6, 40).translate(x, yb + 1.8, -y), '#d9d7d0'); // fondo a tronco di cono
-    kit.add('concrete', new THREE.CylinderGeometry(7.4, 7.4, 3.4, 40).translate(x, yb + 5.3, -y), '#e6e4de'); // vasca
-    kit.add('dark', new THREE.CylinderGeometry(7.43, 7.43, 0.55, 40, 1, true).translate(x, yb + 5.6, -y), '#3e4448'); // nastro di finestrelle
-    for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; kit.add('concrete', new THREE.BoxGeometry(0.22, 0.56, 0.12).translate(x + 7.47 * Math.cos(a), yb + 5.6, -(y + 7.47 * Math.sin(a))), '#e6e4de'); }
-    kit.add('concrete', new THREE.CylinderGeometry(7.6, 7.6, 0.3, 40).translate(x, yb + 7.1, -y), '#cfcdc6'); // cornicione
-    kit.add('concrete', new THREE.CylinderGeometry(3.2, 6.8, 1.0, 40).translate(x, yb + 7.75, -y), '#d4d2cb'); // copertura
-    kit.add('concrete', new THREE.CylinderGeometry(1.5, 1.5, 1.6, 20).translate(x, yb + 9.0, -y), '#dddbd4'); // lanterna
-    kit.add('metal', new THREE.CylinderGeometry(0.03, 0.03, 3.5, 6).translate(x, yb + 11.5, -y), '#7a7e82'); // antenna
-    kit.add('dark', new THREE.BoxGeometry(0.9, 2.1, 0.12).translate(x, g + 1.05, -(y - 1.02)), '#4a4f52'); }
+  // la torre piezometrica dell'acquedotto è in velo_svincolo.js
 }
 // cumulo di siepe libera (lauro, bosso) su base piatta
 function hedgeBlob(kit, x, y, g, rx, rz, h, c) {
