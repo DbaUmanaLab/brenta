@@ -2408,9 +2408,6 @@ const VR_SPECS = {
   367670334: { h: 8.9, floors: 3, wall: '#e3d3a8', trim: '#efe6cc', shutter: '#6a4a30', shutterType: 'wood', ...VR_ROOF },
   367675126: { h: 9.0, floors: 3, groundH: 2.8, wall: '#e3c48e', trim: '#efdcb8', shutter: '#6a4a30', shutterType: 'wood', ...VR_ROOF, roofCol: '#8a5a44', chimneys: 2 },
   367673517: { h: 8.5, floors: 3, groundH: 2.8, wall: '#c86a62', trim: '#f2e4dc', shutter: '#6a4a30', shutterType: 'roller', longBalcony: [1, 2], railCol: '#f2f2ee', ...VR_ROOF, decorate: vrBand('#f2e8dc', 5.9, 6.3) },
-  367673159: { h: 10.3, floors: 3, groundH: 3.0, wall: '#ecd86a', trim: '#f4ecc0', shutter: '#3a5aa8', shutterType: 'roller', balcony: true, railCol: '#2a2a28', ...VR_ROOF, eave: 1.0, decorate: vrBand('#c0508a', 0, 3.0) },
-  367670283: { h: 10.1, floors: 3, groundH: 3.0, wall: '#ecd86a', trim: '#f4ecc0', shutter: '#3a5aa8', shutterType: 'roller', balcony: true, railCol: '#2a2a28', ...VR_ROOF, eave: 1.0, decorate: vrBand('#c0508a', 0, 3.0) },
-  367669909: { h: 7.0, floors: 2, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#e8b06a', trim: '#f2dcc0', shutter: '#6a4a30', shutterType: 'roller', ...VR_ROOF },
   367675542: { h: 7.4, floors: 2, wall: '#ead27a', trim: '#f4e8c0', shutter: '#6a4a30', shutterType: 'roller', ...VR_ROOF },
 };
 const VR_CUSTOM = {
