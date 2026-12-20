@@ -539,7 +539,7 @@ export function buildCapitello({ kit, scene, world, col, texPlane, canvasTex }) 
     for (const [u, v] of [[34.0, 4.8], [35.6, 6.2], [36.0, 8.6]]) bush(...at(F, u, v), 0.5 + rnd() * 0.3, 0.5, '#6a7a3a', 0.6);
     flat(F, 28.5, 33.2, 0.6, 6.6, 0, 0.06, '#a6a299'); // cemento davanti al portone grigio
     // vasi fioriti lungo la ringhierina del giardino accanto (via Barina)
-    for (let k = 0; k < 6; k++) pot(58.6 + k * 1.3, -521.6, ['#d8506a', '#f0f0f0', '#e87a3a'][k % 3]);
+    for (let k = 0; k < 4; k++) pot(58.6 + k * 1.3, -521.6, ['#d8506a', '#f0f0f0', '#e87a3a'][k % 3]);
     done('H49', [R, RS]);
   }
 

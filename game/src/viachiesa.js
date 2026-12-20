@@ -3640,16 +3640,7 @@ function orangeFlags(kit, d) { // facciata grigia con le losanghe arancioni (Bar
   for (let x = 0; x < L; x += 4.6) kit.box('matte', '#cfc5b2', x, x + 0.6, 0, groundH, 0, 0.06); // pilastri rivestiti in blocchi di pietra
 }
 const floorBands = (c) => (kit, d) => { const { L, groundH, floorH } = d; for (const y of [groundH, groundH + floorH]) kit.box('matte', c, -0.05, L + 0.05, y - 0.06, y + 0.12, 0, 0.07); };
-function barMadonnina(kit, d) { // il bar del borgo: tendone in tela terracotta su tutta la facciata, veranda vetrata al primo piano
-  const { L, groundH, F, ctx } = d;
-  for (let k = 0; k < Math.floor((L - 0.6) / 0.5); k++) { const g = new THREE.BoxGeometry(0.5, 0.04, 2.2); g.rotateX(0.32); g.translate(0.55 + k * 0.5, groundH - 0.2, 1.05); kit.add('matte', g, k % 2 ? '#c8643f' : '#d0704a'); }
-  kit.box('matte', '#b85a3a', 0.3, L - 0.3, groundH - 0.95, groundH - 0.65, 2.12, 2.16); // mantovana
-  for (const x of [0.4, L - 0.4]) kit.box('metal', '#5a4a3a', x - 0.03, x + 0.03, 0, groundH - 0.6, 2.05, 2.11);
-  kit.box('glass', '#a9bcc4', L * 0.62, L - 0.4, groundH + 0.3, groundH + 2.6, 0, 1.6); // veranda vetrata
-  for (let x = L * 0.62; x <= L - 0.39; x += 0.9) kit.box('metal', '#e8e8e4', x - 0.03, x + 0.03, groundH + 0.3, groundH + 2.65, 1.57, 1.63);
-  kit.box('metal', '#e8e8e4', L * 0.62, L - 0.4, groundH + 2.6, groundH + 2.7, 0, 1.65);
-  ctx.sign(F, L * 0.3, groundH + 0.45, 0.12, 2.6, 0.55, 'BAR', { bg: '#f4efe4', fg: '#8a2a1a', font: 'bold 70px Georgia' });
-}
+// bar del borgo (tendone, veranda): barina.js
 function shrineNiche(kit, d) { /* vedi barinaEstExtras: nicchia sul pilastro */ void kit; void d; }
 
 const leanTo = (c) => (kit, d) => { // tettoia in lamiera aggraffata su pali, chiusa da teli ombreggianti neri
@@ -3665,14 +3656,11 @@ const brickPiers = (c) => (kit, d) => { const { L } = d, np = Math.max(1, Math.r
 const BP_SPECS = {
   // ---------------------------------------------------------------- via Barina, centro del borgo (lato sud: schiera continua)
   // 367670830 (palazzina gialla accanto alla pasticceria): capitello.js
+  // 367676190 (bar), 367674447 (ala est del bar), 367675023, 367675261 (case di fronte al bar): barina.js
   367676268: { h: 9.6, floors: 3, wall: '#efe8d6', trim: '#f2ead2', shutter: '#355443', shutterType: 'wood', grates: true, roof: 'hip', roofCol: '#9a5c44', eave: 0.5, pitch: 0.28 },
   367671026: { h: 2.9, floors: 1, wall: '#efe8d6', trim: '#f2ead2', shutter: '#355443', shutterType: 'wood', roof: 'gable', roofCol: '#9a5c44', eave: 0.3, pitch: 0.3 },
-  367675023: { h: 7.2, floors: 2, groundH: 3.6, ground: 'shops', noShopSigns: true, wall: '#ece6d8', trim: '#d6cfc0', plinth: '#d6cfc0', shutter: '#7a4a33', shutterType: 'roller', longBalcony: [1], railCol: '#4a4a4a', roof: 'flat', roofCol: '#6a6a68', decorate: rollShutters },
   367673460: { h: 7.0, floors: 2, wall: '#ece6d8', trim: '#d6cfc0', shutter: '#7a4a33', shutterType: 'roller', roof: 'flat', roofCol: '#6a6a68' },
   367676056: { h: 9.8, floors: 3, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#e8a95a', trim: '#f2dcc0', shutter: '#7a4a33', shutterType: 'roller', longBalcony: [1, 2], railCol: '#3a3a3a', roof: 'hip', roofCol: '#9a5c44', eave: 0.7, pitch: 0.3, decorate: awningFront('#3d5a3a') },
-  367676190: { h: 7.8, floors: 2, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#f0ece4', trim: '#f6f2ea', frame: '#6a4a30', shutter: '#6a4a30', shutterType: 'wood', longBalcony: [1], railCol: '#2e2e2c', roof: 'hip', roofCol: '#b5583f', eave: 0.8, pitch: 0.32, chimneys: 1, decorate: barMadonnina },
-  367675261: { h: 9.6, floors: 3, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#eaa560', trim: '#d8d0c0', plinth: '#d8d0c0', shutter: '#7d4c35', shutterType: 'roller', longBalcony: [1, 2], railCol: '#2e2e2c', ac: 0.8, roof: 'hip', roofCol: '#9a5c44', eave: 0.6, pitch: 0.28, decorate: awningFront('#3d5a3a') },
-  367674447: { h: 8.2, floors: 2, groundH: 3.2, ground: 'garage', garage: '#3a3a3a', garages: 2, wall: '#efe9df', trim: '#f6f2ea', shutter: '#7a4a33', shutterType: 'roller', roof: 'hip', roofCol: '#a85a40', eave: 0.8, pitch: 0.32, chimneys: 1, decorate: bpAwnings('#c87040', '#e8a070', true) },
   367672836: { h: 9.6, floors: 3, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#a8a8a6', trim: '#cfc5b2', shutter: '#7a4a33', shutterType: 'roller', grates: true, longBalcony: [1, 2], railCol: '#3a3a3a', roof: 'hip', roofCol: '#8f5a46', eave: 0.6, pitch: 0.28, decorate: combine(orangeFlags, awningFront('#8a8c8e')) },
   367673740: { h: 9.6, floors: 3, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#a3a5a6', top: '#eaa864', trim: '#cfc5b2', shutter: '#7a4a33', shutterType: 'roller', grates: true, longBalcony: [1, 2], railCol: '#3a3a3a', ac: 0.9, roof: 'hip', roofCol: '#8f5a46', eave: 0.6, pitch: 0.28, decorate: combine(orangeFlags, passage(-4.4, 3.5)) },
   367670996: { h: 7.2, floors: 2, wall: '#a8a8a6', trim: '#cfc5b2', shutter: '#7a4a33', shutterType: 'roller', roof: 'hip', roofCol: '#8f5a46', eave: 0.5, pitch: 0.28 },
@@ -3895,10 +3883,7 @@ function barinaOvestExtras(o) {
   flat(2, 22, -1, W2, W2 + 1.2, '#9a8478');
   for (let s = 2; s < 22; s += 1) { kit.base = local(s, -1, W2); kit.box('matte', '#c9c6c0', 0, 1, 0, 0.12, -0.08, 0.08); kit.box('matte', '#9a8478', 0, 1, 0, 0.12, 0.08, 1.2); } I();
   flat(4, 130, 1, W2, W2 + 1.1, '#a9a6a0');
-  // piazzale asfaltato del bar con le fioriere, auto in sosta
-  flat(26, 47, -1, W2, W2 + 16, '#5f5f61', 0.075);
-  for (let s = 27; s < 46; s += 2) { kit.base = local(s, -1, W2 + 0.6); kit.box('matte', '#b8b2a6', -0.4, 0.4, 0, 0.55, -0.3, 0.3); I(); const p = at(s, -1, W2 + 0.6); tryTree(p.x, p.y, (px, pz) => addTree('bush', px, pz, 1.3, { tint: leafTint('#4a7a34', 0.6), w: 0.9 })); }
-  for (const [s, off] of [[30, 8], [34, 8], [38, 8], [42, 12]]) car(s, -1, W2 + off, true);
+  // piazzale in ghiaia del bar, fioriere, tavolini, auto, recinzioni e cancelli: barina.js
   // banchina in ghiaia chiara sul lato nord con le auto parcheggiate, magnolia
   flat(47, 130, -1, W2, W2 + 2.6, '#b9ae98');
   for (const s of [58, 66, 84, 101, 117]) car(s, -1, W2 + 1.3, false);
@@ -7025,9 +7010,9 @@ const STREETS = [
       { sd: 1, s0: 312, s1: 322, style: 'rustRail' },                 // cancellata in ferro battuto a riccioli
       { sd: 1, s0: 322, s1: 334, style: 'modern' },
       { sd: -1, s0: 0, s1: 10, style: 'none' },                       // negozio d'angolo: capitello.js
-      { sd: -1, s0: 10, s1: 22, style: 'pipeRail' },                  // ringhierina zincata sul giardino
-      { sd: -1, s0: 22, s1: 47, style: 'none' },                      // piazzale del bar
-      { sd: -1, s0: 47, s1: 132, style: 'hedge' },                    // lauro sui muretti dietro la banchina in ghiaia
+      { sd: -1, s0: 10, s1: 14, style: 'pipeRail' },                  // ringhierina zincata sul giardino
+      { sd: -1, s0: 14, s1: 53, style: 'none' },                      // ingresso lastricato, piazzale del bar, passo carraio: barina.js
+      { sd: -1, s0: 53, s1: 132, style: 'hedge' },                    // lauro sui muretti dietro la banchina in ghiaia
       { sd: -1, s0: 132, s1: 178, style: 'concrete' },                // muretti grigi con la ringhiera scura, cedro e pioppi
       { sd: -1, s0: 178, s1: 236, style: 'mesh' },
       { sd: -1, s0: 236, s1: 258, style: 'none' },                    // piazzale delle macchine da giardino
