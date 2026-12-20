@@ -13,6 +13,7 @@ import { buildDante, danteWestEdge } from './dante.js';
 import { buildDanteSud } from './dantesud.js';
 import { buildDanteNord } from './dantenord.js';
 import { buildFarmacia } from './farmacia.js';
+import { buildCapitello } from './capitello.js';
 import { buildMarconi } from './marconi.js';
 import { buildNichele } from './nichele.js';
 import { buildFornaci } from './fornaci.js';
@@ -1633,6 +1634,7 @@ export function buildCivic(scene, world, T) {
   buildDanteSud({ kit, scene, world, col, texPlane, canvasTex }); // corte dietro i negozi e case verso la ferrovia (dantesud.js)
   buildDanteNord({ kit, scene, world, col, texPlane, canvasTex }); // via Dante dal passaggio a livello a via Kennedy (dantenord.js)
   buildFarmacia({ kit, scene, world, col, texPlane, canvasTex }); // parcheggio e palazzine della farmacia, villa crema, rampa (farmacia.js)
+  buildCapitello({ kit, scene, world, col, texPlane, canvasTex }); // fine di via Dante e case davanti al capitello (capitello.js)
   buildMarconi({ kit, scene, world, col, texPlane, canvasTex }); // via Marconi, tratto urbano (marconi.js)
   buildNichele({ kit, scene, world, col, texPlane, canvasTex }); // farmacia e centro medico su via Roma, accanto all'asilo (nichele.js)
   buildFornaci({ kit, scene, world, col, texPlane, canvasTex }); // via Roma sud fra via Fornaci e la posta (fornaci.js)

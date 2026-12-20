@@ -1169,17 +1169,12 @@ const DT_SPECS = {
   367672257: { h: 8.1, floors: 2, wall: '#f1efe9', trim: '#f8f6f0', shutter: '#7a5a3c', shutterType: 'roller', longBalcony: [1], railCol: '#2e2e2c', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.3 },
   367672111: { h: 9.6, floors: 3, wall: '#f1efe9', trim: '#f8f6f0', shutter: '#7a5a3c', shutterType: 'roller', longBalcony: [1, 2], railCol: '#2e2e2c', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.3 },
   367671272: { h: 7.8, floors: 2, groundH: 3.2, ground: 'portico', porticoPlain: true, wall: '#cf6e45', trim: '#c86a42', shutter: '#2a2522', closed: 0, roof: 'gable', roofCol: '#6a6a66', eave: 0.6, pitch: 0.35 }, // casa in costruzione (B_376)
-  367675249: { h: 9.5, floors: 3, wall: '#f2f0ea', trim: '#faf8f2', shutter: '#e0b22a', shutterType: 'wood', longBalcony: [1, 2], railCol: '#3e5a40', roof: 'gable', roofCol: '#8a5a40', eave: 1.0, pitch: 0.38 },
-  367673250: { h: 8.5, floors: 2, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#efe6d2', trim: '#f6f0e2', shutter: '#e9e4da', shutterType: 'roller', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3, decorate: awningFront('#e8dfc8') },
-  367673176: { h: 8, floors: 2, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#efe6d2', trim: '#f6f0e2', shutter: '#e9e4da', shutterType: 'roller', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3, decorate: awningFront('#e8dfc8') },
-  367675858: { h: 10.1, floors: 3, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#eeeae2', trim: '#f6f4ee', shutter: '#9a5a3c', shutterType: 'roller', roof: 'hip', roofCol: '#8f5a46', eave: 0.8, pitch: 0.28, decorate: awningFront('#d8d2c2') },
-  367674873: { h: 9.4, floors: 3, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#e9d9b0', trim: '#f2e8d0', shutter: '#6a4a30', shutterType: 'wood', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3, decorate: dtBarFront },
-  367674311: { h: 9.5, floors: 3, wall: '#d9c27a', trim: '#e8dcb4', shutter: '#6a4a30', shutterType: 'wood', closed: 0.4, roof: 'hip', roofCol: '#9a5c44', eave: 0.6, pitch: 0.3 }, // vecchia casa gialla di via Barina (B_560)
   // lato ovest (destra andando verso sud)
   367676015: { h: 8.7, floors: 2, groundH: 3.8, ground: 'showroom', frame: '#3a3f44', wall: '#e6a888', trim: '#f2dccb', shutter: '#7a4a3a', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
   367675894: { h: 9.6, floors: 3, wall: '#e39a73', trim: '#f2d8c6', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
   // 367674564 (villa liberty salmone col giardino): dantesud.js
   // 367675183 (villa crema degli appartamenti): farmacia.js
+  // fine della via verso il capitello (367675249, 367673250, 367673176, 367675858, 367674873, 367674311 e le altre): capitello.js
 };
 
 function modernLamp(kit, x, y, tx, ty, sd) { // palo dritto con armatura piatta (F_078-F_276)
@@ -1314,7 +1309,7 @@ function danteExtras({ kit, ctx, col, rand, pole, tryTree, inBuilding, chain, W2
   // --- alberi delle foto
   const r = mulberry(91);
   // (fra il passaggio a livello e via Kennedy gli alberi dei giardini sono in dantenord.js)
-  for (const [s, sd] of [[402, -1], [408, -1], [440, -1]]) { const { x, y } = at(s, sd, W2 + 4.5); tryTree(x, y, (px, pz) => palm(kit, px, pz, r, 5 + r() * 2.5)); }
+  for (const [s, sd] of [[402, -1], [408, -1]]) { const { x, y } = at(s, sd, W2 + 4.5); tryTree(x, y, (px, pz) => palm(kit, px, pz, r, 5 + r() * 2.5)); }
 
   // --- segnaletica
   const facing = (s, sd, off, back) => { const { q, x, y } = at(s, sd, off); return [x, y, back ? q.tx : -q.tx, back ? q.ty : -q.ty]; };
@@ -3669,7 +3664,7 @@ const stoneBand = (c) => (kit, d) => { const { L } = d; kit.box('matte', c, L * 
 const brickPiers = (c) => (kit, d) => { const { L } = d, np = Math.max(1, Math.round(L / 3.0)); for (let i = 0; i <= np; i++) { const px = Math.min(L - 0.35, Math.max(0.35, i * L / np)); kit.box('brick', '#ffffff', px - 0.38, px + 0.38, 0, 2.6, -0.02, 0.04); kit.box('matte', c, px - 0.4, px + 0.4, 2.6, 2.7, -0.02, 0.06); } };
 const BP_SPECS = {
   // ---------------------------------------------------------------- via Barina, centro del borgo (lato sud: schiera continua)
-  367670830: { h: 9.4, floors: 3, wall: '#ece6d7', top: '#e3c27a', trim: '#f2ead2', shutter: '#2f4b3a', shutterType: 'wood', grates: true, roof: 'hip', roofCol: '#8a6a5a', eave: 0.5, pitch: 0.26 },
+  // 367670830 (palazzina gialla accanto alla pasticceria): capitello.js
   367676268: { h: 9.6, floors: 3, wall: '#efe8d6', trim: '#f2ead2', shutter: '#355443', shutterType: 'wood', grates: true, roof: 'hip', roofCol: '#9a5c44', eave: 0.5, pitch: 0.28 },
   367671026: { h: 2.9, floors: 1, wall: '#efe8d6', trim: '#f2ead2', shutter: '#355443', shutterType: 'wood', roof: 'gable', roofCol: '#9a5c44', eave: 0.3, pitch: 0.3 },
   367675023: { h: 7.2, floors: 2, groundH: 3.6, ground: 'shops', noShopSigns: true, wall: '#ece6d8', trim: '#d6cfc0', plinth: '#d6cfc0', shutter: '#7a4a33', shutterType: 'roller', longBalcony: [1], railCol: '#4a4a4a', roof: 'flat', roofCol: '#6a6a68', decorate: rollShutters },
@@ -6356,6 +6351,7 @@ const STREETS = [
       { sd: 1, s0: 353, s1: 427, style: 'none' },                     // parcheggio, palazzine della farmacia, villa crema: farmacia.js
       { sd: -1, s0: 372, s1: 392, style: 'construction', gate: false }, // B_376
       { sd: 1, s0: 427, s1: 508, style: 'fieldMesh', gate: false },     // campi (B_461-B_504)
+      { sd: -1, s0: 427, s1: 999, style: 'none' },                    // case fino al capitello: capitello.js
     ],
     zebraS: [205, 358],
     junctionFrom: 20,
@@ -7028,7 +7024,8 @@ const STREETS = [
       { sd: 1, s0: 290, s1: 312, style: 'whiteRail' },
       { sd: 1, s0: 312, s1: 322, style: 'rustRail' },                 // cancellata in ferro battuto a riccioli
       { sd: 1, s0: 322, s1: 334, style: 'modern' },
-      { sd: -1, s0: 2, s1: 22, style: 'pipeRail' },                   // ringhierina zincata sul giardino
+      { sd: -1, s0: 0, s1: 10, style: 'none' },                       // negozio d'angolo: capitello.js
+      { sd: -1, s0: 10, s1: 22, style: 'pipeRail' },                  // ringhierina zincata sul giardino
       { sd: -1, s0: 22, s1: 47, style: 'none' },                      // piazzale del bar
       { sd: -1, s0: 47, s1: 132, style: 'hedge' },                    // lauro sui muretti dietro la banchina in ghiaia
       { sd: -1, s0: 132, s1: 178, style: 'concrete' },                // muretti grigi con la ringhiera scura, cedro e pioppi

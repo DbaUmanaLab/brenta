@@ -83,7 +83,7 @@ function loggia(kit, x0, x1, fl, h = 2.75, o = {}) {
   if (o.awning) awn(kit, x0 + 0.05, x1 - 0.05, fl + h - 0.05, 0.9);
 }
 // tenda da sole a righe bianche e verdi a bracci (terna di facciata)
-function awn(kit, x0, x1, y, d, c1 = '#f2efe6', c2 = '#5a8a6a') {
+export function awn(kit, x0, x1, y, d, c1 = '#f2efe6', c2 = '#5a8a6a') {
   const drop = 0.55, L = Math.hypot(d, drop);
   for (let x = x0, k = 0; x < x1 - 0.01; x += 0.2, k++) { const xb = Math.min(x1, x + 0.2), g = new THREE.BoxGeometry(xb - x, 0.02, L); g.rotateX(Math.atan2(drop, d)); geo(kit, 'matte', g, k % 2 ? c2 : c1, (x + xb) / 2, y - drop / 2, d / 2 + 0.3); }
   kit.box('matte', c1, x0, x1, y - drop - 0.22, y - drop, d + 0.29, d + 0.31); kit.box('metal', '#9a9c9e', x0, x1, y - 0.05, y + 0.06, 0.3, 0.42);
@@ -115,19 +115,19 @@ function quoins(kit, x0, dir, y0, y1, col = STONE) {
   for (let y = y0, k = 0; y < y1 - 0.05; y += 0.34, k++) { const w = k % 2 ? 0.32 : 0.52, a = x0, b = x0 + dir * w; kit.box('matte', k % 2 ? col : shade(col, 0.97), Math.min(a, b), Math.max(a, b), y + 0.02, Math.min(y1, y + 0.32), 0, 0.045); }
 }
 // oculo: anello bianco e vetro scuro
-function oculus(kit, x, y, r, col = '#f2efe6') {
+export function oculus(kit, x, y, r, col = '#f2efe6') {
   const s = new THREE.Shape(); s.absarc(0, 0, r + 0.12, 0, Math.PI * 2, false); const h = new THREE.Path(); h.absarc(0, 0, r, 0, Math.PI * 2, true); s.holes.push(h);
   geo(kit, 'matte', new THREE.ExtrudeGeometry(s, { depth: 0.06, bevelEnabled: false, curveSegments: 20 }), col, x, y, 0);
   geo(kit, 'matte', new THREE.CircleGeometry(r, 20), '#d8c9a0', x, y, 0.015); geo(kit, 'glass', new THREE.CircleGeometry(r * 0.8, 20), '#3a4450', x, y, 0.02);
 }
 // timpano: triangolo (o fascia del triangolo fra xa e xb) sopra la gronda, colmo in xc a yr (terna di facciata)
-function gableFill(kit, mat, col, xa, xb, ye, xc, yr, half, z = 0.04) {
+export function gableFill(kit, mat, col, xa, xb, ye, xc, yr, half, z = 0.04) {
   const yAt = (x) => yr - Math.abs(x - xc) * (yr - ye) / half - 0.06, s = new THREE.Shape();
   s.moveTo(xa, ye); s.lineTo(xb, ye); s.lineTo(xb, yAt(xb)); if (xa < xc && xb > xc) s.lineTo(xc, yr - 0.06); s.lineTo(xa, yAt(xa)); s.closePath();
   geo(kit, mat, new THREE.ExtrudeGeometry(s, { depth: z, bevelEnabled: false }), col, 0, 0, 0);
 }
 // vetrina con telaio metallico e montanti
-function storefront(kit, p, q, y0, y1, fcol, o = {}) {
+export function storefront(kit, p, q, y0, y1, fcol, o = {}) {
   kit.box('glass', o.glass ?? '#3a464c', p, q, y0, y1, 0.015, 0.025);
   for (const x of [p - 0.07, q]) kit.box('metal', fcol, x, x + 0.07, y0 - 0.07, y1 + 0.07, 0, 0.05);
   kit.box('metal', fcol, p, q, y0 - 0.07, y0, 0, 0.05); kit.box('metal', fcol, p, q, y1, y1 + 0.07, 0, 0.05);
@@ -136,9 +136,9 @@ function storefront(kit, p, q, y0, y1, fcol, o = {}) {
   kit.box('matte', '#bdb8ae', p - 0.12, q + 0.12, 0, Math.max(0.02, y0 - 0.07), 0, 0.12); // zoccolo
 }
 // porta vetrata a due ante
-function glassDoor(kit, x, y, w, h, fcol) { storefront(kit, x - w / 2, x + w / 2, y + 0.05, y + h, fcol, { n: 2 }); kit.box('metal', '#c8ccd0', x - 0.12, x - 0.08, y + 0.9, y + 1.5, 0.03, 0.08); kit.box('metal', '#c8ccd0', x + 0.08, x + 0.12, y + 0.9, y + 1.5, 0.03, 0.08); }
+export function glassDoor(kit, x, y, w, h, fcol) { storefront(kit, x - w / 2, x + w / 2, y + 0.05, y + h, fcol, { n: 2 }); kit.box('metal', '#c8ccd0', x - 0.12, x - 0.08, y + 0.9, y + 1.5, 0.03, 0.08); kit.box('metal', '#c8ccd0', x + 0.08, x + 0.12, y + 0.9, y + 1.5, 0.03, 0.08); }
 // paracarro di cemento grigio
-function bollard(kit, x, y) { kit.base = new THREE.Matrix4().makeTranslation(x, 0, -y); const g = new THREE.CylinderGeometry(0.1, 0.12, 0.62, 10); g.translate(0, 0.31, 0); kit.add('matte', g, '#a8a6a0'); const c = new THREE.SphereGeometry(0.1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2); c.translate(0, 0.62, 0); kit.add('matte', c, '#a8a6a0'); kit.box('dark', '#3a3a3a', -0.115, 0.115, 0.44, 0.5, -0.115, 0.115); I(kit); }
+export function bollard(kit, x, y) { kit.base = new THREE.Matrix4().makeTranslation(x, 0, -y); const g = new THREE.CylinderGeometry(0.1, 0.12, 0.62, 10); g.translate(0, 0.31, 0); kit.add('matte', g, '#a8a6a0'); const c = new THREE.SphereGeometry(0.1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2); c.translate(0, 0.62, 0); kit.add('matte', c, '#a8a6a0'); kit.box('dark', '#3a3a3a', -0.115, 0.115, 0.44, 0.5, -0.115, 0.115); I(kit); }
 // lampione a due bracci del parcheggio
 function lamp2(kit, x, y, a = 0) {
   kit.base = new THREE.Matrix4().makeRotationY(a).setPosition(x, 0, -y);
@@ -147,7 +147,7 @@ function lamp2(kit, x, y, a = 0) {
   kit.box('metal', '#5a5e62', -0.13, 0.13, 0, 0.5, -0.13, 0.13); I(kit);
 }
 // cartello stradale tondo su palo (terna orientata verso fx, fy in dati)
-function signPole(kit, x, y, fx, fy, items, h = 2.0) {
+export function signPole(kit, x, y, fx, fy, items, h = 2.0) {
   kit.base = new THREE.Matrix4().makeRotationY(Math.atan2(fx, -fy)).setPosition(x, 0, -y);
   const p = new THREE.CylinderGeometry(0.03, 0.03, h + items.length * 0.66, 6); p.translate(0, (h + items.length * 0.66) / 2, -0.05); kit.add('metal', p, '#9aa0a4');
   items.forEach((k, i) => {
