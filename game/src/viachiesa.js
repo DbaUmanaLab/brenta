@@ -28,6 +28,8 @@ import { FOGAZZARO_CUSTOM, fogazzaroLot } from './fogazzaro.js';
 import { RO_CUSTOM, RO_CLAIM, romaOvestLot, prepareRomaOvest } from './romaovest.js';
 import { surface, isSurface } from './casekit.js';
 import { CASEF_CUSTOM, caseFronteLot, A_ID as CF_A, B_ID as CF_B, B2_ID as CF_B2 } from './casefronte.js';
+import { prepareDanteNord } from './dantenord.js';
+import { prepareFarmacia } from './farmacia.js';
 
 // ---------------------------------------------------------------- asse stradale
 class Chain {
@@ -1159,15 +1161,10 @@ function dtBarFront(kit, d) { // bar all'incrocio con via Barina, tenda e insegn
   ctx.sign(F, L * 0.5, groundH + 0.25, 0.12, 1.8, 0.45, 'BAR', { bg: '#2a2a2a', fg: '#f2e6c4', font: 'bold 72px Georgia' });
 }
 const DT_SPECS = {
+  // da via Dante oltre il passaggio a livello fino a via Kennedy le case sono costruite una per una in dantenord.js
   // lato est (sinistra andando verso sud)
   // 367675796, 367670314, 367674213, 367675925 (alimentari, garage e passaggio, palazzina coi balconi, elettronica): dante.js
   // 367675080 (ala posteriore della schiera) e le case della corte e verso la ferrovia: dantesud.js
-  367671137: { h: 9.5, floors: 3, wall: '#f0ede6', trim: '#f8f6f0', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
-  367675574: { h: 7, floors: 2, wall: '#d8d2c4', trim: '#e8e4da', shutter: '#5a5a58', shutterType: 'roller', roof: 'hip', roofCol: '#8f5a46', eave: 0.7, pitch: 0.3 },
-  367673403: { h: 9, floors: 3, groundH: 3.2, ground: 'shops', noShopSigns: true, wall: '#efece4', trim: '#f8f6f0', shutter: '#6a4a30', shutterType: 'roller', longBalcony: [1], railCol: '#2e2e2c', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3, decorate: awningFront('#5a6e5a') },
-  367675603: { h: 7.5, floors: 2, wall: '#f2efe8', trim: '#faf8f2', shutter: '#6a4a30', shutterType: 'roller', longBalcony: [1], railCol: '#2e2e2c', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
-  367672133: { h: 6.8, floors: 2, wall: '#e8c55a', trim: '#f2e6c4', shutter: '#6a4a30', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
-  367673300: { h: 8.9, floors: 3, groundH: 3.2, ground: 'shops', noShopSigns: true, wall: '#c8644e', trim: '#ecd8c8', shutter: '#efe8dc', shutterType: 'roller', roof: 'hip', roofCol: '#8f5a46', eave: 0.8, pitch: 0.3, decorate: awningFront('#b9a68a') },
   367675191: { h: 8.7, floors: 3, wall: '#ecd04e', trim: '#f4ead0', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3, decorate: awningFront('#f2f0ea') },
   367672257: { h: 8.1, floors: 2, wall: '#f1efe9', trim: '#f8f6f0', shutter: '#7a5a3c', shutterType: 'roller', longBalcony: [1], railCol: '#2e2e2c', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.3 },
   367672111: { h: 9.6, floors: 3, wall: '#f1efe9', trim: '#f8f6f0', shutter: '#7a5a3c', shutterType: 'roller', longBalcony: [1, 2], railCol: '#2e2e2c', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.3 },
@@ -1182,15 +1179,7 @@ const DT_SPECS = {
   367676015: { h: 8.7, floors: 2, groundH: 3.8, ground: 'showroom', frame: '#3a3f44', wall: '#e6a888', trim: '#f2dccb', shutter: '#7a4a3a', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
   367675894: { h: 9.6, floors: 3, wall: '#e39a73', trim: '#f2d8c6', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
   // 367674564 (villa liberty salmone col giardino): dantesud.js
-  367673205: { h: 8.6, floors: 2, wall: '#e6dccb', trim: '#f2ece0', shutter: '#5a5a58', shutterType: 'roller', roof: 'hip', roofCol: '#7e5040', eave: 1.0, pitch: 0.25 },
-  367675978: { h: 9, floors: 3, wall: '#d8c6aa', trim: '#e8dcc6', shutter: '#6a4a30', shutterType: 'roller', longBalcony: [1, 2], railCol: '#3a3a38', roof: 'hip', roofCol: '#8f5a46', eave: 0.9, pitch: 0.3 },
-  367675008: { h: 9.2, floors: 3, wall: '#e8cf8a', trim: '#f2e6c4', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
-  367675844: { h: 9.8, floors: 3, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#ecd9a0', trim: '#f4ead0', shutter: '#7a4a3a', shutterType: 'roller', roof: 'hip', roofCol: '#9a5c44', eave: 0.9, pitch: 0.3, decorate: awningFront('#6a4a34') },
-  367672721: { h: 10.3, floors: 3, ground: 'garage', garage: '#c86a3a', garages: 3, wall: '#e3c9a2', trim: '#f0e2cc', shutter: '#7a4a3a', shutterType: 'roller', longBalcony: [1, 2], railCol: '#3a2a22', roof: 'hip', roofCol: '#8f5a46', eave: 0.9, pitch: 0.3 },
-  367673748: { h: 7.4, floors: 2, wall: '#efe3c8', trim: '#f6eedc', shutter: '#6a4a30', shutterType: 'roller', roof: 'gable', roofCol: '#8f5a46', eave: 1.1, pitch: 0.35 },
-  367671533: { h: 9.3, floors: 3, wall: '#ecdcb8', trim: '#f4ead4', shutter: '#6a4a30', shutterType: 'roller', longBalcony: [1], railCol: '#2e2e2c', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
-  367675598: { h: 9.8, floors: 3, wall: '#eadbbd', trim: '#f4ead4', shutter: '#7a4a3a', shutterType: 'roller', longBalcony: [1], railCol: '#2e2e2c', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
-  367675183: { h: 7.7, floors: 2, groundH: 3.4, wall: '#efe6d0', trim: '#f8f2e4', shutter: '#6a4a30', arches: true, roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3, decorate: shopSign('FARMACIA', '#2f6a3a', '#eef6ea') }, // farmacia (B_407)
+  // 367675183 (villa crema degli appartamenti): farmacia.js
 };
 
 function modernLamp(kit, x, y, tx, ty, sd) { // palo dritto con armatura piatta (F_078-F_276)
@@ -1324,18 +1313,15 @@ function danteExtras({ kit, ctx, col, rand, pole, tryTree, inBuilding, chain, W2
 
   // --- alberi delle foto
   const r = mulberry(91);
-  for (const s of [118, 123, 128, 196, 201]) { const { x, y } = at(s, -1, W2 + 4.2); tryTree(x, y, (px, pz) => cypress(kit, px, pz, 8 + r() * 3)); }
-  { const { x, y } = at(142, -1, W2 + 6); tryTree(x, y, (px, pz) => conifer(kit, px, pz, r, 9)); }          // pino potato (F_136)
-  { const { x, y } = at(178, 1, W2 + 5); tryTree(x, y, (px, pz) => blobTree(kit, px, pz, r, { h: 2.4, r: 1.5, cols: ['#8a2c2a', '#9c3a30', '#7a2626'] })); } // acero rosso (F_178)
-  { const { x, y } = at(286, 1, W2 + 6); tryTree(x, y, (px, pz) => conifer(kit, px, pz, r, 15)); }         // grande abete (B_293)
-  for (const [s, sd] of [[300, 1], [306, 1], [352, 1], [402, -1], [408, -1], [440, -1]]) { const { x, y } = at(s, sd, W2 + 4.5); tryTree(x, y, (px, pz) => palm(kit, px, pz, r, 5 + r() * 2.5)); }
+  // (fra il passaggio a livello e via Kennedy gli alberi dei giardini sono in dantenord.js)
+  for (const [s, sd] of [[402, -1], [408, -1], [440, -1]]) { const { x, y } = at(s, sd, W2 + 4.5); tryTree(x, y, (px, pz) => palm(kit, px, pz, r, 5 + r() * 2.5)); }
 
   // --- segnaletica
   const facing = (s, sd, off, back) => { const { q, x, y } = at(s, sd, off); return [x, y, back ? q.tx : -q.tx, back ? q.ty : -q.ty]; };
   pole(...facing(36, 1, W2 + 0.9), ['height450', 'levelCrossing'], 1.8);       // F_036
   pole(...facing(sR + 34, -1, W2 + 0.9, true), ['height450', 'levelCrossing'], 1.8);
   pole(...facing(186, 1, W2 + 0.9), ['parking']);                                // F_178
-  for (const s of [205, 368]) {                                                   // F_197, B_376
+  for (const s of [205, 358]) {                                                   // F_197, B_376 (strisce all'angolo nord del parcheggio, f00)
     const z = chain.at(s);
     pole(z.x + z.rx * (W2 + 0.7) - z.tx * 2, z.y + z.ry * (W2 + 0.7) - z.ty * 2, -z.tx, -z.ty, ['pedestrian']);
     pole(z.x - z.rx * (W2 + 0.7) + z.tx * 2, z.y - z.ry * (W2 + 0.7) + z.ty * 2, z.tx, z.ty, ['pedestrian']);
@@ -3580,11 +3566,8 @@ function pmExtras(o) {
   done();
 }
 const SUD_SPECS = {
+  // 367672490, 367670073, 367674089, 367675598 (via Dante tra il laboratorio e la villetta all'angolo): dantenord.js
   // via Kennedy (s da est)
-  367674089: { h: 3.2, floors: 1, groundH: 3.2, blank: true, wall: '#e9e6de', trim: '#e9e6de', roof: 'gable', roofCol: '#a25a42', eave: 0.3, pitch: 0.35 },
-  367670073: { h: 7.6, floors: 2, groundH: 3.6, wall: '#d6d1c4', trim: '#cbc5b6', shutter: '#6a6a66', shutterType: 'roller', closed: 0.6, roof: 'flat', winW: 0.8, winH: 0.9, decorate: peeling },
-  367672490: { h: 7.9, floors: 1, groundH: 7.9, blank: true, wall: '#f0efe8', trim: '#e6e4dc', roof: 'flat', decorate: glazedShed },
-  367675598: { h: 4.4, floors: 1, wall: '#e7dcc6', trim: '#f0ebe0', shutter: '#6a4a30', shutterType: 'roller', ...SUD_ROOF, eave: 1.0, pitch: 0.28 },
   367672374: { h: 4.4, floors: 1, wall: '#e9dcc2', trim: '#f2ece0', shutter: '#3e6b4a', shutterType: 'roller', ...SUD_ROOF, roofCol: '#7a5446', eave: 1.0, pitch: 0.28, chimneys: 2, pebbleBase: 0.6 },
   367674325: { h: 6.8, floors: 2, wall: '#f2f0ea', trim: '#e4e0d8', shutter: '#8a6a4a', shutterType: 'roller', roof: 'hip', roofCol: '#6e6660', pitch: 0.18, eave: 1.1, balcony: true, railCol: '#2e2e2c' },
   367669930: { h: 4.1, floors: 1, wall: '#efe6d4', trim: '#f4efe4', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#6a4a3e', eave: 1.0, pitch: 0.3 },
@@ -6368,13 +6351,13 @@ const STREETS = [
       { sd: 1, s0: 2, s1: 58, style: 'none' },                        // complesso rosa: aiuola rialzata col muretto (dante.js)
       { sd: 1, s0: 56, s1: 112, style: 'none' },                      // passo carraio, villa liberty, stradello, staccionata: dantesud.js
       { sd: -1, s0: 88, s1: 112, style: 'none' },                     // piazzale della palazzina rossa: dantesud.js
-      { sd: -1, s0: 116, s1: 136, style: 'picket', gate: false },       // F_118
-      { sd: 1, s0: 160, s1: 186, style: 'panelWall', gate: false },     // F_159
-      { sd: -1, s0: 290, s1: 312, style: 'pebbleLow', gate: false },    // F_300
+      { sd: 1, s0: 117, s1: 353, style: 'none' },                     // dal passaggio a livello a via Kennedy: dantenord.js
+      { sd: -1, s0: 117, s1: 317, style: 'none' },                    // fino al giardino della casa rossa coi negozi: dantenord.js
+      { sd: 1, s0: 353, s1: 427, style: 'none' },                     // parcheggio, palazzine della farmacia, villa crema: farmacia.js
       { sd: -1, s0: 372, s1: 392, style: 'construction', gate: false }, // B_376
-      { sd: 1, s0: 418, s1: 508, style: 'fieldMesh', gate: false },     // campi (B_461-B_504)
+      { sd: 1, s0: 427, s1: 508, style: 'fieldMesh', gate: false },     // campi (B_461-B_504)
     ],
-    zebraS: [205, 368],
+    zebraS: [205, 358],
     junctionFrom: 20,
     polesFrom: 425, polesSide: 1, // pali con i fili verso via Barina
     gardenTrees: 0.06,
@@ -7298,6 +7281,8 @@ export function prepareStreets(map) {
   prepareRomaOvest(map); // toglie dalla mappa le case di via Roma ovest che non esistono (romaovest.js)
   growVilla(map);
   prepCimiteroNord(map);
+  prepareDanteNord(map); // stradina delle case dietro via Dante (dantenord.js)
+  prepareFarmacia(map); // parcheggio, corte e rampa del garage della farmacia (farmacia.js)
   for (const def of STREETS) {
     def.prepare?.(map);
     const res = def.route ? routeChain(map, def.route) : def.slice ? sliceChain(map, def.match, def.slice[0], def.slice[1]) : streetChain(map, def.match, def.start, def.maxLen);

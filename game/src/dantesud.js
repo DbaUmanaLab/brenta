@@ -25,29 +25,29 @@ for (const [k, id] of Object.entries(DS)) { DETAILED.add(id); SPEC_H.set(id, HGT
 // ---------------------------------------------------------------- aiuti
 const V2 = (a, b) => new THREE.Vector2(a, b);
 // rettangolo orientato di un tetto nella terna F (u0..u1, v0..v1); alongV: colmo lungo v
-const obF = (F, u0, u1, v0, v1, alongV = false) => {
+export const obF = (F, u0, u1, v0, v1, alongV = false) => {
   const [cx, cy] = F.p((u0 + u1) / 2, (v0 + v1) / 2), a = F.ang + (alongV ? Math.PI / 2 : 0);
   return { cx, cz: -cy, L: alongV ? v1 - v0 : u1 - u0, W: alongV ? u1 - u0 : v1 - v0, ux: Math.cos(a), uz: -Math.sin(a), M: new THREE.Matrix4().makeRotationY(a).setPosition(cx, 0, -cy) };
 };
-const W_ = (pts) => pts.map(([x, y]) => [x, -y]);
+export const W_ = (pts) => pts.map(([x, y]) => [x, -y]);
 // punto di via Dante (tratto -48.7,-68.8 → -38.5,-133.9) alla quota y, spostato di off verso ovest (negativo: verso est)
 const RD0 = [-48.7, -68.8], RDU = [0.1548, -0.988], RDW = [-0.988, -0.1548];
 const rd = (y, off) => { const t = (RD0[1] - y) / -RDU[1]; return [RD0[0] + RDU[0] * t + RDW[0] * off, RD0[1] + RDU[1] * t + RDW[1] * off]; };
 const FW = 5.15; // filo delle recinzioni (mezza carreggiata 3.75 + marciapiede)
 
-const rw = (kit, x, y, w, h, col, closed = 0.5, o = {}) => wn_(kit, x, y, w, h, { frame: '#f2f0ea', glass: '#2a3036', sill: '#e2ded4', shut: { type: 'roller', col, closed }, guide: '#c8c4ba', mull: 1, ...o });
-const wd = (kit, x, y, w, h, col, closed = false, o = {}) => wn_(kit, x, y, w, h, { frame: '#f2f0ea', glass: '#2a3036', sill: '#e2ded4', shut: { type: 'wood', col, closed }, mull: 1, ...o });
-const plain = (kit, x, y, w, h, o = {}) => wn_(kit, x, y, w, h, { frame: '#e8e6e0', glass: '#2a3036', sill: '#dedad2', shut: { type: 'none' }, mull: 1, ...o });
+export const rw = (kit, x, y, w, h, col, closed = 0.5, o = {}) => wn_(kit, x, y, w, h, { frame: '#f2f0ea', glass: '#2a3036', sill: '#e2ded4', shut: { type: 'roller', col, closed }, guide: '#c8c4ba', mull: 1, ...o });
+export const wd = (kit, x, y, w, h, col, closed = false, o = {}) => wn_(kit, x, y, w, h, { frame: '#f2f0ea', glass: '#2a3036', sill: '#e2ded4', shut: { type: 'wood', col, closed }, mull: 1, ...o });
+export const plain = (kit, x, y, w, h, o = {}) => wn_(kit, x, y, w, h, { frame: '#e8e6e0', glass: '#2a3036', sill: '#dedad2', shut: { type: 'none' }, mull: 1, ...o });
 
 // cornicione a mensole sotto la gronda (terna di facciata: x lungo il muro, z fuori)
-function corbels(kit, x0, x1, y, d, col = '#efeae0', step = 0.5) {
+export function corbels(kit, x0, x1, y, d, col = '#efeae0', step = 0.5) {
   kit.box('matte', col, x0, x1, y - 0.42, y - 0.22, 0, 0.1); kit.box('matte', shade(col, 0.95), x0, x1, y - 0.22, y - 0.16, 0, 0.14);
   for (let x = x0 + 0.25; x < x1 - 0.15; x += step) { kit.box('matte', col, x - 0.06, x + 0.06, y - 0.2, y, 0, d - 0.1); kit.box('matte', shade(col, 0.9), x - 0.07, x + 0.07, y - 0.24, y - 0.2, 0, 0.25); }
   for (let x = x0 + 0.06; x < x1; x += 0.16) kit.box('matte', col, x - 0.04, x + 0.04, y - 0.5, y - 0.42, 0, 0.06); // dentelli
 }
 // colonnina di balaustra
 const BAL = [[0, 0], [0.07, 0], [0.07, 0.05], [0.04, 0.09], [0.05, 0.2], [0.075, 0.34], [0.06, 0.48], [0.035, 0.56], [0.045, 0.62], [0.065, 0.64], [0.065, 0.68], [0, 0.68]].map(([a, b]) => V2(a, b));
-function balustrade(kit, A, B, y, S) { // balaustra da A a B ([x, z] nella terna), a quota y
+export function balustrade(kit, A, B, y, S) { // balaustra da A a B ([x, z] nella terna), a quota y
   const L = Math.hypot(B[0] - A[0], B[1] - A[1]), a = Math.atan2(-(B[1] - A[1]), B[0] - A[0]), base = kit.base;
   kit.base = base.clone().multiply(new THREE.Matrix4().makeTranslation(A[0], 0, A[1])).multiply(new THREE.Matrix4().makeRotationY(a));
   kit.box('matte', S, -0.06, L + 0.06, y, y + 0.1, -0.12, 0.12);
@@ -56,14 +56,14 @@ function balustrade(kit, A, B, y, S) { // balaustra da A a B ([x, z] nella terna
   kit.base = base;
 }
 // mezzo anello (archivolto) centrato in (x, y), raggio interno r, spessore t
-function archRing(kit, x, y, r, t, col, z = 0, d = 0.08) {
+export function archRing(kit, x, y, r, t, col, z = 0, d = 0.08) {
   const s = new THREE.Shape(); s.absarc(0, 0, r + t, 0, Math.PI, false); s.lineTo(-r, 0); s.absarc(0, 0, r, Math.PI, 0, true); s.lineTo(r + t, 0);
   geo(kit, 'matte', new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 16 }), col, x, y, z);
 }
 const halfDisc = (kit, mat, col, x, y, r, z) => geo(kit, mat, new THREE.CircleGeometry(r, 18, 0, Math.PI), col, x, y, z);
-function satDish(kit, x, y) { kit.box('metal', '#8a8e90', x - 0.02, x + 0.02, y - 0.3, y, 0, 0.35); const g = new THREE.SphereGeometry(0.36, 14, 8, 0, Math.PI * 2, 0, 0.7); g.rotateX(Math.PI / 2); g.scale(1, 1, 0.5); geo(kit, 'matte', g, '#d8d8d4', x, y, 0.55); kit.box('metal', '#6a6e70', x - 0.015, x + 0.015, y - 0.02, y + 0.02, 0.3, 0.75); }
+export function satDish(kit, x, y) { kit.box('metal', '#8a8e90', x - 0.02, x + 0.02, y - 0.3, y, 0, 0.35); const g = new THREE.SphereGeometry(0.36, 14, 8, 0, Math.PI * 2, 0, 0.7); g.rotateX(Math.PI / 2); g.scale(1, 1, 0.5); geo(kit, 'matte', g, '#d8d8d4', x, y, 0.55); kit.box('metal', '#6a6e70', x - 0.015, x + 0.015, y - 0.02, y + 0.02, 0.3, 0.75); }
 // cassonetti dei rifiuti
-function bins(kit, col, P, a, cols) {
+export function bins(kit, col, P, a, cols) {
   kit.base = new THREE.Matrix4().makeRotationY(a).setPosition(P[0], 0, -P[1]);
   cols.forEach((c, k) => { const x = k * 0.68; kit.box('matte', c, x - 0.29, x + 0.29, 0.08, 1.0, -0.36, 0.36); kit.box('matte', shade(c, 0.8), x - 0.31, x + 0.31, 1.0, 1.07, -0.4, 0.38); kit.box('matte', '#d8d6d0', x - 0.29, x + 0.29, 0.3, 0.42, 0.36, 0.37);
     for (const s of [-1, 1]) { const g = new THREE.CylinderGeometry(0.08, 0.08, 0.05, 10); g.rotateZ(Math.PI / 2); geo(kit, 'dark', g, '#1e1e1e', x + s * 0.25, 0.08, -0.3); } });
@@ -71,7 +71,7 @@ function bins(kit, col, P, a, cols) {
   col.addPolygon(boxPolyRot(P[0] + Math.cos(a) * (L / 2 - 0.34), -(P[1] + Math.sin(a) * (L / 2 - 0.34)), L / 2, 0.38, a), 1.1);
 }
 // staccionata di legno a punta (doghe verticali, due traversi, paletti); fuori a destra di A→B
-function palisade(kit, col, A, B, o = {}) {
+export function palisade(kit, col, A, B, o = {}) {
   const L = Math.hypot(B[0] - A[0], B[1] - A[1]), a = Math.atan2(B[1] - A[1], B[0] - A[0]), H = o.h ?? 1.25, c = o.col ?? '#8c7c66';
   kit.base = new THREE.Matrix4().makeRotationY(a).setPosition(A[0], 0, -A[1]);
   for (const yy of [0.3, H - 0.32]) kit.box('matte', shade(c, 0.82), 0, L, yy - 0.05, yy + 0.05, -0.08, -0.03);
@@ -99,12 +99,12 @@ function cementFence(kit, col, A, B) {
   I(kit); col.addPolygon(boxPolyRot((A[0] + B[0]) / 2, -(A[1] + B[1]) / 2, L / 2, 0.1, a), H);
 }
 // tetto a una falda di lamiera (u0→u1 sale da y0 a y1) nella terna F
-function shedRoof(kit, F, u0, u1, v0, v1, y0, y1, c = '#5a5c5e') {
+export function shedRoof(kit, F, u0, u1, v0, v1, y0, y1, c = '#5a5c5e') {
   kit.base = F.M; const du = u1 - u0 + 0.5, L = Math.hypot(du, y1 - y0), g = new THREE.BoxGeometry(L, 0.05, v1 - v0 + 0.4);
   g.rotateZ(Math.atan2(y1 - y0, u1 - u0)); geo(kit, 'slats', g, c, (u0 + u1) / 2, (y0 + y1) / 2 + 0.03, -(v0 + v1) / 2); I(kit);
 }
 // tenda a righe a caduta coi bracci (terna di facciata), dall'alto y0 al basso y1 sporgendo fino a d
-function dropAwning(kit, x0, x1, y0, y1, d, c1 = '#efe6d6', c2 = '#a85a42') {
+export function dropAwning(kit, x0, x1, y0, y1, d, c1 = '#efe6d6', c2 = '#a85a42') {
   const L = Math.hypot(d, y0 - y1), a = Math.atan2(d, y0 - y1);
   for (let x = x0, k = 0; x < x1 - 0.01; x += 0.17, k++) { const xb = Math.min(x1, x + 0.17), g = new THREE.BoxGeometry(xb - x, L, 0.015); g.translate(0, -L / 2, 0); g.rotateX(-a); geo(kit, 'matte', g, k % 2 ? c2 : c1, (x + xb) / 2, y0, 0.12); }
   kit.box('matte', c1, x0, x1, y1 - 0.25, y1 + 0.02, d + 0.1, d + 0.125); for (let x = x0; x < x1; x += 0.34) kit.box('matte', c2, x, x + 0.17, y1 - 0.25, y1 + 0.02, d + 0.125, d + 0.13);
@@ -112,7 +112,7 @@ function dropAwning(kit, x0, x1, y0, y1, d, c1 = '#efe6d6', c2 = '#a85a42') {
   for (const x of [x0 + 0.05, x1 - 0.05]) { const g = new THREE.BoxGeometry(0.03, L, 0.03); g.translate(0, -L / 2, 0); g.rotateX(-a); geo(kit, 'metal', g, '#9a9c9e', x, y0, 0.12); }
 }
 // collisione: tolgo il poligono della pianta e metto i miei
-function recollide(col, bd, polys, h) {
+export function recollide(col, bd, polys, h) {
   const c = bd?.collider; if (!c) { for (const p of polys) col.addPolygon(p, h); return; }
   for (const cell of col.cells.values()) { cell.edges = cell.edges.filter((e) => e.poly !== c); cell.polys.delete(c); }
   c.pts = []; c.minX = c.minZ = Infinity; c.maxX = c.maxZ = -Infinity;
