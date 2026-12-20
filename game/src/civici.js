@@ -10,6 +10,7 @@ import { BAR_STRIP, buildBar, barSignPlane } from './barpiazza.js';
 import { buildPasticceria } from './pasticceria.js';
 import { buildStradina } from './stradina.js';
 import { buildDante, danteWestEdge } from './dante.js';
+import { buildDanteSud } from './dantesud.js';
 import { buildMarconi } from './marconi.js';
 import { buildNichele } from './nichele.js';
 import { buildFornaci } from './fornaci.js';
@@ -1627,6 +1628,7 @@ export function buildCivic(scene, world, T) {
   buildPasticceria({ kit, ctx, scene, world, col, texPlane, canvasTex }); // villa bianca della pasticceria col cantiere (pasticceria.js)
   buildStradina({ kit, ctx, scene, world, col, texPlane, canvasTex, segArch }); // palazzina del bar, case della stradina e cartoleria (stradina.js)
   buildDante({ kit, scene, world, col, texPlane, canvasTex }); // negozi del Sagrato e di via Dante fino al passaggio a livello (dante.js)
+  buildDanteSud({ kit, scene, world, col, texPlane, canvasTex }); // corte dietro i negozi e case verso la ferrovia (dantesud.js)
   buildMarconi({ kit, scene, world, col, texPlane, canvasTex }); // via Marconi, tratto urbano (marconi.js)
   buildNichele({ kit, scene, world, col, texPlane, canvasTex }); // farmacia e centro medico su via Roma, accanto all'asilo (nichele.js)
   buildFornaci({ kit, scene, world, col, texPlane, canvasTex }); // via Roma sud fra via Fornaci e la posta (fornaci.js)

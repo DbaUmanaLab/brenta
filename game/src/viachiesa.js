@@ -1161,7 +1161,7 @@ function dtBarFront(kit, d) { // bar all'incrocio con via Barina, tenda e insegn
 const DT_SPECS = {
   // lato est (sinistra andando verso sud)
   // 367675796, 367670314, 367674213, 367675925 (alimentari, garage e passaggio, palazzina coi balconi, elettronica): dante.js
-  367675080: { h: 10.4, floors: 3, wall: '#e6d4b4', trim: '#f2e8d6', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
+  // 367675080 (ala posteriore della schiera) e le case della corte e verso la ferrovia: dantesud.js
   367671137: { h: 9.5, floors: 3, wall: '#f0ede6', trim: '#f8f6f0', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
   367675574: { h: 7, floors: 2, wall: '#d8d2c4', trim: '#e8e4da', shutter: '#5a5a58', shutterType: 'roller', roof: 'hip', roofCol: '#8f5a46', eave: 0.7, pitch: 0.3 },
   367673403: { h: 9, floors: 3, groundH: 3.2, ground: 'shops', noShopSigns: true, wall: '#efece4', trim: '#f8f6f0', shutter: '#6a4a30', shutterType: 'roller', longBalcony: [1], railCol: '#2e2e2c', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3, decorate: awningFront('#5a6e5a') },
@@ -1181,7 +1181,7 @@ const DT_SPECS = {
   // lato ovest (destra andando verso sud)
   367676015: { h: 8.7, floors: 2, groundH: 3.8, ground: 'showroom', frame: '#3a3f44', wall: '#e6a888', trim: '#f2dccb', shutter: '#7a4a3a', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
   367675894: { h: 9.6, floors: 3, wall: '#e39a73', trim: '#f2d8c6', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
-  367674564: { h: 7.7, floors: 2, wall: '#e8a07a', trim: '#f2dccb', shutter: '#6a4a30', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
+  // 367674564 (villa liberty salmone col giardino): dantesud.js
   367673205: { h: 8.6, floors: 2, wall: '#e6dccb', trim: '#f2ece0', shutter: '#5a5a58', shutterType: 'roller', roof: 'hip', roofCol: '#7e5040', eave: 1.0, pitch: 0.25 },
   367675978: { h: 9, floors: 3, wall: '#d8c6aa', trim: '#e8dcc6', shutter: '#6a4a30', shutterType: 'roller', longBalcony: [1, 2], railCol: '#3a3a38', roof: 'hip', roofCol: '#8f5a46', eave: 0.9, pitch: 0.3 },
   367675008: { h: 9.2, floors: 3, wall: '#e8cf8a', trim: '#f2e6c4', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#9a5c44', eave: 0.8, pitch: 0.3 },
@@ -6366,7 +6366,8 @@ const STREETS = [
     zones: [
       // (s 36-50, lato ovest: aiuola rialzata col muretto e la ringhiera verde, dante.js)
       { sd: 1, s0: 2, s1: 58, style: 'none' },                        // complesso rosa: aiuola rialzata col muretto (dante.js)
-      { sd: 1, s0: 58, s1: 100, style: 'plasterPillar' },              // F_057, F_078
+      { sd: 1, s0: 56, s1: 112, style: 'none' },                      // passo carraio, villa liberty, stradello, staccionata: dantesud.js
+      { sd: -1, s0: 88, s1: 112, style: 'none' },                     // piazzale della palazzina rossa: dantesud.js
       { sd: -1, s0: 116, s1: 136, style: 'picket', gate: false },       // F_118
       { sd: 1, s0: 160, s1: 186, style: 'panelWall', gate: false },     // F_159
       { sd: -1, s0: 290, s1: 312, style: 'pebbleLow', gate: false },    // F_300

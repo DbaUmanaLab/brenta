@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { DETAILED, SPEC_H, hipRoof, mulberry } from './landmarks.js';
 import { addTree, leafTint } from './trees.js';
 import { addRaised } from './underpass.js';
+import { surface } from './casekit.js';
 
 export const CORNER = 367675796, ROW = 367670314, BAL = 367674213, TECNO = 367675925;
 export const NIC = 367675201, NIC_W = 367670682; // Centro Padre Nicolini (corpo principale e ala ovest)
@@ -522,7 +523,7 @@ export function buildDante({ kit, scene, world, col, texPlane, canvasTex }) {
     tp(Ts.M(), 3.2, 1.43, -0.12, 4.6, 2.74, tx.tecnoIn); for (let x = 0.95; x < 5.6; x += 1.5) kit.box('matte', '#3a3d40', x - 0.05, x + 0.05, 0.06, 2.8, -0.1, -0.04);
     tp(Ts.M(), 3.2, 3.05, 0.02, 4.9, 0.4, tx.band);
     for (const x of [7.5, 11.8]) win(x, 0.9, 2.3, 1.2, { surround: '#efebe2', roll: 0.3, rollc: '#a4a8aa' });
-    for (const x of [3.2, 7.5, 11.8, 16.0, 20.4, 24.6]) for (const dx of [-0.5, 0.5]) win(x + dx, 4.95, 6.2, 0.85, { surround: '#efebe2' });
+    for (const x of [3.2, 7.5, 11.8, 15.6]) for (const dx of [-0.5, 0.5]) win(x + dx, 4.95, 6.2, 0.85, { surround: '#efebe2' }); // oltre: addossata la palazzina rossa (dantesud.js)
     band(Ts.M(), 0.3, 27.6, -0.1, H, WALL);
     { kit.base = Ts.M(); const z = 2.2; kit.box('plaster', '#ece8de', 0.8, 4.6, 0, 1.0, z - 0.15, z + 0.15); for (let k = 0; k < 6; k++) kit.box('metal', '#a9adb0', 0.95 + k * 0.6, 1.45 + k * 0.6, 0.55, 0.92, z + 0.15, z + 0.19); }
     col.addPolygon(Ts.W([[0.8, 2.05], [4.6, 2.05], [4.6, 2.35], [0.8, 2.35]]), 1.1);
@@ -623,7 +624,13 @@ export function buildDante({ kit, scene, world, col, texPlane, canvasTex }) {
         for (const y of [LIFT + 0.5, LIFT + 0.97]) kit.box('metal', GREEN, p, q, y - 0.025, y + 0.025, zw - 0.13, zw - 0.07);
       }
       if (kind === 'grass') {
-        col.addPolygon(F.W([[x0, -0.02], [x1, -0.02], [x1, zw], [x0, zw]]), 1.1);
+        surface({ world, scene }, [F.D(x0, -0.02), F.D(x1, -0.02), F.D(x1, zw - 0.2), F.D(x0, zw - 0.2)], 'park', LIFT + 0.004); // prato con la texture del gioco sopra l'aiuola
+        // il prato rialzato è "suolo" a quota LIFT: così ci crescono i fili d'erba veri (grass.js salta i poligoni di collisione)
+        col.addPolygon(F.W([[x0, zw - 0.2], [x1, zw - 0.2], [x1, zw], [x0, zw]]), 1.6); // muretto con la ringhiera
+        if (F === P2) col.addPolygon(F.W([[x1 - 0.15, -0.02], [x1, -0.02], [x1, zw], [x1 - 0.15, zw]]), 1.6); // testata nord
+        { const ws = [F.D(x0, -0.02), F.D(x1, -0.02), F.D(x1, zw), F.D(x0, zw)].map(([x, y]) => [x, -y]), toF = F.toF;
+          addRaised({ box: [Math.min(...ws.map((p) => p[0])), Math.min(...ws.map((p) => p[1])), Math.max(...ws.map((p) => p[0])), Math.max(...ws.map((p) => p[1]))],
+            h: (x, z) => { const [fx, fz] = toF(x, -z); return fx >= x0 && fx <= x1 && fz >= -0.02 && fz <= zw - 0.2 ? LIFT + 0.004 : null; } }); }
         for (let x = x0 + 0.8; x < x1 - 0.5; x += 1.6 + r() * 1.6) { const d = F.D(x, 0.6 + r() * (zw - 1.4)); addTree('bush', d[0], -d[1], 0.7 + r() * 0.6, { y: LIFT, w: 0.55, tint: leafTint(r() < 0.3 ? '#8a3a40' : '#4e6a34', 0.5) }); }
       }
     }
