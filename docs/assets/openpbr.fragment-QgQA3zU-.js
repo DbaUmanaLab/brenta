@@ -1,1 +1,0 @@
-export{t as openpbrPixelShaderWGSL}from"./openpbr.fragment-DyahiEML.js";

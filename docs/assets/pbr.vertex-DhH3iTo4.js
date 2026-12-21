@@ -1,1 +1,0 @@
-export{t as pbrVertexShader}from"./pbr.vertex--aYbAdP8.js";

@@ -1,1 +1,0 @@
-export{t as openpbrPixelShader}from"./openpbr.fragment-CPy04Fc6.js";

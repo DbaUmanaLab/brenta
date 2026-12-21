@@ -1,1 +1,0 @@
-export{t as spritesPixelShaderWGSL}from"./sprites.fragment-rmnxt76H.js";

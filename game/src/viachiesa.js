@@ -30,6 +30,8 @@ import { surface, isSurface } from './casekit.js';
 import { CASEF_CUSTOM, caseFronteLot, A_ID as CF_A, B_ID as CF_B, B2_ID as CF_B2 } from './casefronte.js';
 import { prepareDanteNord } from './dantenord.js';
 import { prepareFarmacia } from './farmacia.js';
+import { prepareTitoLivioA } from './titolivioA.js';
+import { prepareTitoLivioB } from './titolivioB.js';
 
 // ---------------------------------------------------------------- asse stradale
 class Chain {
@@ -3661,42 +3663,23 @@ const BP_SPECS = {
   367671026: { h: 2.9, floors: 1, wall: '#efe8d6', trim: '#f2ead2', shutter: '#355443', shutterType: 'wood', roof: 'gable', roofCol: '#9a5c44', eave: 0.3, pitch: 0.3 },
   367673460: { h: 7.0, floors: 2, wall: '#ece6d8', trim: '#d6cfc0', shutter: '#7a4a33', shutterType: 'roller', roof: 'flat', roofCol: '#6a6a68' },
   367676056: { h: 9.8, floors: 3, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#e8a95a', trim: '#f2dcc0', shutter: '#7a4a33', shutterType: 'roller', longBalcony: [1, 2], railCol: '#3a3a3a', roof: 'hip', roofCol: '#9a5c44', eave: 0.7, pitch: 0.3, decorate: awningFront('#3d5a3a') },
-  367672836: { h: 9.6, floors: 3, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#a8a8a6', trim: '#cfc5b2', shutter: '#7a4a33', shutterType: 'roller', grates: true, longBalcony: [1, 2], railCol: '#3a3a3a', roof: 'hip', roofCol: '#8f5a46', eave: 0.6, pitch: 0.28, decorate: combine(orangeFlags, awningFront('#8a8c8e')) },
-  367673740: { h: 9.6, floors: 3, groundH: 3.4, ground: 'shops', noShopSigns: true, wall: '#a3a5a6', top: '#eaa864', trim: '#cfc5b2', shutter: '#7a4a33', shutterType: 'roller', grates: true, longBalcony: [1, 2], railCol: '#3a3a3a', ac: 0.9, roof: 'hip', roofCol: '#8f5a46', eave: 0.6, pitch: 0.28, decorate: combine(orangeFlags, passage(-4.4, 3.5)) },
+  // via Barina x 95-210 (367672836 ... 367675588, schiera sud B1-B12): barinacentro.js
   367670996: { h: 7.2, floors: 2, wall: '#a8a8a6', trim: '#cfc5b2', shutter: '#7a4a33', shutterType: 'roller', roof: 'hip', roofCol: '#8f5a46', eave: 0.5, pitch: 0.28 },
-  367673388: { h: 7.8, floors: 2, wall: '#e4ddd0', trim: '#f0ebe0', shutter: '#6b4632', shutterType: 'wood', archWin: true, archDoor: true, balcony: true, roof: 'hip', roofCol: '#9a5c44', eave: 0.5, pitch: 0.3, decorate: passage(0.6, 4.0) },
   367670643: { h: 3.5, floors: 1, wall: '#e8e2d4', trim: '#f0ebe0', shutter: null, ground: 'garage', garage: '#8a8c8e', garages: 1, roof: 'gable', roofCol: '#9a5c44', eave: 0.3, pitch: 0.3 },
   367671659: { h: 9.6, floors: 3, wall: '#efe6d0', trim: '#f6f0e2', shutter: '#7a4a33', shutterType: 'roller', balcony: true, roof: 'hip', roofCol: '#a35a3e', eave: 0.8, pitch: 0.32, chimneys: 1 },
-  367675393: { h: 7.8, floors: 2, wall: '#e4ddd0', trim: '#f0ebe0', shutter: '#6b4632', shutterType: 'wood', archWin: true, archDoor: true, roof: 'hip', roofCol: '#9a5c44', eave: 0.5, pitch: 0.3, decorate: passage(-4.0, 3.2) },
   367670390: { h: 7.6, floors: 2, wall: '#dcd7cc', trim: '#e8e2d6', shutter: '#5d3f2e', shutterType: 'wood', archDoor: true, balcony: true, roof: 'hip', roofCol: '#8f5a46', eave: 0.5, pitch: 0.3 },
-  367675295: { h: 12.4, floors: 4, groundH: 3.0, ground: 'garage', garage: '#8e9194', garages: 2, wall: '#e6b09a', trim: '#efe2d6', plinth: '#cfc6b8', shutter: '#7a4a33', shutterType: 'roller', balconies: true, roof: 'hip', roofCol: '#9a5c44', eave: 0.7, pitch: 0.28 },
   367675547: { h: 8.6, floors: 2, groundH: 3.0, ground: 'garage', garage: '#8e9194', garages: 2, wall: '#e8b8a2', trim: '#efe2d6', shutter: '#7a4a33', shutterType: 'roller', grates: true, longBalcony: [1], railCol: '#2a2a28', roof: 'hip', roofCol: '#9a5c44', eave: 0.6, pitch: 0.28 },
   367669812: { h: 9.4, floors: 3, groundH: 3.0, ground: 'garage', garage: '#8e9194', garages: 1, wall: '#e3ab95', trim: '#efe2d6', shutter: '#7a4a33', shutterType: 'roller', balconies: true, roof: 'hip', roofCol: '#9a5c44', eave: 0.6, pitch: 0.28 },
-  367671351: { h: 3.3, floors: 1, wall: '#e0924a', trim: '#f2ede3', shutter: '#2e3a30', shutterType: 'wood', roof: 'gable', roofCol: '#9a5c44', eave: 0.3, pitch: 0.3 },
-  367674586: { h: 7.4, floors: 2, wall: '#df9048', trim: '#f4efe6', surround: 0.12, shutter: '#2e3a30', shutterType: 'wood', archDoor: true, roof: 'hip', roofCol: '#9a5c44', eave: 0.5, pitch: 0.3, chimneys: 3 },
   367672511: { h: 7.4, floors: 2, wall: '#df9048', trim: '#f4efe6', surround: 0.12, shutter: '#2e4436', shutterType: 'wood', archDoor: true, roof: 'hip', roofCol: '#9a5c44', eave: 0.5, pitch: 0.3, chimneys: 2 },
-  367669824: { h: 7.0, floors: 2, wall: '#b8b2a3', trim: '#d6d0c2', shutter: '#6a4a30', shutterType: 'wood', roof: 'gable', roofCol: '#8f5a46', eave: 0.4, pitch: 0.34, chimneys: 2, decorate: peeling },
-  367669871: { h: 9.0, floors: 3, wall: '#b7b3a8', trim: '#e8e4da', shutter: '#2e4436', shutterType: 'wood', roof: 'gable', roofCol: '#8f5a46', eave: 0.4, pitch: 0.34, chimneys: 2 },
-  367675168: { h: 9.6, floors: 3, wall: '#bcb5a6', trim: '#f0ece2', surround: 0.14, shutter: '#2e4436', shutterType: 'wood', roof: 'hip', roofCol: '#8f5a46', eave: 0.5, pitch: 0.3, chimneys: 2 },
-  367669872: { h: 9.6, floors: 3, wall: '#c4513d', trim: '#f4efe6', surround: 0.14, shutter: '#4b3426', shutterType: 'wood', roof: 'hip', roofCol: '#8f5a46', eave: 0.6, pitch: 0.3, chimneys: 1, decorate: floorBands('#f2eee6') },
-  367675588: { h: 7.4, floors: 2, wall: '#ece4d2', trim: '#f4efe6', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#a35a3e', eave: 0.8, pitch: 0.3 },
   // margine del paese e tratto semi-rurale
+  // via Barina x 210-378 (367674171 ... 367674463: B13-B21 e le recinzioni dei due lati): barinamargine.js
   367673233: { h: 7.4, floors: 2, wall: '#e8e0cc', trim: '#f2ecde', shutter: '#7a4a33', shutterType: 'roller', roof: 'hip', roofCol: '#a35a3e', eave: 0.8, pitch: 0.32 },
-  367674171: { h: 7.0, floors: 2, wall: '#f0ede6', trim: '#6a4a30', shutter: '#5a3a28', shutterType: 'roller', longBalcony: [1], railCol: '#6a4a30', roof: 'hip', roofCol: '#9a5c44', eave: 1.5, pitch: 0.16 },
   367675398: { h: 7.2, floors: 2, wall: '#efe8dc', trim: '#f6f2ea', shutter: '#6a4a30', shutterType: 'roller', door: '#b03028', roof: 'hip', roofCol: '#a35a3e', eave: 0.8, pitch: 0.32, decorate: outerStair('#2a2a28') },
-  367671819: { h: 8.6, floors: 2, wall: '#a9a297', trim: '#a9a297', shutter: '#7a6a5a', shutterType: 'wood', closed: 0.7, roof: 'gable', roofCol: '#8b6a55', eave: 0.4, pitch: 0.4, noBand: true, decorate: peeling },
   367673165: { h: 7.0, floors: 2, wall: '#f0ede6', trim: '#f6f2ea', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#a35a3e', eave: 0.8, pitch: 0.32 },
-  367675653: { h: 6.8, floors: 2, wall: '#aaa396', trim: '#aaa396', shutter: '#6e5a48', shutterType: 'wood', closed: 0.6, skip: 0.4, roof: 'gable', roofCol: '#8a6450', eave: 0.5, pitch: 0.38, noBand: true, decorate: peeling },
-  367671960: { h: 8.4, floors: 3, wall: '#b2aa9c', trim: '#b2aa9c', shutter: '#8a4f35', shutterType: 'wood', closed: 0.7, roof: 'gable', roofCol: '#8a6450', eave: 0.4, pitch: 0.38, noBand: true, decorate: peeling },
   367675644: { h: 9.4, floors: 3, wall: '#a9a497', trim: '#a9a497', shutter: '#94563d', shutterType: 'wood', closed: 0.6, roof: 'hip', roofCol: '#8a6450', eave: 0.4, pitch: 0.36, noBand: true, decorate: peeling },
-  367673749: { h: 9.4, floors: 3, wall: '#f2f0ea', trim: '#f6f4ee', shutter: '#7a2a2a', shutterType: 'wood', roof: 'gable', roofCol: '#a35a3e', eave: 0.6, pitch: 0.34, chimneys: 2 },
-  367670321: { h: 6.6, floors: 2, wall: '#f0ede4', trim: '#f6f4ee', shutter: '#7a2a2a', shutterType: 'wood', roof: 'gable', roofCol: '#a35a3e', eave: 0.6, pitch: 0.34, chimneys: 1 },
   367672161: { h: 3.0, floors: 1, wall: '#d8d2c6', trim: '#d8d2c6', shutter: null, blank: true, roof: 'gable', roofCol: '#b53e33', eave: 0.3, pitch: 0.2 },
   367671019: { h: 7.2, floors: 2, wall: '#f1efea', trim: '#f6f4ee', shutter: '#3c6b4a', shutterType: 'wood', longBalcony: [1], railCol: '#2a2a28', roof: 'hip', roofCol: '#a35a3e', eave: 0.7, pitch: 0.3 },
   367670521: { h: 7.2, floors: 2, wall: '#ece4d0', trim: '#f4eee2', shutter: '#3c6b4a', shutterType: 'wood', roof: 'hip', roofCol: '#a35a3e', eave: 0.7, pitch: 0.3 },
-  367672568: { h: 7.0, floors: 2, wall: '#f3f1ec', trim: '#f8f6f2', shutter: '#3c6b4a', shutterType: 'wood', balcony: true, roof: 'hip', roofCol: '#a35a3e', eave: 0.7, pitch: 0.3 },
-  367673259: { h: 3.3, floors: 1, wall: '#d9d3c6', trim: '#d9d3c6', shutter: null, blank: true, roof: 'gable', roofCol: '#7a5a42', eave: 0.3, pitch: 0.2 },
-  367674463: { h: 9.4, floors: 3, wall: '#9d9a92', trim: '#b4b0a6', shutter: '#d9845a', shutterType: 'roller', closed: 0.8, longBalcony: [1], railCol: '#3a3a38', roof: 'hip', roofCol: '#8a6450', eave: 0.5, pitch: 0.3, decorate: peeling },
   367675810: { h: 7.0, floors: 2, wall: '#f2f0ea', trim: '#f6f4ee', shutter: '#3c6b4a', shutterType: 'wood', roof: 'gable', roofCol: '#a35a3e', eave: 0.6, pitch: 0.42 },
   367676140: { h: 9.4, floors: 3, wall: '#a3a19a', trim: '#bab6ac', shutter: '#b8643a', shutterType: 'roller', balcony: true, roof: 'gable', roofCol: '#8f5a46', eave: 0.5, pitch: 0.34 },
   367670671: { h: 8.0, floors: 2, wall: '#a8a59e', trim: '#bab6ac', shutter: '#b8643a', shutterType: 'roller', roof: 'gable', roofCol: '#8f5a46', eave: 0.5, pitch: 0.34 },
@@ -3878,53 +3861,33 @@ function barinaOvestExtras(o) {
   const { at, facing, local, flat, car, tree, done } = streetHelpers(o);
   const r = mulberry(2604), I = () => { kit.base = new THREE.Matrix4(); };
   // lampioni dritti col braccio leggermente curvo e la testa piatta a LED, sul lato nord
-  for (let s = 14; s < chain.len - 10; s += 38) { const p = at(s, -1, W2 + 0.9); if (inBuilding(p.x, p.y) || o.otherDist(p.x, p.y) < 2) continue; modernLamp(kit, p.x, p.y, p.q.tx, p.q.ty, -1); col.addPolygon(boxPolyRot(p.x, -p.y, 0.2, 0.2, 0), 9); }
+  for (let s = 14; s < chain.len - 10; s += 38) { if (s > 40) continue; // più avanti i lampioni sono in barinacentro.js e barinamargine.js
+    const p = at(s, -1, W2 + 0.9); if (inBuilding(p.x, p.y) || o.otherDist(p.x, p.y) < 2) continue; modernLamp(kit, p.x, p.y, p.q.tx, p.q.ty, -1); col.addPolygon(boxPolyRot(p.x, -p.y, 0.2, 0.2, 0), 9); }
   // marciapiede rialzato in autobloccanti col cordolo in granito all'inizio (lato nord), striscia in lastre di cemento sul lato sud
   flat(2, 22, -1, W2, W2 + 1.2, '#9a8478');
   for (let s = 2; s < 22; s += 1) { kit.base = local(s, -1, W2); kit.box('matte', '#c9c6c0', 0, 1, 0, 0.12, -0.08, 0.08); kit.box('matte', '#9a8478', 0, 1, 0, 0.12, 0.08, 1.2); } I();
-  flat(4, 130, 1, W2, W2 + 1.1, '#a9a6a0');
+  flat(4, 47, 1, W2, W2 + 1.1, '#a9a6a0');
   // piazzale in ghiaia del bar, fioriere, tavolini, auto, recinzioni e cancelli: barina.js
-  // banchina in ghiaia chiara sul lato nord con le auto parcheggiate, magnolia
-  flat(47, 130, -1, W2, W2 + 2.6, '#b9ae98');
-  for (const s of [58, 66, 84, 101, 117]) car(s, -1, W2 + 1.3, false);
-  tree(70, -1, W2 + 7, 'broad', 8, 1.3, '#2f5a2a');
+  // lato nord da s 53 a s 166 (recinzioni, magnolia, giardini) e schiera sud: barinacentro.js
   // giardini al margine del paese: cedro, faggio rosso, pioppi cipressini, prato con tigli e ulivo
   tree(140, -1, W2 + 12, 'cedar', 15, 1.1, '#3a5a3a');
   tree(155, -1, W2 + 10, 'broad', 12, 1.2, '#7a3b30');
   for (const s of [162, 167, 172]) tree(s, -1, W2 + 14, 'aspen', 18, 0.5, '#4f7a34');
-  for (const [s, off, sp, h] of [[142, 9, 'broad', 12], [152, 11, 'broad', 11]]) tree(s, 1, W2 + off, sp, h, 1.1, '#4a7a34');
-  { const p = at(147, 1, W2 + 6); tryTree(p.x, p.y, (px, pz) => blobTree(kit, px, pz, r, { h: 2, r: 1.2, cols: ['#7d8f6a'] })); }
-  // laterale a sud (s 175): doppia curva, specchio
-  pole(...facing(170, 1, W2 + 0.9, false), ['doubleBend']);
-  { const p = at(181, 1, W2 + 0.8); bpMirror(kit, col, p.x, p.y, -p.q.tx, -p.q.ty); }
-  { const p = at(178, 1, W2 + 3); tryTree(p.x, p.y, (px, pz) => palm(kit, px, pz, r, 3)); }
-  // vivaio di macchine da giardino all'aperto (s 238-256, lato nord): piazzale in cemento, tosaerba e trattorini in fila, pergola
-  { flat(236, 258, -1, W2 + 0.5, W2 + 14, '#b4b0a8');
-    const M = local(238, -1, W2 + 2); kit.base = M;
-    const mc = ['#3a7a3a', '#e87020', '#c8302a', '#2a6a3a', '#e8a020'];
-    for (let k = 0; k < 9; k++) { const x = k * 1.9, c = mc[k % mc.length]; kit.box('matte', c, x, x + 1.0, 0.15, 0.6, 0.5, 1.4); kit.box('dark', '#222', x + 0.05, x + 0.95, 0, 0.3, 0.45, 1.45); kit.box('metal', '#2a2a2a', x + 0.4, x + 0.6, 0.6, 1.1, 1.3, 1.4); }
-    for (let k = 0; k < 3; k++) { const x = 2 + k * 4.5; kit.box('matte', mc[(k + 1) % 5], x, x + 1.4, 0.3, 1.0, 3.2, 5.2); kit.box('dark', '#1e1e1e', x - 0.05, x + 1.45, 0, 0.6, 4.6, 5.2); kit.box('dark', '#1e1e1e', x, x + 1.4, 1.0, 1.15, 3.6, 4.0); }
-    for (const x of [0, 6, 12]) for (const z of [7, 11]) kit.box('matte', '#7a5a3a', x - 0.1, x + 0.1, 0, 2.6, z - 0.1, z + 0.1); // pergola in legno
-    for (let x = -0.3; x < 12.4; x += 0.6) kit.box('matte', '#8a6a48', x, x + 0.1, 2.6, 2.72, 6.6, 11.4);
-    for (const x of [0.5, 15]) { kit.box('metal', '#5a5a5a', x - 0.05, x + 0.05, 0, 3.0, -0.8, -0.7); kit.box('matte', '#2a6a3a', x - 1.0, x + 1.0, 2.2, 3.1, -0.86, -0.8); } // cartelli generici
-    I();
-    const pc = at(246, -1, W2 + 9); col.addPolygon(boxPolyRot(pc.x, -pc.y, 9, 2, Math.atan2(pc.q.ty, pc.q.tx)), 1.2);
-  }
-  // banchine in ghiaia per la sosta e pali della luce in cemento (lato nord, defs polesFrom)
-  flat(230, 334, -1, W2, W2 + 3, '#bdb39d'); flat(232, 300, 1, W2, W2 + 2.2, '#bdb39d');
-  // muro in lastre di pietra rosa, rastrelliera, cartello della protezione civile (s 276-290, sud)
-  { const p = at(282, 1, W2 + 1.0); kit.base = new THREE.Matrix4().makeRotationY(Math.atan2(p.q.ty, p.q.tx)).setPosition(p.x, 0, -p.y);
-    for (let k = 0; k < 5; k++) { const x = k * 0.55; kit.box('metal', '#9aa0a5', x - 0.02, x + 0.02, 0, 0.8, -0.4, -0.36); const g = new THREE.TorusGeometry(0.3, 0.02, 4, 10, Math.PI); g.translate(x, 0.5, -0.38); g.rotateY(0); kit.add('metal', g, '#9aa0a5'); }
-    I(); pole(...facing(279, 1, W2 + 0.9, false), ['street:PROTEZIONE CIVILE →']); }
+  // angolo di via Galileo Galilei (s 172): doppia curva
+  pole(...facing(172.5, 1, W2 + 0.6, false), ['doubleBend']);
+  // officina delle macchine da giardino (s 233-256, lato nord): barinamargine.js
+  // banchine in ghiaia dei due lati: barinamargine.js
+  // cartello della protezione civile davanti al muro in lastre di pietra (s 279, sud); muro e rastrelliere: barinamargine.js
+  pole(...facing(279, 1, W2 + 0.6, false), ['street:PROTEZIONE CIVILE →']);
   // curva: guardrail e delineatori di curva sul lato interno (nord), paletti di margine sul lato esterno
-  for (const s of [304, 314, 324]) pole(...facing(s, -1, W2 + 1.2, false), ['chevron'], 0.6);
+  for (const s of [314, 324]) pole(...facing(s, -1, W2 + 1.2, false), ['chevron'], 0.6);
   for (let s = 298; s < chain.len - 4; s += 10) { const p = at(s, 1, W2 + 0.8); if (!inBuilding(p.x, p.y)) delineator(kit, p.x, p.y, Math.atan2(p.q.ty, p.q.tx)); }
   // angolo nord dell'incrocio: massa di alberi coperti d'edera
   for (const [s, off] of [[318, 8], [326, 6], [330, 11]]) tree(s, -1, W2 + off, 'broad', 10, 1.4, '#2a4a24');
   for (const [s, off] of [[322, 14], [334, 9]]) tree(s, -1, W2 + off, 'pine', 10, 0.5, '#3a5a34');
   // zebre e auto lungo la schiera
-  for (const s of [12, 88, 122]) car(s, 1, W2 + 0.9, false);
-  void flat; void inBuilding;
+  for (const s of [12]) car(s, 1, W2 + 0.9, false);
+  void flat; void inBuilding; void r; void tryTree;
   done();
 }
 
@@ -7002,24 +6965,16 @@ const STREETS = [
     sidewalk: null, fence: (q, s) => s > 2, junctionFrom: 10,
     zebraS: [33, 48],
     zones: [
-      { sd: 1, s0: 0, s1: 176, style: 'none' },                       // schiera continua sul filo strada
-      { sd: 1, s0: 178, s1: 230, style: 'brickRail' },                // case arretrate coi giardinetti
-      { sd: 1, s0: 230, s1: 276, style: 'plasterPillar' },
-      { sd: 1, s0: 276, s1: 290, style: 'stoneSlab', gate: false },   // muro in lastre di pietra rosa
-      { sd: 1, s0: 290, s1: 312, style: 'whiteRail' },
-      { sd: 1, s0: 312, s1: 322, style: 'rustRail' },                 // cancellata in ferro battuto a riccioli
-      { sd: 1, s0: 322, s1: 334, style: 'modern' },
+      { sd: 1, s0: 0, s1: 334, style: 'none' },                       // schiera, giardini e recinzioni: barinacentro.js, barinamargine.js
       { sd: -1, s0: 0, s1: 10, style: 'none' },                       // negozio d'angolo: capitello.js
       { sd: -1, s0: 10, s1: 14, style: 'pipeRail' },                  // ringhierina zincata sul giardino
       { sd: -1, s0: 14, s1: 53, style: 'none' },                      // ingresso lastricato, piazzale del bar, passo carraio: barina.js
-      { sd: -1, s0: 53, s1: 132, style: 'hedge' },                    // lauro sui muretti dietro la banchina in ghiaia
-      { sd: -1, s0: 132, s1: 178, style: 'concrete' },                // muretti grigi con la ringhiera scura, cedro e pioppi
-      { sd: -1, s0: 178, s1: 236, style: 'mesh' },
-      { sd: -1, s0: 236, s1: 258, style: 'none' },                    // piazzale delle macchine da giardino
-      { sd: -1, s0: 258, s1: 296, style: 'shadeNet' },
-      { sd: -1, s0: 296, s1: 334, style: 'guardrail', gate: false },  // guardrail all'interno della curva
+      { sd: -1, s0: 53, s1: 166, style: 'none' },                     // recinzioni, cancelli, muretti e giardini: barinacentro.js
+      { sd: -1, s0: 166, s1: 309.5, style: 'none' },                  // muri, cancelli, officina, B19: barinamargine.js
+      { sd: -1, s0: 309.5, s1: 326.6, style: 'guardrail', gate: false }, // guardrail all'interno della curva
+      { sd: -1, s0: 326.6, s1: 334, style: 'none' },                  // laterale nord e cedro
     ],
-    polesFrom: 230, polesSide: -1,
+    polesFrom: false, // pali col trasformatore e lampioni: barinamargine.js
     gardenTrees: 0.06,
     extras: barinaOvestExtras,
   },
@@ -7259,12 +7214,33 @@ const STREETS = [
 
 // ---------------------------------------------------------------- preparazione (prima della costruzione del mondo)
 const PREP = [];
+// curve ad arco al posto degli spigoli della polilinea OSM: ogni vertice interno che svolta più di 3° diventa un arco tangente
+// ai due tratti (raggio fino a rMax, tangenti al massimo al 45% dei tratti vicini, un punto ogni ~4° di svolta). I vertici che
+// coincidono con un'altra strada (incroci) restano dove sono, così gli innesti non si staccano; i capi non si toccano.
+function roundCorners(map, name, rMax = 30) {
+  const all = map.roads.map((q) => q.pts), shared = (r, p) => all.some((P) => P !== r.pts && P.some((q) => Math.abs(q[0] - p[0]) < 0.05 && Math.abs(q[1] - p[1]) < 0.05));
+  for (const r of map.roads) { if (r.name !== name || r.pts.length < 3) continue;
+    const P = r.pts, out = [P[0]];
+    for (let i = 1; i < P.length - 1; i++) { const V = P[i], A = P[i - 1], B = P[i + 1];
+      const li = Math.hypot(V[0] - A[0], V[1] - A[1]), lo = Math.hypot(B[0] - V[0], B[1] - V[1]);
+      const ui = [(V[0] - A[0]) / li, (V[1] - A[1]) / li], uo = [(B[0] - V[0]) / lo, (B[1] - V[1]) / lo];
+      const th = Math.atan2(ui[0] * uo[1] - ui[1] * uo[0], ui[0] * uo[0] + ui[1] * uo[1]), at = Math.abs(th);
+      if (at < 0.052 || shared(r, V) || li < 0.5 || lo < 0.5) { out.push(V); continue; }
+      const T = Math.min(rMax * Math.tan(at / 2), 0.45 * Math.min(li, lo)), R = T / Math.tan(at / 2), sg = Math.sign(th);
+      const S = [V[0] - ui[0] * T, V[1] - ui[1] * T], C = [S[0] - ui[1] * R * sg, S[1] + ui[0] * R * sg], a0 = Math.atan2(S[1] - C[1], S[0] - C[0]);
+      const n = Math.max(2, Math.ceil(at / 0.07));
+      for (let k = 0; k <= n; k++) { const q = a0 + sg * at * k / n; out.push([C[0] + Math.cos(q) * R, C[1] + Math.sin(q) * R]); } }
+    out.push(P[P.length - 1]); r.pts = out; }
+}
 export function prepareStreets(map) {
   prepareRomaOvest(map); // toglie dalla mappa le case di via Roma ovest che non esistono (romaovest.js)
   growVilla(map);
   prepCimiteroNord(map);
   prepareDanteNord(map); // stradina delle case dietro via Dante (dantenord.js)
   prepareFarmacia(map); // parcheggio, corte e rampa del garage della farmacia (farmacia.js)
+  roundCorners(map, 'Via Fornaci'); // via Fornaci senza spigoli: curve ad arco nei vertici che non sono incroci
+  prepareTitoLivioA(map); // carreggiata di via Tito Livio spostata sulla posizione vera fra il bivio e la curva (titolivioA.js)
+  prepareTitoLivioB(map); // ramo residenziale dopo la curva e bivio con la stradina di servizio sulla posizione vera (titolivioB.js)
   for (const def of STREETS) {
     def.prepare?.(map);
     const res = def.route ? routeChain(map, def.route) : def.slice ? sliceChain(map, def.match, def.slice[0], def.slice[1]) : streetChain(map, def.match, def.start, def.maxLen);

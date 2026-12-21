@@ -15,6 +15,10 @@ import { buildDanteNord } from './dantenord.js';
 import { buildFarmacia } from './farmacia.js';
 import { buildCapitello } from './capitello.js';
 import { buildBarina } from './barina.js';
+import { buildBarinaCentro } from './barinacentro.js';
+import { buildBarinaMargine } from './barinamargine.js';
+import { buildTitoLivioA } from './titolivioA.js';
+import { buildTitoLivioB } from './titolivioB.js';
 import { buildMarconi } from './marconi.js';
 import { buildNichele } from './nichele.js';
 import { buildFornaci } from './fornaci.js';
@@ -1637,6 +1641,10 @@ export function buildCivic(scene, world, T) {
   buildFarmacia({ kit, scene, world, col, texPlane, canvasTex }); // parcheggio e palazzine della farmacia, villa crema, rampa (farmacia.js)
   buildCapitello({ kit, scene, world, col, texPlane, canvasTex }); // fine di via Dante e case davanti al capitello (capitello.js)
   buildBarina({ kit, scene, world, col, texPlane, canvasTex }); // bar di via Barina col piazzale e le due case di fronte (barina.js)
+  buildBarinaCentro({ kit, scene, world, col, texPlane, canvasTex }); // via Barina x 95-210: schiera sud B1-B12, recinzioni e giardini a nord (barinacentro.js)
+  buildBarinaMargine({ kit, scene, world, col, texPlane, canvasTex }); // via Barina x 210-378: case B13-B21, recinzioni, officina delle macchine da giardino (barinamargine.js)
+  buildTitoLivioA({ kit, scene, world, col, texPlane, canvasTex }); // via Tito Livio: bivio col ramo residenziale e primo tratto del ramo, T19-T28 e o126-o5346 (titolivioA.js)
+  buildTitoLivioB({ kit, scene, world, col, texPlane, canvasTex }); // via Tito Livio: tratto centrale del ramo fino alla stradina di servizio, T29-T39 (titolivioB.js)
   buildMarconi({ kit, scene, world, col, texPlane, canvasTex }); // via Marconi, tratto urbano (marconi.js)
   buildNichele({ kit, scene, world, col, texPlane, canvasTex }); // farmacia e centro medico su via Roma, accanto all'asilo (nichele.js)
   buildFornaci({ kit, scene, world, col, texPlane, canvasTex }); // via Roma sud fra via Fornaci e la posta (fornaci.js)

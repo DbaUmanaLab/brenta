@@ -1,1 +1,0 @@
-export{t as lightProxyVertexShader}from"./lightProxy.vertex-CYMdio69.js";

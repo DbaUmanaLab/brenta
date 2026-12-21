@@ -1,1 +1,0 @@
-export{t as lightProxyVertexShaderWGSL}from"./lightProxy.vertex-SNccTE9A.js";

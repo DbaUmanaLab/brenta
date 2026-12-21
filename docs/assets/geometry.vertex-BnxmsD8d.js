@@ -1,1 +1,0 @@
-export{t as geometryVertexShaderWGSL}from"./geometry.vertex-58X2m_Qb.js";

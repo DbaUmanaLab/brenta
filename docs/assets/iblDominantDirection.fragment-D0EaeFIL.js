@@ -1,1 +1,0 @@
-export{t as iblDominantDirectionPixelShaderWGSL}from"./iblDominantDirection.fragment-CipQYfPl.js";

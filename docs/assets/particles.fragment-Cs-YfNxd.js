@@ -1,1 +1,0 @@
-export{t as particlesPixelShaderWGSL}from"./particles.fragment-CdaGL8YN.js";

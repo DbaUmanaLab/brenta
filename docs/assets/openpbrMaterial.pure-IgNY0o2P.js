@@ -1,1 +1,0 @@
-export{t as OpenPBRMaterial,n as OpenPBRMaterialDefines,r as RegisterOpenpbrMaterial}from"./openpbrMaterial.pure-CSiHlP15.js";

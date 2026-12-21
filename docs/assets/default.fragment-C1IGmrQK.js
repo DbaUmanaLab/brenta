@@ -1,1 +1,0 @@
-export{t as defaultPixelShaderWGSL}from"./default.fragment-CFFVouIv.js";

@@ -1,1 +1,0 @@
-export{t as pbrPixelShaderWGSL}from"./pbr.fragment-E_m9N2n6.js";
