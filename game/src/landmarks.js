@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { Collision } from './collision.js';
 import { makeCarModel, addStaticCar } from './vehicle.js';
 import { addTree, leafTint } from './trees.js';
+import { leafBlob } from './hedges.js';
 import { Mesh as BMesh } from '@babylonjs/core';
 import { E, pbr, Hook, geometryFrom, hex3 } from './engine.js';
 import { duomoTex, duomoFront, campanileFace, DC } from './duomofacciata.js';
@@ -188,6 +189,8 @@ export class Kit {
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
     if (!g.attributes.normal) g.computeVertexNormals();
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    // cespugli e piante modellati come solidi 'leaf': ciuffi di foglie sulla superficie, il solido fa da nucleo scuro
+    if (mat === 'leaf' && !this.noCards && leafBlob(g, color)) color = new THREE.Color(color).multiplyScalar(0.5);
     const c = new THREE.Color(color), n = g.attributes.position.count, arr = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
     g.setAttribute('color', new THREE.BufferAttribute(arr, 3));

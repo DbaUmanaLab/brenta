@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { DynamicTexture, Vector2, Color3, Texture } from '@babylonjs/core';
 import { WaterMaterial } from '@babylonjs/materials';
-import { E, meshFrom } from './engine.js';
+import { E, meshFrom, ensureFarFog } from './engine.js';
 
 function normalMap(seed) {
   // rumore a valori tileabile (fbm su reticoli che si ripetono) → normali di increspature irregolari
@@ -84,6 +84,7 @@ export function makeWater(geo, reflect = [], o = {}) {
 export async function prewarmWaters(waters, maxMs = 6000) {
   const scene = E.scene, eng = E.engine;
   if (!scene.activeCamera) return;
+  ensureFarFog(scene); // i materiali come saranno in gioco (vedi engine.js)
   const count = () => Object.keys(eng._compiledEffects || {}).length;
   const t0 = performance.now(), n0 = count(), lod = scene.customLODSelector;
   scene.customLODSelector = (m) => m; // anche le mesh oltre la loro distanza di disegno

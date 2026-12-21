@@ -550,6 +550,7 @@ export async function buildWorld(scene, map, step = async () => {}) { // step(ch
   buildBrenta(scene, world, T); // terreno della valle, ponti, greto
   world.roadGraph = buildRoadGraph(map.roads);
   buildUnderpasses(SCENE, world, T);
+  buildHedges(); // i cespugli dei kit costruiti dopo la prima chiamata
   return world;
 }
 

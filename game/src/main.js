@@ -19,6 +19,9 @@ import { Vehicle, loadCarPack } from './vehicle.js';
 import { animateLandmarks } from './landmarks.js';
 import { SkySystem } from './sky.js';
 import { Post } from './post.js';
+import { SkyProbe } from './ibl.js';
+import { surfaceParams } from './surface.js';
+import { LampHalos, TorchBeam } from './volumetric.js';
 import { Precipitation } from './rain.js';
 import { WeatherDebug } from './weather.js';
 import { Grass } from './grass.js';
@@ -44,6 +47,7 @@ const input = new Input(canvas);
 const audio = new Audio();
 const env = new Env();
 const sky = new SkySystem();
+const skyEnv = new SkyProbe(sky); // riflessi del cielo: prima di ogni materiale PBR (vedi pbr() in engine.js)
 const post = new Post(sky, env);
 const precip = new Precipitation();
 const puddles = new Puddles(); // pozzanghere (puddles.js): i materiali del suolo le ricevono dal ponte
@@ -88,9 +92,12 @@ for (const [w] of world.waters) { w.material.addToRenderList(sky.mesh); w.materi
 bridge.keep = new Set(world.grassSources.map((s) => s.mesh)); // le superfici dell'erba non si fondono con le altre (maschera)
 await step('sync');
 bridge.sync(scene); // prima copia della città: le mesh statiche servono alla maschera dell'erba
+bridge.heights.build(); // mappa d'occlusione dalle quote della città appena fusa (surface.js)
 const statics = bridge.meshes();
 world.reflectRoggia?.(statics); // la roggia di via Maglio riflette ciò che le sta attorno
 const player = new Player(scene, world, audio);
+const halos = new LampHalos(world); // aloni dei lampioni e fascio della torcia nella nebbia (volumetric.js)
+const beam = new TorchBeam(player.torch);
 player.halo.userData.priority = 7;
 const enemies = new Enemies(scene, world, audio);
 const ui = new UI(world, input);
@@ -112,7 +119,7 @@ await prewarmWaters(world.waters.map(([w]) => w)); // idem per riflesso e rifraz
 await bridge.store.ready; // archivio su disco dei riquadri lontani (vedi geostore.js)
 bridge.freeCpuData(); // le maschere di erba e foglie sono nate: le geometrie statiche possono restare solo in GPU
 bridge.freezeMaterials(); // i materiali del bridge saltano i controlli per draw call finché non cambiano (vedi bridge.js)
-const game = { scene, camera, engine: E.engine, babylon: E.scene, bridge, post, sky, precip, puddles, grass, leaves, trees, world, player, enemies, env, ui, input, audio, vehicle };
+const game = { scene, camera, engine: E.engine, babylon: E.scene, bridge, post, sky, surface: surfaceParams, precip, puddles, grass, leaves, trees, world, player, enemies, env, ui, input, audio, vehicle };
 const story = new Story(game);
 const locator = new Locator(world);
 game.story = story;
@@ -237,8 +244,10 @@ function updateLamps(dt, at = player.pos) {
     if (flick && Math.random() < 0.05) I *= Math.random() * 0.3;
     L.intensity = I;
   }
-  world.bulbMat.color.setRGB(0.15 + level * 0.85, 0.12 + level * 0.73, 0.08 + level * 0.55);
-  world.landmarkMats?.led.color.setRGB(0.2 + level * 0.8, 0.2 + level * 0.78, 0.2 + level * 0.72); // LED bianchi del sagrato
+  // lampadine in HDR: accese superano la soglia del bloom (post.js), un muro al sole no
+  const hb = 1 + 11 * level, hl = 1 + 5 * level;
+  world.bulbMat.color.setRGB((0.15 + level * 0.85) * hb, (0.12 + level * 0.73) * hb, (0.08 + level * 0.55) * hb);
+  world.landmarkMats?.led.color.setRGB((0.2 + level * 0.8) * hl, (0.2 + level * 0.78) * hl, (0.2 + level * 0.72) * hl); // LED bianchi del sagrato
 }
 
 function updateAmbience(dt, danger) {
@@ -427,6 +436,7 @@ function frame() {
   // atmosfera: cielo, precipitazioni, raggi
   const c = env.cur;
   sky.update(dt, camera, c, env.fogHDR);
+  skyEnv.update(dt);
   precip.update(dt, camera, c.rain, c.ash, env.fogHDR, c.snow ?? 0, c.wind ?? 0.2);
   puddles.update(dt, precip.level);
   prof.mark('cielo, pioggia, pozzanghere');
@@ -441,6 +451,8 @@ function frame() {
   // copia della scena logica in Babylon, poi rendering
   bridge.sync(scene);
   prof.mark('bridge.sync');
+  halos.update(env.lampLevel, env.cur, E.camera);
+  beam.update(dt, env.cur, E.camera);
   post.update(camera, env, sky.sunDir);
   post.render();
   prof.mark('rendering (CPU, render target compresi)');

@@ -177,12 +177,12 @@ function babylonTex(t) {
 const imgReady = (t) => !t || (t.image && (t.image.complete ?? true) && (t.image.width || 0) > 0);
 
 function barkMaterial(src, name) {
-  const m = pbr(name, { roughness: 0.92, color: new THREE.Color(src.color) });
+  const m = pbr(name, { roughness: 0.92, color: new THREE.Color(src.color), noEnv: true });
   m.albedoTexture = babylonTex(src.map);
   return m;
 }
 function leafMaterial(src, name, wind = true) {
-  const m = pbr(name, { roughness: 0.75, doubleSided: true, map: babylonTex(src.map), alphaTest: src.alphaTest || 0.5 });
+  const m = pbr(name, { roughness: 0.75, doubleSided: true, map: babylonTex(src.map), alphaTest: src.alphaTest || 0.5, noEnv: true });
   m.albedoColor.set(src.color.r, src.color.g, src.color.b);
   if (wind) new Hook(m, 'ezwind', {
     uniforms: WIND,
@@ -243,7 +243,7 @@ function impostor(V, id) {
     for (const i of g.index.array) idx.push(i + o);
   }
   const vd = new VertexData(); vd.positions = pos; vd.normals = nor; vd.uvs = uv; vd.indices = idx;
-  const mat = pbr('treeImp' + id, { roughness: 0.9, doubleSided: true, noFlip: true, map: rtt, alphaTest: 0.5 });
+  const mat = pbr('treeImp' + id, { roughness: 0.9, doubleSided: true, noFlip: true, map: rtt, alphaTest: 0.5, noEnv: true });
   return { vd, mat, height: bb.max.y, bake };
 }
 

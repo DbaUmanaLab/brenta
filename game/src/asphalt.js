@@ -109,7 +109,7 @@ const DEFS = `
   }`;
 const APPLY = `
   normalW = normalize(normalW + vec3(rdN.x, 0.0, rdN.y) * rdK);
-  pdRC.g = rdRo;`;
+  sfRC.g = rdRo;`; // sfRC: la copia di vReflectivityColor dell'hook superficie (surface.js), che le strade hanno sempre
 const FLAT = 'float rdFlat = smoothstep(0.9, 0.98, abs(normalize(vNormalW).y)); vec2 rdP = vPositionW.xz, rdN; float rdHt, rdRo, rdM, rdK = 0.6 * rdFlat;';
 
 const tar = { // piazzali, rampe, rattoppi: la tinta originale resta come sfumatura

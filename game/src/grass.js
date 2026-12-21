@@ -53,7 +53,7 @@ export class Grass {
     // ordine casuale: i primi N punti sono un sottoinsieme uniforme (diradamento con la distanza)
     for (let i = this.pattern.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [this.pattern[i], this.pattern[j]] = [this.pattern[j], this.pattern[i]]; }
     this.U = { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uPlayer: { value: new THREE.Vector3() }, uR: { value: RADIUS } };
-    const mat = (this.mat = pbr('grass', { roughness: 1, doubleSided: true, noFlip: true }));
+    const mat = (this.mat = pbr('grass', { roughness: 1, doubleSided: true, noFlip: true, noEnv: true }));
     new Hook(mat, 'grass', {
       uniforms: this.U,
       vertex: {

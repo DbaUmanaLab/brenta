@@ -166,7 +166,7 @@ export class Leaves {
     this.base = leafMesh();
     this.base.setEnabled(false);
     this.base.isPickable = false;
-    const mat = (this.mat = pbr('leaves', { map: leafAtlas(), alphaTest: 0.45, doubleSided: true, noFlip: true, roughness: 0.82, babylonGeometry: true }));
+    const mat = (this.mat = pbr('leaves', { map: leafAtlas(), alphaTest: 0.45, doubleSided: true, noFlip: true, roughness: 0.82, babylonGeometry: true, noEnv: true }));
     // le foglie a terra restano ferme: il giocatore che ci cammina sopra non le sposta
     new Hook(mat, 'leaves', {
       attributes: ['aLeaf'],

@@ -7,14 +7,14 @@
 // delle gocce; viene renderizzata solo mentre il suolo è bagnato e solo con le mesh vicine (niente erba, foglie, siepi).
 // Le superfici verdi (prati) restano senza pozzanghere. L'acqua si accumula con la pioggia e si asciuga lentamente.
 import { MirrorTexture, Plane, Vector2, Constants, RawTexture, Frustum, Matrix } from '@babylonjs/core';
-import { E, Hook } from './engine.js';
+import { E, Hook, ensureFarFog } from './engine.js';
 
 const Y = 0.03;           // quota del piano d'acqua (le strade stanno a pochi centimetri da terra)
 const RANGE = 60;        // le mesh oltre questa distanza non si specchiano (a risoluzione 0.3 oltre sono pochi pixel)
 // mesh che non si specchiano, per nome: tanti draw call per un riflesso che sotto le increspature non si distingue.
 // Restano cielo, edifici, lampioni e finestre illuminate, cioè quello che di notte si vede nelle pozzanghere
 const NO_MIRROR_MESH = /^(parkedCars|tree|grassTile|leafTile|hedge)/;
-const NO_MIRROR = new Set(['grass', 'leaves', 'hedgeLeaves']);
+const NO_MIRROR = new Set(['grass', 'leaves', 'hedgeLeaves', 'lampHalo', 'torchBeam']); // aloni e fascio: volumetric.js
 
 const U = {
   puddleWet: { value: 0 },       // acqua accumulata 0..1
@@ -34,11 +34,10 @@ const FRAG = {
       vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       return mix(mix(pdH(i), pdH(i + vec2(1.0, 0.0)), f.x), mix(pdH(i + vec2(0.0, 1.0)), pdH(i + vec2(1.0, 1.0)), f.x), f.y);
     }
-    vec4 pdRefl() { return vReflectivityColor; }
-    #define vReflectivityColor pdRC`,
+    // metallo e ruvidità passano da sfRC, la copia di vReflectivityColor dell'hook superficie (surface.js):
+    // puddleHook va sempre aggiunto dopo surfaceHook`,
   // maschera: superfici piane a quota stradale; rumore a tre ottave per le forme delle pozzanghere
   CUSTOM_FRAGMENT_MAIN_BEGIN: `
-    vec4 pdRC = pdRefl();
     float pdMask = 0.0, pdDamp = 0.0;
     #ifdef NORMAL
     if (puddleWet > 0.005) {
@@ -57,9 +56,9 @@ const FRAG = {
       float pdDry = 1.0 - smoothstep(0.004, 0.025, surfaceAlbedo.g - max(surfaceAlbedo.r, surfaceAlbedo.b));
       pdMask *= pdDry; pdDamp *= pdDry;
       surfaceAlbedo *= (1.0 - 0.4 * pdDamp) * (1.0 - 0.6 * pdMask);
-      pdRC.r *= 1.0 - pdMask;
-      pdRC.g = mix(pdRC.g, 0.5, pdDamp * 0.7);
-      pdRC.g = mix(pdRC.g, 0.05, pdMask);
+      sfRC.r *= 1.0 - pdMask;
+      sfRC.g = mix(sfRC.g, 0.5, pdDamp * 0.7);
+      sfRC.g = mix(sfRC.g, 0.05, pdMask);
     }`,
   CUSTOM_FRAGMENT_BEFORE_FOG: `
     #ifndef MIRRORED
@@ -141,6 +140,7 @@ export class Puddles {
   async prewarm(maxMs = 8000) {
     const scene = E.scene, mir = this.mirror, eng = E.engine;
     if (!scene.activeCamera) return;
+    ensureFarFog(scene); // i materiali come saranno in gioco (vedi engine.js)
     const all = scene.meshes.filter((m) => m.material && !NO_MIRROR.has(m.material.name) && !NO_MIRROR_MESH.test(m.name) &&
       (m.layerMask & E.MAIN_LAYER) && m.subMeshes?.length && m.isEnabled());
     const custom = mir.getCustomRenderList, lod = scene.customLODSelector;

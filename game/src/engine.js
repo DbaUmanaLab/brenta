@@ -27,11 +27,15 @@ export const E = {
  * (materiali con fogScale: villa Gallarati Scotti, fornaci, campanili).
  */
 export const FAR_FOG = { near: 140, far: 240 };
-function farFog(scene) {
-  let seen = -1;
-  scene.onBeforeRenderObservable.add(() => {
-    if (scene.materials.length === seen) return;
-    seen = scene.materials.length;
+let farFogSeen = -1;
+/**
+ * aggiunge la nebbia lontana ai materiali PBR nuovi. Gira prima di ogni scene.render; i precaricamenti che disegnano
+ * render target fuori da scene.render (specchio delle pozzanghere, acqua) la chiamano prima, altrimenti compilerebbero
+ * varianti senza HOOK_FARFOG e quelle vere nascerebbero in gioco (scatto alla prima pioggia)
+ */
+export function ensureFarFog(scene = E.scene) {
+    if (scene.materials.length === farFogSeen) return;
+    farFogSeen = scene.materials.length;
     for (const m of scene.materials) {
       if (m._farFog || !(m instanceof PBRMaterial)) continue;
       m._farFog = true;
@@ -41,7 +45,9 @@ function farFog(scene) {
         fragment: { CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR: `#ifdef FOG\n  finalColor.rgb = mix(finalColor.rgb, vFogColor, smoothstep(${FAR_FOG.near.toFixed(1)}, ${FAR_FOG.far.toFixed(1)}, length(vFogDistance)));\n#endif` },
       });
     }
-  });
+}
+function farFog(scene) {
+  scene.onBeforeRenderObservable.add(() => ensureFarFog(scene));
 }
 
 /**
@@ -264,7 +270,11 @@ export function removeCaster(mesh) {
 }
 
 // ------------------------------------------------------------------ materiali
-/** materiale PBR "alla three": dielettrico, senza IBL, diffusione lambertiana come MeshStandardMaterial */
+/**
+ * materiale PBR "alla three": dielettrico, diffusione lambertiana come MeshStandardMaterial.
+ * Riflette il cielo (IBL solo speculare, vedi ibl.js) se la cubemap esiste già; o.noEnv per farne a meno
+ * (vegetazione: costa un campione per frammento su tanta superficie e luccicherebbe ai bordi)
+ */
 export function pbr(name, o = {}) {
   const m = new PBRMaterial(name, E.scene);
   m.albedoColor = o.color ? new Color3(o.color.r, o.color.g, o.color.b) : new Color3(1, 1, 1);
@@ -272,13 +282,20 @@ export function pbr(name, o = {}) {
   m.roughness = o.roughness ?? 1;
   m.maxSimultaneousLights = 6; // sole, cielo, torcia, cluster delle luci puntiformi (+ margine)
   m.brdf.baseDiffuseModel = 2; // BRDF_DIFFUSE_MODEL_LAMBERT
-  m.environmentIntensity = 0;
+  useEnv(m, !o.noEnv);
   // le geometrie three hanno le facce frontali antiorarie; in scena destrorsa Babylon di default scarta proprio quelle
   if (!o.babylonGeometry) m.sideOrientation = Material.CounterClockWiseSideOrientation;
   if (o.doubleSided) { m.backFaceCulling = false; m.twoSidedLighting = !o.noFlip; }
   if (o.map) m.albedoTexture = o.map;
   if (o.alphaTest) { m.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHATEST; m.alphaCutOff = o.alphaTest; m.useAlphaFromAlbedoTexture = true; if (o.map) o.map.hasAlpha = true; }
   return m;
+}
+
+/** riflessi del cielo sì/no (vedi ibl.js); senza la cubemap nessun riflesso, come prima */
+export function useEnv(m, on = true) {
+  const env = on ? E.envTex : null;
+  m.reflectionTexture = env || null;
+  m.environmentIntensity = env ? 1 : 0;
 }
 
 // ------------------------------------------------------------------ plugin di materiale generico

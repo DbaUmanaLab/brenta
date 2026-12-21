@@ -2,7 +2,10 @@
 import * as THREE from 'three';
 import MODEL from './models/character.json'; // personaggio low poly fornito dall'utente: esportato da Blender a pezzi rigidi (uno per giunto)
 
-const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...o });
+// niente riflessi del cielo (userData.noEnv, vedi ibl.js): su stoffa e pelle scure il poco diffuso lascia dominare
+// il riflesso radente del cielo e i vestiti sembrano di lattice
+const noEnv = (m) => { m.userData.noEnv = true; return m; };
+const mat = (color, o = {}) => noEnv(new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...o }));
 
 export const LOOKS = {
   marco: { skin: '#c99c7e', top: '#3b4a3e', legs: '#2d3340', shoes: '#1c1714', hair: '#2b2018', height: 1.8 },
@@ -59,7 +62,7 @@ function modelGeometry(L, lookName, s) {
 const sub = (a, b, s) => [(a[0] - b[0]) * s, (a[1] - b[1]) * s, (a[2] - b[2]) * s];
 let modelMat = null, eyeGeo = null, eyeMat = null;
 function modelBody(L, lookName, s, root, hips, neck) {
-  modelMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
+  modelMat ??= noEnv(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }));
   neck.position.set(...sub(B.neck, HIP0, s));
   const J = { torso: hips, head: neck };
   const arms = [], legs = [];

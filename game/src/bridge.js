@@ -17,6 +17,7 @@ import {
   ShadowGenerator, MeshBuilder, SubMesh, MultiMaterial, ClusteredLightContainer, Frustum, Skeleton, Bone, VertexBuffer, Geometry,
 } from '@babylonjs/core';
 import { puddleHook, puddleable } from './puddles.js';
+import { surfaceHook, HeightField } from './surface.js';
 import { roadHook } from './asphalt.js';
 import { E, pbr, Hook, geometryFrom, packAttributes, addCaster, removeCaster, addShadowGenerator, FAR_FOG } from './engine.js';
 import { GeoStore } from './geostore.js';
@@ -80,6 +81,7 @@ export class Bridge {
     this._ma = new THREE.Matrix4(); this._mb = new THREE.Matrix4();
     this.pendMerge = [];        // mesh statiche in attesa di essere fuse (_flushMerge)
     this.keep = null;           // Set di mesh statiche da non fondere con altre
+    this.heights = new HeightField(); // quote dei pezzi fusi, per la mappa d'occlusione (surface.js)
     this.parts = new Map();     // mesh statica tenuta a parte → nodi Babylon dei suoi riquadri
     this.instCull = [];         // InstancedMesh statiche numerose: si disegnano solo le istanze vicine (_cullInstances)
     this.toFree = [];           // mesh statiche i cui dati di vertice in RAM non servono più dopo l'upload (vedi freeCpuData)
@@ -142,6 +144,7 @@ export class Bridge {
     const m = pbr(src.name || src.type, {
       roughness: src.roughness ?? (src.isMeshPhongMaterial ? 0.6 : 1),
       metallic: src.metalness ?? 0,
+      noEnv: basic || src.userData.noEnv, // unlit: nessuna luce, nessun riflesso
     });
     if (basic) m.unlit = true;
     if (src.side !== THREE.FrontSide) { m.backFaceCulling = false; m.twoSidedLighting = src.side === THREE.DoubleSide; }
@@ -156,7 +159,8 @@ export class Bridge {
     this._matParams(rec, true);
     if (src.userData.carpaint) carPaint(m);
     if (src.userData.road) roadHook(m, src.userData.road); // asfalto e segnaletica
-    if (!basic && puddleable(src)) puddleHook(m); // suolo bagnato e pozzanghere quando piove
+    if (!basic) surfaceHook(m, { aoOnly: !!src.userData.road }); // micro-dettaglio e occlusione dalla mappa in pianta (surface.js)
+    if (!basic && puddleable(src)) puddleHook(m); // suolo bagnato e pozzanghere quando piove (dopo surfaceHook: ne usa sfRC)
     if (src.userData.fogScale) new Hook(m, 'fogscale', { uniforms: { fogK: { value: src.userData.fogScale } }, vertex: { CUSTOM_VERTEX_MAIN_END: '#ifdef FOG\n  vFogDistance *= fogK;\n#endif' } }); // nebbia attenuata (monumenti lontani)
     return m;
   }
@@ -711,6 +715,8 @@ export class Bridge {
         // in coordinate mondo, quindi prima dell'impacchettamento
         const proxy = G.o.castShadow && !G.mat.alphaTest && !G.mat.alphaMap && !G.mat.transparent && !G.mat.map?.userData?.alpha;
         if (proxy) this._shadowAdd(out.position, index, G.mat.side === THREE.DoubleSide, shadow);
+        // quote per la mappa d'occlusione (surface.js): solo superfici opache
+        if (!G.mat.transparent && !G.mat.alphaTest && !G.mat.alphaMap) this.heights.addMesh(out.position, index);
         // posizioni int16 (se il pezzo è abbastanza piccolo da restare sotto il millimetro) e normali int8 in GPU
         const pk = packAttributes(out.position, out.normal, nv);
         const mg = new THREE.BufferGeometry();
@@ -780,7 +786,7 @@ export class Bridge {
       m.setVerticesData(VertexBuffer.PositionKind, P, false);
       m.setIndices(ix);
       if (!this.proxyMats) {
-        this.proxyMats = [false, true].map((d) => { const pm = pbr('shadowProxy'); pm.backFaceCulling = !d; return pm; });
+        this.proxyMats = [false, true].map((d) => { const pm = pbr('shadowProxy', { noEnv: true }); pm.backFaceCulling = !d; return pm; });
       }
       m.material = this.proxyMats[B.double ? 1 : 0];
       m.layerMask = E.MASK_LAYER; m.isPickable = false; m.receiveShadows = false;

@@ -135,7 +135,9 @@ export function hedgeBox(kit, x0, x1, y0, y1, z0, z1, kind = 'laurel', o = {}) {
   // (un lauro di 3,1 m scende a 2,25 m, un bosso di 1,7 m a 1,5 m; quelle sotto il metro restano come sono)
   if (y1 > HEDGE_KNEE) y1 = Math.max(y0 + 0.3, HEDGE_KNEE + (y1 - HEDGE_KNEE) * HEDGE_TOP);
   const ins = Math.min(0.1, (z1 - z0) * 0.15);
+  kit.noCards = true; // il nucleo della siepe ha già i suoi ciuffi (sotto)
   kit.box('leaf', K.core, x0 + (o.ends?.[0] ? ins : 0), x1 - (o.ends?.[1] ? ins : 0), y0, y1 - ins, z0 + ins, z1 - ins);
+  kit.noCards = false;
   const M = kit.base;
   _nm.getNormalMatrix(M);
   _ctr.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2).applyMatrix4(M);
@@ -178,15 +180,99 @@ export function hedgeBox(kit, x0, x1, y0, y1, z0, z1, kind = 'laurel', o = {}) {
   }
 }
 
+/**
+ * Cespugli, piante in vaso, palle di bosso, edera... modellati nei kit come solidi 'leaf' (sfere, icosaedri, blocchi):
+ * la stessa tecnica delle siepi. Il solido diventa il nucleo scuro e sulla sua superficie si spargono i ciuffi,
+ * in numero proporzionale all'area. g: geometria non indicizzata già in coordinate mondo (Kit.add).
+ * Restituisce false (il solido resta com'è) per i pezzi troppo piccoli o sottili e per i fiori (colori non verdi, piccoli).
+ */
+let blobCards = 0, blobs = 0;
+const BLOB_MAX = 260, BLOB_COVER = 1.5, _hsl = {}, _bb = new THREE.Box3(), _e = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
+export function leafBlob(g, color) {
+  _bb.setFromBufferAttribute(g.attributes.position); _bb.getSize(_e);
+  const mn = Math.min(_e.x, _e.y, _e.z), mx = Math.max(_e.x, _e.y, _e.z);
+  if (mn < 0.2 || mx < 0.3) return false;
+  const base = new THREE.Color(color); base.getHSL(_hsl);
+  const green = _hsl.h > 0.1 && _hsl.h < 0.47; // dal giallo-verde al verde-azzurro
+  if (!green && _hsl.s > 0.3 && mx < 0.6) return false; // fiori
+  const P = g.attributes.position.array, nt = P.length / 9, cum = new Float32Array(nt);
+  let A = 0;
+  for (let t = 0; t < nt; t++) {
+    const o = t * 9;
+    _a.set(P[o + 3] - P[o], P[o + 4] - P[o + 1], P[o + 5] - P[o + 2]);
+    _b.set(P[o + 6] - P[o], P[o + 7] - P[o + 1], P[o + 8] - P[o + 2]);
+    A += _a.cross(_b).length() / 2; cum[t] = A;
+  }
+  const s0 = THREE.MathUtils.clamp(mx * 0.3, 0.16, 0.6);
+  const n = Math.min(BLOB_MAX, Math.max(6, Math.round(A * BLOB_COVER / (s0 * s0))));
+  blobCards += n; blobs++;
+  _bb.getCenter(_ctr);
+  const y0 = _bb.min.y, H = Math.max(0.01, _e.y);
+  const cellOf = () => (mx < 0.7 ? 2 : rnd() < 0.6 ? 0 : 3); // foglie minute sui piccoli, lauro e misto sui grandi
+  for (let i = 0; i < n; i++) {
+    // triangolo scelto in proporzione all'area, punto uniforme al suo interno
+    const u = rnd() * A; let lo = 0, hi = nt - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < u) lo = m + 1; else hi = m; }
+    const o = lo * 9; let r1 = rnd(), r2 = rnd(); if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2; }
+    _p.set(P[o] + (P[o + 3] - P[o]) * r1 + (P[o + 6] - P[o]) * r2, P[o + 1] + (P[o + 4] - P[o + 1]) * r1 + (P[o + 7] - P[o + 1]) * r2, P[o + 2] + (P[o + 5] - P[o + 2]) * r1 + (P[o + 8] - P[o + 2]) * r2);
+    _a.set(P[o + 3] - P[o], P[o + 4] - P[o + 1], P[o + 5] - P[o + 2]);
+    _b.set(P[o + 6] - P[o], P[o + 7] - P[o + 1], P[o + 8] - P[o + 2]);
+    _n.crossVectors(_a, _b).normalize();
+    _r.copy(_p).sub(_ctr); _r.y *= 0.6; _r.normalize();
+    if (_n.dot(_r) < 0) _n.negate(); // verso l'esterno del solido
+    _z.copy(_n).multiplyScalar(0.6).addScaledVector(_r, 0.4);
+    _z.x += (rnd() - 0.5) * 0.4; _z.y += (rnd() - 0.5) * 0.4; _z.z += (rnd() - 0.5) * 0.4; _z.normalize();
+    _y.set(0, 1, 0); if (Math.abs(_z.y) > 0.8) _y.set(rnd() - 0.5, 0, rnd() - 0.5).normalize();
+    _y.applyAxisAngle(_z, (rnd() - 0.5) * 1.8);
+    _x.crossVectors(_y, _z).normalize(); _y.crossVectors(_z, _x).normalize();
+    const sc = s0 * (0.75 + rnd() * 0.55);
+    _p.addScaledVector(_n, (rnd() - 0.3) * 0.25 * sc);
+    const rel = (_p.y - y0) / H;
+    _c.copy(base);
+    const sh = 0.8 + rnd() * 0.4, ao = 0.55 + 0.45 * Math.min(1, rel * 1.5 + Math.max(0, _n.y) * 0.4);
+    _c.multiplyScalar(sh * ao * 0.95);
+    { const l = _c.r * 0.3 + _c.g * 0.59 + _c.b * 0.11; _c.lerp(_t.setRGB(l, l, l), 0.18); }
+    if (green && rel > 0.8) _c.lerp(_t.set('#a8c070'), 0.15 * rnd());
+    push(_p.x, _p.y, _p.z, [_x, _y, _z], sc, _c, cellOf());
+  }
+  return true;
+}
+
 // ---------------------------------------------------------------- costruzione delle mesh
 const U = { uTime: { value: 0 }, uFar: { value: FAR } };
 const MESHES = [];
-let total = 0;
+let total = 0, mat = null, geo = null, built = 0;
 
+/** si può chiamare più volte: ogni chiamata costruisce le celle dei ciuffi registrati dopo la precedente */
 export function buildHedges() {
   if (!CHUNKS.size) return;
+  built++;
+  if (!mat) initMaterial();
+  for (const [key, ch] of CHUNKS) {
+    const n = ch.k.length; if (!n) continue;
+    const mesh = new Mesh(`hedge-${key}-${built}`, E.scene);
+    geo.copy(`hedgeGeo-${key}-${built}`).applyToMesh(mesh); // geometria propria per i buffer delle thin instance
+    mesh.material = mat;
+    const col = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) { col[i * 4] = ch.c[i * 3]; col[i * 4 + 1] = ch.c[i * 3 + 1]; col[i * 4 + 2] = ch.c[i * 3 + 2]; col[i * 4 + 3] = 1; }
+    mesh.thinInstanceSetBuffer('matrix', new Float32Array(ch.m), 16, true);
+    mesh.thinInstanceSetBuffer('color', col, 4, true);
+    mesh.thinInstanceSetBuffer('aCell', new Float32Array(ch.k), 1, true);
+    mesh.thinInstanceRefreshBoundingInfo(false);
+    mesh.receiveShadows = true; // l'ombra la proietta il nucleo
+    mesh.isPickable = false;
+    mesh.layerMask = E.MAIN_LAYER;
+    const [cx, cz] = key.split(',').map(Number);
+    mesh.metadata = { cx: (cx + 0.5) * CELL, cz: (cz + 0.5) * CELL };
+    MESHES.push(mesh); total += n;
+  }
+  CHUNKS.clear();
+  console.info(`siepi e cespugli: ${total} ciuffi in ${MESHES.length} celle (${blobCards} su ${blobs} cespugli e piante dei kit)`);
+}
+
+function initMaterial() {
   const atlas = leafAtlas();
-  const mat = pbr('hedgeLeaves', { roughness: 0.9, doubleSided: true, noFlip: true, map: atlas, alphaTest: 0.5 });
+  mat = pbr('hedgeLeaves', { roughness: 0.9, doubleSided: true, noFlip: true, map: atlas, alphaTest: 0.5, noEnv: true });
   new Hook(mat, 'hedge', {
     uniforms: U,
     attributes: ['aCell'],
@@ -209,27 +295,7 @@ export function buildHedges() {
         }`,
     },
   });
-  const geo = geometryFrom(cardGeometry());
-  for (const [key, ch] of CHUNKS) {
-    const n = ch.k.length; if (!n) continue;
-    const mesh = new Mesh('hedge-' + key, E.scene);
-    geo.copy('hedgeGeo-' + key).applyToMesh(mesh); // geometria propria per i buffer delle thin instance
-    mesh.material = mat;
-    const col = new Float32Array(n * 4);
-    for (let i = 0; i < n; i++) { col[i * 4] = ch.c[i * 3]; col[i * 4 + 1] = ch.c[i * 3 + 1]; col[i * 4 + 2] = ch.c[i * 3 + 2]; col[i * 4 + 3] = 1; }
-    mesh.thinInstanceSetBuffer('matrix', new Float32Array(ch.m), 16, true);
-    mesh.thinInstanceSetBuffer('color', col, 4, true);
-    mesh.thinInstanceSetBuffer('aCell', new Float32Array(ch.k), 1, true);
-    mesh.thinInstanceRefreshBoundingInfo(false);
-    mesh.receiveShadows = true; // l'ombra la proietta il nucleo
-    mesh.isPickable = false;
-    mesh.layerMask = E.MAIN_LAYER;
-    const [cx, cz] = key.split(',').map(Number);
-    mesh.metadata = { cx: (cx + 0.5) * CELL, cz: (cz + 0.5) * CELL };
-    MESHES.push(mesh); total += n;
-  }
-  CHUNKS.clear();
-  console.info(`siepi: ${total} ciuffi in ${MESHES.length} celle`);
+  geo = geometryFrom(cardGeometry());
 }
 
 export function updateHedges(dt, camPos) {

@@ -63,7 +63,7 @@ export class SkySystem {
       fragmentSource: `precision highp float;
         varying vec3 vDir; uniform sampler2D noiseTex;
         uniform vec3 uFog; uniform float uHaze; uniform float uBand; uniform float uCover; uniform float uTime; uniform float uSpeed;
-        uniform vec3 uLit; uniform vec3 uDark; uniform vec3 uSunDir;
+        uniform vec3 uLit; uniform vec3 uDark; uniform vec3 uSunDir; uniform float uGround;
         void main() {
           vec3 d = normalize(vDir);
           float band = 1.0 - smoothstep(-0.02, uBand, d.y);
@@ -83,11 +83,13 @@ export class SkySystem {
           }
           float A = 1.0 - (1.0 - ac) * (1.0 - f);
           vec3 C = A > 0.001 ? (cc * ac * (1.0 - f) + uFog * f) / A : uFog;
+          // solo nella cubemap dei riflessi (ibl.js): sotto l'orizzonte il terreno, più scuro della foschia
+          C = mix(C, uFog * 0.3, uGround * smoothstep(-0.02, -0.3, d.y));
           gl_FragColor = vec4(C, A);
         }`,
     }, {
       attributes: ['position'],
-      uniforms: ['world', 'viewProjection', 'uFog', 'uHaze', 'uBand', 'uCover', 'uTime', 'uSpeed', 'uLit', 'uDark', 'uSunDir'],
+      uniforms: ['world', 'viewProjection', 'uFog', 'uHaze', 'uBand', 'uCover', 'uTime', 'uSpeed', 'uLit', 'uDark', 'uSunDir', 'uGround'],
       samplers: ['noiseTex'],
       needAlphaBlending: true,
     }));
@@ -95,6 +97,7 @@ export class SkySystem {
     cm.disableDepthWrite = true;
     cm.alphaMode = Constants.ALPHA_COMBINE;
     cm.setTexture('noiseTex', noise);
+    cm.setFloat('uGround', 0);
     dome.material = cm;
     dome.infiniteDistance = true; dome.applyFog = false; dome.isPickable = false;
     dome.alwaysSelectAsActiveMesh = true;

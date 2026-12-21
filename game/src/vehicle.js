@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import '@babylonjs/loaders/glTF';
 import { LoadAssetContainerAsync, Mesh, TransformNode, VertexData, Matrix, Vector3, Quaternion, Material } from '@babylonjs/core';
-import { E, addCaster } from './engine.js';
+import { E, addCaster, useEnv } from './engine.js';
 import { carPaint } from './bridge.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -32,11 +32,11 @@ const PACK = { types: null };
 const MIX = ['hatchback', 'hatchback', 'compact', 'compact', 'sedan', 'wagon', 'wagon', 'minivan', 'suv', 'hatchback', 'sedan', 'compact', 'coupe', 'offroad', 'pickup', 'sport'];
 let mixI = 0;
 
-// materiale glTF → stesse convenzioni di pbr(): diffusione lambertiana, niente IBL, facce antiorarie
+// materiale glTF → stesse convenzioni di pbr(): diffusione lambertiana, riflessi del cielo (ibl.js), facce antiorarie
 function adaptMaterial(m) {
   m.maxSimultaneousLights = 6;
   m.brdf.baseDiffuseModel = 2;
-  m.environmentIntensity = 0;
+  useEnv(m);
   m.sideOrientation = Material.CounterClockWiseSideOrientation;
   if (m.name.startsWith('Body')) carPaint(m);
   return m;
@@ -392,8 +392,9 @@ export class Vehicle {
       return;
     }
     const M = mats();
-    M.head.emissiveIntensity = on ? 2.2 : 0;
-    M.tail.emissiveIntensity = on ? 1.6 : 0;
+    // valori HDR: oltre la soglia del bloom (post.js) i fari fanno alone
+    M.head.emissiveIntensity = on ? 6 : 0;
+    M.tail.emissiveIntensity = on ? 3 : 0;
   }
 
   _engineOn(on) {
