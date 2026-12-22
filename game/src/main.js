@@ -114,8 +114,8 @@ await step('mirror');
 // cambiano i define di tutti i materiali, e senza questa copia le varianti precompilate qui sotto non servirebbero
 // (la prima luce "vera" in più al primo frame ricompilava decine di shader, vedi i log "shader compilati in gioco")
 bridge.sync(scene);
-await puddles.prewarm(); // varianti di shader dello specchio, finché tutte le statiche sono in GPU (vedi puddles.js)
-await prewarmWaters(world.waters.map(([w]) => w)); // idem per riflesso e rifrazione dell'acqua (vedi water.js)
+// lo specchio delle pozzanghere usa gli stessi shader della scena (clipByProjection in engine.js): niente da precompilare
+await prewarmWaters(world.waters.map(([w]) => w)); // shader dei riflessi e della rifrazione dell'acqua (vedi water.js)
 await bridge.store.ready; // archivio su disco dei riquadri lontani (vedi geostore.js)
 bridge.freeCpuData(); // le maschere di erba e foglie sono nate: le geometrie statiche possono restare solo in GPU
 bridge.freezeMaterials(); // i materiali del bridge saltano i controlli per draw call finché non cambiano (vedi bridge.js)

@@ -7,7 +7,7 @@
 // delle gocce; viene renderizzata solo mentre il suolo è bagnato e solo con le mesh vicine (niente erba, foglie, siepi).
 // Le superfici verdi (prati) restano senza pozzanghere. L'acqua si accumula con la pioggia e si asciuga lentamente.
 import { MirrorTexture, Plane, Vector2, Constants, RawTexture, Frustum, Matrix } from '@babylonjs/core';
-import { E, Hook, ensureFarFog } from './engine.js';
+import { E, Hook, clipByProjection } from './engine.js';
 
 const Y = 0.03;           // quota del piano d'acqua (le strade stanno a pochi centimetri da terra)
 const RANGE = 60;        // le mesh oltre questa distanza non si specchiano (a risoluzione 0.3 oltre sono pochi pixel)
@@ -61,9 +61,9 @@ const FRAG = {
       sfRC.g = mix(sfRC.g, 0.05, pdMask);
     }`,
   CUSTOM_FRAGMENT_BEFORE_FOG: `
-    #ifndef MIRRORED
-    if (pdMask > 0.002) {
+    if (pdMask > 0.002) { // nella passata dello specchio puddleMirror è un pixel nero (vedi il costruttore)
       vec2 pdUV = gl_FragCoord.xy * puddleInvScreen;
+      pdUV.x = 1.0 - pdUV.x; // lo specchio è ribaltato in orizzontale (clipByProjection in engine.js)
       vec2 pdQ = vPositionW.xz * 3.0;
       vec2 pdRip = vec2(pdN(pdQ + vec2(puddleTime * 1.7, 0.0)), pdN(pdQ.yx - vec2(0.0, puddleTime * 1.9) + 9.0)) - 0.5;
       pdUV += pdRip * (0.004 + 0.02 * puddleRain);
@@ -79,8 +79,7 @@ const FRAG = {
       }
       pdC += max(pdMx - pdC, 0.0) * 0.7;
       finalColor.rgb = mix(finalColor.rgb, finalColor.rgb * 0.35 + pdC, pdMask * clamp(0.3 + pdFr, 0.0, 1.0) * puddleStr);
-    }
-    #endif`,
+    }`,
 };
 
 /** aggiunge le pozzanghere a un materiale PBR del ponte */
@@ -122,46 +121,14 @@ export class Puddles {
       for (const m of near) if (m.isEnabled() && m.isVisible && (m.infiniteDistance || m.isInFrustum(planes))) list.push(m);
       return list;
     };
+    // stessi shader della scena (vedi clipByProjection in engine.js): niente varianti da precompilare
+    mir.onBeforeRenderObservable.add(() => clipByProjection(scene, true));
     S.puddleMirror.value = mir;
     // nello specchio le pozzanghere non si riflettono da sole: i materiali leggono un pixel nero al posto dello specchio
     // (leggere la texture in cui si sta disegnando è un errore di WebGL)
     const black = RawTexture.CreateRGBATexture(new Uint8Array([0, 0, 0, 255]), 1, 1, scene);
     mir.onBeforeRenderObservable.add(() => { S.puddleMirror.value = black; });
     mir.onAfterRenderObservable.add(() => { S.puddleMirror.value = mir; });
-  }
-
-  /**
-   * Compila in anticipo le varianti di shader dello specchio. Nello specchio ogni materiale usa una variante col piano
-   * di taglio, diversa da quella della scena: senza questo passo si compilavano la prima volta che entravano nel riflesso,
-   * cioè sotto la pioggia mentre si guida, con render dello specchio da centinaia di ms. Va chiamato a caricamento,
-   * quando tutte le mesh statiche sono ancora in GPU (prima che la residenza del ponte scarichi quelle lontane): lo
-   * specchio si disegna con tutte le mesh che può riflettere, finché non nascono più shader nuovi.
-   */
-  async prewarm(maxMs = 8000) {
-    const scene = E.scene, mir = this.mirror, eng = E.engine;
-    if (!scene.activeCamera) return;
-    ensureFarFog(scene); // i materiali come saranno in gioco (vedi engine.js)
-    const all = scene.meshes.filter((m) => m.material && !NO_MIRROR.has(m.material.name) && !NO_MIRROR_MESH.test(m.name) &&
-      (m.layerMask & E.MAIN_LAYER) && m.subMeshes?.length && m.isEnabled());
-    const custom = mir.getCustomRenderList, lod = scene.customLODSelector;
-    mir.getCustomRenderList = () => all;
-    scene.customLODSelector = (m) => m; // anche le mesh oltre la loro distanza di disegno: servono le loro varianti
-    const count = () => Object.keys(eng._compiledEffects || {}).length;
-    const t0 = performance.now(), n0 = count();
-    let last = -1, still = 0;
-    try {
-      while (performance.now() - t0 < maxMs) {
-        mir.render(false);
-        await new Promise((r) => setTimeout(r, 30)); // i programmi si compilano in parallelo: si dà tempo al driver
-        const n = count();
-        still = n === last ? still + 1 : 0; last = n;
-        if (still >= 3) break; // tre giri senza shader nuovi: pronte
-      }
-    } finally {
-      mir.getCustomRenderList = custom;
-      scene.customLODSelector = lod;
-    }
-    console.info(`puddles: varianti dello specchio pronte, ${last - n0} shader in ${Math.round(performance.now() - t0)} ms (${all.length} mesh)`);
   }
 
   /** dt; rain = intensità della pioggia in corso 0..1 */

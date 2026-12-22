@@ -1,4 +1,4 @@
-# Texture dei cartelli e delle insegne (PNG in game/public/textures/insegne/), disegnate con font veri, sfumature,
+# Texture dei cartelli e delle insegne (WebP in game/public/textures/insegne/), disegnate con font veri, sfumature,
 # ombre, bordi, viti e occhielli al posto delle scritte su tinta unita. Nomi e marchi sono generici.
 # Uso: python game/scripts/insegne.py   (rigenera tutti i file; richiede Pillow e i font di Windows)
 import math, os, random
@@ -645,5 +645,6 @@ def _():
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for name, fn in S.items():
-        im = fn(); im.save(os.path.join(OUT, name + '.png'), optimize=True)
+        # WebP con perdita a qualità 90: un ottavo del peso dei PNG, differenza invisibile in gioco (alpha a piena qualità)
+        im = fn(); im.save(os.path.join(OUT, name + '.webp'), 'WEBP', quality=90, method=6, alpha_quality=100)
     print(len(S), 'texture in', os.path.abspath(OUT))

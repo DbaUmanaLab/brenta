@@ -26,6 +26,43 @@ export const E = {
  * La ricevono tutti i materiali PBR con la nebbia, tranne i monumenti che si devono vedere da lontano
  * (materiali con fogScale: villa Gallarati Scotti, fornaci, campanili).
  */
+/**
+ * Specchi e rifrazioni con gli stessi shader della scena. Babylon taglia ciò che sta oltre il piano d'acqua con un
+ * piano di taglio nello shader (scene.clipPlane, define CLIPPLANE) e marca le passate specchiate (MIRRORED): due
+ * define che fanno compilare una seconda versione di ogni materiale che si vede riflesso (decine di shader, decine
+ * di secondi di caricamento). Va chiamata dentro onBeforeRender della render target, dopo che Babylon ha preparato
+ * camera specchiata e piano:
+ *  - il taglio lo fa la proiezione obliqua (Lengyel): il piano vicino della camera diventa il piano d'acqua, e il
+ *    taglio avviene in hardware. Resta la parte negativa di scene.clipPlane, come nello shader di Babylon;
+ *  - flip: la riflessione inverte il verso delle facce, e lo si raddrizza ribaltando l'immagine in orizzontale.
+ *    Chi legge la texture deve usare u = 1 - u (vedi flipX). La posizione dell'occhio specchiata
+ *    (_forcedViewPosition) resta, per i riflessi speculari.
+ * La proiezione obliqua cambia solo la riga z: le coordinate x, y sullo schermo restano quelle di prima.
+ */
+const _P = new Float32Array(16), _projM = new Matrix(), _invM = new Matrix();
+export function clipByProjection(scene, flip) {
+  const pl = scene.clipPlane; if (!pl) return;
+  scene.clipPlane = null; // chi ha messo il piano lo rimette com'era dopo il rendering
+  if (flip) scene._mirroredCameraPosition = null;
+  const V = scene.getViewMatrix();
+  const C = pl.transform(V); // in spazio camera; la parte tenuta è quella negativa
+  const a = -C.normal.x, b = -C.normal.y, c = -C.normal.z, d = -C.d;
+  _P.set(scene.getProjectionMatrix().m);
+  Matrix.FromArrayToRef(_P, 0, _invM); _invM.invert();
+  // q = P⁻¹·(sgn a, sgn b, 1, 1): l'angolo del tronco opposto al piano (vettori riga: q_i = Σ_j v_j · inv[j*4+i])
+  const v0 = Math.sign(a) || 1, v1 = Math.sign(b) || 1, im = _invM.m;
+  const qx = v0 * im[0] + v1 * im[4] + im[8] + im[12], qy = v0 * im[1] + v1 * im[5] + im[9] + im[13];
+  const qz = v0 * im[2] + v1 * im[6] + im[10] + im[14], qw = v0 * im[3] + v1 * im[7] + im[11] + im[15];
+  const k = 2 / (a * qx + b * qy + c * qz + d * qw);
+  // riga z = piano scalato - riga w (NDC z in [-1, 1], WebGL)
+  _P[2] = a * k - _P[3]; _P[6] = b * k - _P[7]; _P[10] = c * k - _P[11]; _P[14] = d * k - _P[15];
+  if (flip) flipX(_P);
+  Matrix.FromArrayToRef(_P, 0, _projM);
+  scene.setTransformMatrix(V, _projM);
+}
+/** nega la riga x (in spazio clip) di una matrice di Babylon: l'immagine ribaltata di clipByProjection(…, true) */
+export function flipX(m) { m[0] = -m[0]; m[4] = -m[4]; m[8] = -m[8]; m[12] = -m[12]; return m; }
+
 export const FAR_FOG = { near: 140, far: 240 };
 let farFogSeen = -1;
 /**

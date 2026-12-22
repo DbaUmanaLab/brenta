@@ -2,9 +2,9 @@
 // acqua torbida (il fondo non si vede: niente rifrazione della scena) e increspature che scorrono.
 // La normal map è generata proceduralmente (tileabile).
 import * as THREE from 'three';
-import { DynamicTexture, Vector2, Color3, Texture } from '@babylonjs/core';
+import { DynamicTexture, Vector2, Color3, Texture, Matrix } from '@babylonjs/core';
 import { WaterMaterial } from '@babylonjs/materials';
-import { E, meshFrom, ensureFarFog } from './engine.js';
+import { E, meshFrom, ensureFarFog, clipByProjection, flipX } from './engine.js';
 
 function normalMap(seed) {
   // rumore a valori tileabile (fbm su reticoli che si ripetono) → normali di increspature irregolari
@@ -70,6 +70,18 @@ export function makeWater(geo, reflect = [], o = {}) {
     m.windDirection = new Vector2(0.6, 0.8); m.windForce = 1.4; m.bumpHeight = 0.16;
   }
   for (const r of reflect) m.addToRenderList(r);
+  // riflesso e rifrazione con gli stessi shader della scena (clipByProjection in engine.js): niente varianti col piano
+  // di taglio. Il riflesso è ribaltato in orizzontale, quindi la matrice con cui l'acqua lo legge va ribaltata allo stesso modo
+  const scene = E.scene, wrvp = new Matrix(), arr = new Float32Array(16);
+  m.reflectionTexture.onBeforeRenderObservable.add(() => clipByProjection(scene, true));
+  m.refractionTexture.onBeforeRenderObservable.add(() => clipByProjection(scene, false));
+  m.refractionTexture.onAfterRenderObservable.add(() => scene.updateTransformMatrix()); // WaterMaterial non la ripristina
+  m.onBindObservable.add(() => {
+    const ef = m._activeEffect; if (!ef) return;
+    m._reflectionTransform.multiplyToRef(scene.getProjectionMatrix(), wrvp);
+    arr.set(wrvp.m); Matrix.FromArrayToRef(flipX(arr), 0, wrvp);
+    ef.setMatrix('reflectionViewProjection', wrvp);
+  });
   const mesh = meshFrom('water', geo, m, { receive: false });
   mesh.layerMask = E.MAIN_LAYER;
   mesh.setEnabled(false);
@@ -77,9 +89,10 @@ export function makeWater(geo, reflect = [], o = {}) {
 }
 
 /**
- * Compila in caricamento le varianti di shader dei riflessi d'acqua (piano di taglio nei passaggi di riflesso e
- * rifrazione di WaterMaterial): senza, la prima volta che ci si avvicina all'acqua si pagano decine di compilazioni
- * in un frame (scatti di 1 s). waters: le mesh d'acqua (anche spente).
+ * Compila in caricamento gli shader dell'acqua e di ciò che riflette e rifrange. Riflesso e rifrazione usano gli
+ * shader della scena (clipByProjection in engine.js), quindi restano pochi shader (l'acqua e le mesh delle sponde
+ * non ancora viste): prima, col piano di taglio, erano una quarantina e venti secondi di caricamento.
+ * Senza questo passo, la prima volta che ci si avvicina all'acqua si pagherebbero in un frame. waters: le mesh d'acqua (anche spente).
  */
 export async function prewarmWaters(waters, maxMs = 6000) {
   const scene = E.scene, eng = E.engine;
