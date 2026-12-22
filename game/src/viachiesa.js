@@ -24,6 +24,7 @@ import { vialeEst } from './mallviale.js';
 import { PARCO_CUSTOM, PARCO_MAIN, PARCO_EAST, casaParcoLot } from './casaparco.js';
 import { IND_CUSTOM, industriaLot, CASA_ID as IND_CASA, ECO_ID as IND_ECO, BIG_ID as IND_BIG, LONG_ID as IND_LONG, SHACK_ID as IND_SHACK, BRICO_ID as IND_BRICO } from './zonaindustriale.js';
 import { ZANELLA_CUSTOM, Z_IDS, zanellaLot, prepareZanella } from './zanella.js';
+import { CANOVA_CUSTOM, canovaLot, prepareCanova } from './canova.js';
 import { FOGAZZARO_CUSTOM, fogazzaroLot } from './fogazzaro.js';
 import { RO_CUSTOM, RO_CLAIM, romaOvestLot, prepareRomaOvest } from './romaovest.js';
 import { surface, isSurface } from './casekit.js';
@@ -693,7 +694,7 @@ const MC_SPECS = {
 };
 const MC_CUSTOM = { [VGS.center]: villaCenter, [VGS.west]: villaWing, [VGS.east]: villaWing, [VGS.chapel]: chapelGS };
 const MC_FENCE = {
-  367670973: 'concrete', 367673852: 'hedge', 367670768: 'hedge', 367672773: 'brickRail',
+  367670973: 'concrete', 367673852: 'hedge', 367670768: 'hedge', 367672773: 'none',
   367671337: 'none', 367675104: 'none', 367670520: 'none',
   367675589: 'none', 367675601: 'none', 367675949: 'none', 367670575: 'none', 367675620: 'none', 367675258: 'none', 367675186: 'none', 367675922: 'none', 367673123: 'none', 367675788: 'none', 367670160: 'none', 367672464: 'none', 367670291: 'none', 367674929: 'none',
 };
@@ -2739,14 +2740,7 @@ const SV_SPECS = {
   367671561: { h: 9.2, floors: 3, groundH: 3.0, wall: '#b9bab6', trim: '#a9aaa6', shutter: '#5a5e62', shutterType: 'roller', ...CH_ROOF, balconies: true, railCol: '#3a3a38', decorate: scaffold },
   367672605: { h: 7.2, floors: 2, wall: '#e8d27e', trim: '#f4e8c0', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, longBalcony: [1], railCol: '#2a2a28', decorate: winAwnings(['#3e7a5a', '#efe9de'], [0, 1]) },
   367674100: { h: 6.8, floors: 2, wall: '#e8d27e', trim: '#f4e8c0', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#8a6a5a', eave: 1.0, pitch: 0.2, balcony: true, railCol: '#2a2a28', decorate: decos(outerStair('#2a2a28'), winAwnings(['#3e7a5a', '#efe9de'], [0, 1])) },
-  // via Canova
-  367675643: { h: 6.5, floors: 2, wall: '#ebe6dc', trim: '#5e6266', shutter: '#8a6a4a', shutterType: 'wood', ...CH_ROOF, roofCol: '#6e6a64' },
-  367674095: { h: 6.8, floors: 2, groundH: 3.0, ground: 'garage', garage: '#9a3a2a', garages: 1, wall: '#e9dcc0', trim: '#f2eadc', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, roofCol: '#6e6a64', balcony: true, railCol: '#3a3a38', decorate: decos(outerStair('#3a3a38'), awningFront('#c9a46a')) },
-  367675140: { h: 6.4, floors: 2, wall: '#e6d9be', trim: '#f2ead8', shutter: '#d8d4ca', shutterType: 'roller', roof: 'hip', roofCol: '#8a6a50', eave: 1.0, pitch: 0.2 },
-  367675046: { h: 6.6, floors: 2, wall: '#dcc49a', trim: '#b8704a', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, longBalcony: [1], railCol: '#b8704a', plinth: '#b8704a' },
-  367675540: { h: 7.0, floors: 2, wall: '#efede8', trim: '#e2ddd2', shutter: '#6a4a30', shutterType: 'roller', ...CH_ROOF, roofCol: '#6e6a64', decorate: outerStair('#d8d4ca') },
-  367671598: { h: 6.8, floors: 2, groundH: 3.0, wall: '#efede8', plinth: '#d8a450', trim: '#e2ddd2', shutter: '#e9e6de', shutterType: 'roller', ...CH_ROOF, decorate: decos(outerStair('#6a3a2a'), awningFront('#e9e6de')) },
-  367674056: { h: 6.6, floors: 2, wall: '#ece6d6', trim: '#f2ece0', shutter: '#9a3a2a', shutterType: 'roller', ...CH_ROOF },
+  // via Canova: casa per casa in canova.js
   // via Leopardi
   367675323: { h: 7.2, floors: 2, wall: '#e4825e', trim: '#f2cfb8', shutter: '#3e6a46', shutterType: 'roller', ...CH_ROOF, longBalcony: [1], railCol: '#2a2a28', decorate: winAwnings(['#e9e2d2', '#c8703a']) },
   367670156: { h: 6.8, floors: 2, wall: '#e3a052', trim: '#f2e0c0', shutter: '#e9e6de', shutterType: 'roller', ...CH_ROOF, longBalcony: [1], railCol: '#e9e6de' },
@@ -4684,7 +4678,7 @@ function piazzettaCavalleria({ kit, col, scene, pole, planeMesh, tryTree }) { //
 }
 
 const SPECS = { ...VC_SPECS, ...VV_SPECS, ...MC_SPECS, ...RM_SPECS, ...DT_SPECS, ...MG_SPECS, ...GX_SPECS, ...VR_SPECS, ...ME_SPECS, ...MB_SPECS, ...CH_SPECS, ...MZ_SPECS, ...SV_SPECS, ...SUD_SPECS, ...BP_SPECS, ...FN_SPECS, ...CQ_SPECS, ...PZ_SPECS, ...MZE_SPECS };
-const CUSTOM = { 367671231: clockPavilion, 367670895: greenhouse, ...MALL_CUSTOM, ...DEALER_CUSTOM, ...NEGOZI_CUSTOM, ...CASEF_CUSTOM, ...IND_CUSTOM, ...PARCO_CUSTOM, ...CONDO_CUSTOM, ...MC_CUSTOM, ...VR_CUSTOM, ...MB_CUSTOM, ...SUD_CUSTOM, ...PZ_CUSTOM, ...MZE_CUSTOM, ...DS_CUSTOM, ...ZANELLA_CUSTOM, ...FOGAZZARO_CUSTOM, ...RO_CUSTOM };
+const CUSTOM = { 367671231: clockPavilion, 367670895: greenhouse, ...MALL_CUSTOM, ...DEALER_CUSTOM, ...NEGOZI_CUSTOM, ...CASEF_CUSTOM, ...IND_CUSTOM, ...PARCO_CUSTOM, ...CONDO_CUSTOM, ...MC_CUSTOM, ...VR_CUSTOM, ...MB_CUSTOM, ...SUD_CUSTOM, ...PZ_CUSTOM, ...MZE_CUSTOM, ...DS_CUSTOM, ...ZANELLA_CUSTOM, ...CANOVA_CUSTOM, ...FOGAZZARO_CUSTOM, ...RO_CUSTOM };
 const FENCE_STYLE = {
   367670644: 'pebble', 367673365: 'pebble', 367670120: 'hedge',
   367671560: 'brickPebble', 367674105: 'hedge', 367671057: 'modern', 367672707: 'modern', 367670084: 'modern',
@@ -5799,18 +5793,9 @@ function donatoreExtras(o) { // via del Donatore: case, serre e orti verso i cam
   done();
 }
 
-function canovaExtras(o) { // via Canova: stradina tra le case, sbocca su via Marconi davanti all'officina ocra
-  const { kit, tryTree, W2 } = o;
-  const { at, lamp, done } = streetHelpers(o);
-  const r = mulberry(7404);
-  const blob = (s, sd, off, opt) => { const { x, y } = at(s, sd, off); tryTree(x, y, (px, pz) => blobTree(kit, px, pz, r, opt)); };
-  blob(20, -1, W2 + 7, { h: 3, r: 1.6, cols: ['#7d8a64', '#8a9670'] });                       // ulivo potato
-  blob(72, 1, W2 + 4, { h: 3.4, r: 2.0, cols: ['#7a2424', '#8a2c2a', '#6a1e1e'] });          // acero rosso
-  blob(86, 1, W2 + 5, { h: 3.2, r: 1.8, cols: ['#8a2424', '#9a3a30'] });
-  blob(80, -1, W2 + 8, { h: 2.6, r: 1.6, cols: ['#7d8a64', '#8a9670'] });
-  blob(122, 1, W2 + 4, { h: 3.0, r: 1.6, cols: ['#7d8a64', '#8a9670'] });
-  for (let s = 18; s < o.chain.len - 10; s += 40) lamp(s, 1);
-  done();
+function canovaExtras(o) { // via Canova: case, recinzioni, cancelli, giardini, alberi e lampioni rilevati casa per casa (canova.js)
+  canovaLot(o, streetHelpers(o));
+  streetHelpers(o).done();
 }
 function leopardiExtras(o) { // via Leopardi: villette tra le siepi alte, la casa abbandonata, i campi verso via Marconi
   const { kit, tryTree, W2 } = o;
@@ -6598,24 +6583,15 @@ const STREETS = [
     extras: donatoreExtras,
   },
   {
-    key: 'canova', start: [291.9, 80.1], W2: 2.5, noMarks: true, // verso nord fino a via Marconi; sd -1 = ovest (a est le case di via Manzoni)
+    key: 'canova', start: [291.9, 80.1], W2: 2.5, noMarks: true, // verso nord fino a via Marconi; sd -1 = ovest
     match: (r) => r.name === 'Via A. Canova',
     sidewalk: null, fence: (q, s) => s > 6 && s < 140, junctionFrom: 8, endStop: true,
-    zones: [
-      { sd: -1, s0: 14, s1: 30, style: 'concrete' },
-      { sd: -1, s0: 32, s1: 42, style: 'none' },                       // passo carraio e tettoia
-      { sd: -1, s0: 44, s1: 60, style: 'mesh' },
-      { sd: -1, s0: 60, s1: 90, style: 'brickRail' },
-      { sd: -1, s0: 96, s1: 114, style: 'concrete', gate: false },     // officina ocra a filo strada
-      { sd: -1, s0: 114, s1: 145, style: 'none' },                       // piazzale del blocco dei negozi con la ringhiera in curva (marconi.js)
-      { sd: 1, s0: 6, s1: 14, style: 'concrete' },
-      { sd: 1, s0: 44, s1: 56, style: 'hedge' },
-      { sd: 1, s0: 64, s1: 82, style: 'concrete' },
-      { sd: 1, s0: 84, s1: 92, style: 'mesh' },
-      { sd: 1, s0: 94, s1: 122, style: 'none' },                       // garage a filo strada
-      { sd: 1, s0: 124, s1: 145, style: 'photinia', gate: false },
+    prepare: prepareCanova, // casa nuova a cubo (manca in OSM), pianta del garage rosa (canova.js)
+    zones: [ // recinzioni, cancelli e siepi casa per casa in canova.js
+      { sd: -1, s0: 0, s1: 160, style: 'none' },
+      { sd: 1, s0: 0, s1: 160, style: 'none' },
     ],
-    gardenTrees: 0.05,
+    gardenTrees: 0,
     extras: canovaExtras,
   },
   {
