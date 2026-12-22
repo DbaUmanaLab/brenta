@@ -4678,9 +4678,170 @@ function piazzettaCavalleria({ kit, col, scene, pole, planeMesh, tryTree }) { //
   }
 }
 
-const SPECS = { ...VC_SPECS, ...VV_SPECS, ...MC_SPECS, ...RM_SPECS, ...DT_SPECS, ...MG_SPECS, ...GX_SPECS, ...VR_SPECS, ...ME_SPECS, ...MB_SPECS, ...CH_SPECS, ...MZ_SPECS, ...SV_SPECS, ...SUD_SPECS, ...BP_SPECS, ...FN_SPECS, ...CQ_SPECS, ...PZ_SPECS, ...MZE_SPECS };
+// ================================================================ via Chiesa: completamento casa per casa (rilievo Street View 2025-04)
+// gli edifici che erano rimasti "villetta generica": case sul fronte del tratto verso via Vittorio Veneto, rustici e annessi sul retro
+const chcDentils = (c) => (kit, d) => { const { L, groundH, floorH } = d, y = groundH + floorH - 0.05; kit.box('matte', c, -0.05, L + 0.05, y, y + 0.1, 0, 0.1); for (let x = 0.1; x < L - 0.1; x += 0.3) kit.box('matte', c, x, x + 0.15, y + 0.1, y + 0.3, 0, 0.12); kit.box('matte', c, -0.05, L + 0.05, y + 0.3, y + 0.4, 0, 0.16); }; // cornicione a dentelli in mattoni
+const chcGrilles = (n = 2, f = 1) => (kit, d) => { const { L, groundH, floorH } = d, y = f ? groundH + floorH * 0.35 : 1.2; for (let k = 0; k < n; k++) { const x = L * (k + 0.5) / n; kit.box('matte', '#efede8', x - 0.4, x + 0.4, y, y + 0.8, 0, 0.05); for (const [a, b] of [[-0.3, -0.05], [0.05, 0.3]]) for (const [p, q] of [[0.1, 0.35], [0.45, 0.7]]) kit.box('dark', '#3a3a38', x + a, x + b, y + p, y + q, 0.03, 0.055); } }; // grigliati in cemento a fiori
+const chcSlabs = (c) => (kit, d) => { const { L, groundH, floorH } = d, top = groundH + floorH * 2; for (let y = 0.6; y < top; y += 0.6) kit.box('matte', c, 0, L, y - 0.01, y + 0.01, 0, 0.03); for (let y = 0, k = 0; y < top; y += 0.6, k++) for (let x = (k % 2) * 0.6; x < L; x += 1.2) kit.box('matte', c, x - 0.01, x + 0.01, y, Math.min(top, y + 0.6), 0, 0.03); }; // rivestimento in lastre di travertino
+const chcRaw = (kit, d) => { // casa al grezzo: vani senza serramenti, mazzette in mattoni, tubo azzurro dalla gronda
+  const { L, groundH, floorH } = d;
+  for (const [x, y, w, h] of [[L * 0.2, groundH + 0.9, 1.3, 1.0], [L * 0.75, groundH + 0.9, 1.4, 1.1], [L * 0.75, 0.9, 1.4, 1.0]]) { kit.box('dark', '#2a2622', x - w / 2, x + w / 2, y, y + h, -0.06, 0.0); kit.box('brick', '#c87a5a', x + w / 2, x + w / 2 + 0.12, y, y + h, 0, 0.03); kit.box('matte', '#b08a5a', x - w / 2, x + w / 2, y, y + 0.12, 0, 0.1); }
+  kit.box('matte', '#b08a5a', L * 0.4 - 0.5, L * 0.4 + 0.5, 0, 2.2, -0.02, 0.03);
+  for (let k = 0; k < 10; k++) { const y = 6.2 - k * 0.6, x = L * 0.35 + Math.sin(k * 0.6) * 0.5; kit.box('matte', '#6aa8c8', x - 0.06, x + 0.06, y - 0.6, y, 0.08, 0.2); }
+};
+const chcLift = (kit, d) => { const { L } = d, x = L * 0.2; kit.box('glass', '#a8c0c8', x - 0.8, x + 0.8, 0, 9.6, 0.4, 2.0); for (const xx of [x - 0.8, x + 0.8]) kit.box('metal', '#e8eaea', xx - 0.05, xx + 0.05, 0, 9.7, 0.35, 2.05); for (let y = 0; y < 9.7; y += 1.2) kit.box('metal', '#e8eaea', x - 0.85, x + 0.85, y, y + 0.06, 1.95, 2.05); }; // torre dell'ascensore in vetro nel cortile
+const CHC_OLD = { wall: '#bdb9ae', trim: '#cfcac0', shutter: '#3e6a54', closed: 0.6, roof: 'gable', roofCol: '#8a6a5a', eave: 0.5, pitch: 0.42, downpipes: false, decorate: oldHouse };
+const CHC_SHED = { h: 3.0, floors: 1, wall: '#e6e1d6', trim: '#e2ddd2', shutter: '#6a5a48', roof: 'gable', roofCol: '#9a6a52', eave: 0.35, pitch: 0.36, chimneys: 0, downpipes: false, ac: 0 };
+const CHC_BARN = { wall: '#d8c7ae', trim: '#cbb89c', shutter: '#6b5640', closed: 0.9, roof: 'gable', roofCol: '#8a6050', eave: 0.5, pitch: 0.38, chimneys: 0, downpipes: false, decorate: oldHouse };
+const CHC_SPECS = {
+  // tratto ovest, dietro i negozi del centro
+  367671339: { h: 9.4, floors: 3, wall: '#d9cdb5', trim: '#e6dcc8', shutter: '#7a4a2a', closed: 0.5, roof: 'gable', roofCol: '#8a5a46', eave: 0.5 },
+  367673305: { ...CHC_SHED, wall: '#e0d6c4', h: 3.2 },
+  367670218: { h: 6.2, floors: 2, wall: '#ddc0a0', trim: '#efe3d0', shutter: '#7a4a2a', roof: 'gable', roofCol: '#8a5a46', eave: 0.5 },
+  367676062: { h: 9.8, floors: 3, wall: '#ecc9a4', trim: '#f2e6d4', surround: 0.16, grates: true, shutter: '#6a4a30', closed: 0.3, roof: 'hip', roofCol: '#8f5a46', eave: 0.6 },
+  367670953: { ...CHC_SHED, wall: '#e2ddd2' },
+  367676239: { h: 9.8, floors: 3, wall: '#efe3a8', trim: '#f4eed8', shutter: '#a3302a', roof: 'hip', roofCol: '#8f5a46', eave: 0.6, decorate: chcLift },
+  367675938: { ...CHC_SHED, h: 3.2 },
+  367673008: { h: 3.4, floors: 1, ground: 'shops', noShopSigns: true, wall: '#c7c0b2', trim: '#b9b2a4', roof: 'flat', decorate: oldHouse },
+  367671216: { h: 3.4, floors: 1, ground: 'shops', noShopSigns: true, wall: '#c7c0b2', trim: '#b9b2a4', roof: 'flat', decorate: oldHouse },
+  367674374: { h: 3.0, floors: 1, ground: 'shops', noShopSigns: true, wall: '#c7c0b2', trim: '#b9b2a4', roof: 'flat', decorate: oldHouse },
+  367671642: { h: 6.2, floors: 2, wall: '#f0dcb0', trim: '#f6eedc', shutter: '#f2f0ea', shutterType: 'roller', surround: 0.14, roof: 'hip', roofCol: '#8f5a46', decorate: floorBands('#f4ead6') },
+  367674597: { h: 9.6, floors: 3, ground: 'shops', noShopSigns: true, wall: '#e6dccb', trim: '#efe8da', shutter: '#2f5a48', balcony: true, railCol: '#2e2e2c', roof: 'hip', roofCol: '#8a5a46', decorate: awningFront('#efece4') },
+  // case di qua e di là del vecchio fienile
+  367675247: { ...CHC_SHED },
+  367670872: { h: 8.8, floors: 3, ground: 'garage', garage: '#2f7a5a', garages: 1, wall: '#e59a62', trim: '#f2e6d6', plinth: '#ddd6c6', shutter: '#3c7a5a', shutterType: 'roller', roof: 'hip', roofCol: '#8a5440' },
+  367675137: { h: 7.2, floors: 2, wall: '#e8d6b4', trim: '#efe6d2', shutter: '#8a5a3a', roof: 'gable', roofCol: '#9a6048', eave: 0.6 },
+  367675865: { h: 6.2, floors: 2, ground: 'garage', garage: '#b9b9b6', garages: 1, wall: '#e6d2ae', trim: '#efe6d2', shutter: '#8a5a3a', roof: 'gable', roofCol: '#9a6048', eave: 0.6 },
+  367674178: { ...CHC_SHED, wall: '#c08060', trim: '#d8b8a0', roofCol: '#7a4a38' },
+  367675806: { h: 7.0, floors: 2, wall: '#cfc8bc', trim: '#cfc8bc', blank: true, roof: 'flat', decorate: chcRaw },
+  367675475: { h: 6.6, floors: 2, wall: '#cfc8bc', trim: '#cfc8bc', blank: true, roof: 'flat', decorate: chcRaw },
+  367671290: { h: 6.6, floors: 2, ...CHC_BARN, wall: '#d6cdbb' },
+  367675899: { h: 7.4, floors: 2, ...CHC_BARN },
+  367670854: { ...CHC_SHED, ...CHC_BARN, h: 3.0, floors: 1 },
+  367670324: { ...CHC_SHED, ...CHC_BARN, h: 3.2, floors: 1, wall: '#cfc6b4' },
+  // dalla casa grigia alla roggia
+  367675313: { h: 7.0, floors: 2, wall: '#ecd08a', trim: '#f4ead0', shutter: '#d9c4a0', shutterType: 'roller', roof: 'hip', roofCol: '#a3584a', eave: 0.7, decorate: pentPorch('#b4613f') },
+  367671808: { ...CHC_SHED, wall: '#cbc6bd', shutter: '#e8e6e0', shutterType: 'roller' },
+  367674114: { h: 9.8, floors: 3, wall: '#e7cc5e', trim: '#f2efe6', surround: 0.16, shutter: '#2f4a3a', roof: 'hip', roofCol: '#8f5a46', eave: 0.6 },
+  367671101: { ...CHC_SHED, wall: '#e8dcc6' },
+  367671106: { h: 9.2, floors: 3, wall: '#ece9e2', trim: '#f4f2ec', surround: 0.16, shutter: '#2e5a44', roof: 'hip', roofCol: '#8f5a46', eave: 0.6 },
+  367670011: { h: 6.2, floors: 2, groundH: 3.2, ground: 'portico', arches: true, porticoPlain: true, bay: 3.2, porticoDepth: 2.0, wall: '#ebe6da', trim: '#f4f1ea', shutter: '#3e5a46', roof: 'gable', roofCol: '#8a5a46', eave: 0.5, pitch: 0.45, chimneys: 1 },
+  367670888: { ...CHC_SHED },
+  // oltre via Manzoni
+  367675884: { h: 7.0, floors: 2, wall: '#efe4cc', trim: '#f4eee0', shutter: '#8a6a4a', shutterType: 'roller', roof: 'hip', roofCol: '#8f5a46' },
+  367670164: { h: 6.5, floors: 2, wall: '#efece6', trim: '#d9a888', surround: 0.15, shutter: '#8a5530', roof: 'hip', roofCol: '#9a5a44', eave: 0.4, decorate: chcDentils('#b86a4a') },
+  367674521: { h: 6.8, floors: 2, wall: '#efece6', trim: '#d9a888', surround: 0.15, shutter: '#8a5530', roof: 'hip', roofCol: '#9a5a44', eave: 0.4, decorate: chcDentils('#b86a4a') },
+  367675252: { ...CHC_SHED, wall: '#efece6', h: 3.4 },
+  367675730: { h: 6.5, floors: 2, wall: '#e9b3a0', trim: '#f4ece4', surround: 0.14, shutter: '#c89a68', roof: 'gable', roofCol: '#8f5a46' },
+  367672687: { ...CHC_SHED, wall: '#e9b3a0' },
+  367672265: { ...CHC_SHED, wall: '#e9b3a0' },
+  367673435: { h: 7.6, floors: 2, wall: '#d98a6c', trim: '#efd8c8', shutter: '#7a4a30', roof: 'gable', roofCol: '#8a5040', eave: 0.4, pitch: 0.45 },
+  367674020: { ...CHC_SHED, wall: '#e9d7a0' },
+  367671707: { h: 7.6, floors: 2, ground: 'garage', garage: '#8a8c8a', garages: 1, wall: '#f0ede6', trim: '#f6f4ee', shutter: '#cfa878', shutterType: 'roller', longBalcony: [1], railCol: '#4a4a48', railStep: 0.16, roof: 'hip', roofCol: '#8f5a46', eave: 0.8 },
+  367671963: { ...CHC_SHED, wall: '#e5e1d8' },
+  367674924: { h: 6.2, floors: 2, wall: '#bdbab2', trim: '#c9c6be', plinth: '#8a8780', shutter: '#8a5a4a', shutterType: 'roller', roof: 'hip', roofCol: '#8a5a46' },
+  367674121: { h: 6.1, floors: 2, wall: '#e9c4b0', trim: '#f2e6dc', shutter: '#9a5a3a', roof: 'hip', roofCol: '#8a4a3a', decorate: pentPorch('#8a4038') },
+  367675390: { h: 7.8, floors: 3, ...CHC_OLD, wall: '#d7cfa8', shutter: '#9a5a3a', closed: 0.3 },
+  // tratto verso via Vittorio Veneto: rustici, la barchessa ad archi, le case vecchie a filo strada
+  367675463: { h: 8.2, floors: 2, ...CHC_OLD, wall: '#cfcac0', shutter: '#6a4a30', decorate: chcGrilles(3) },
+  367673495: { ...CHC_SHED, wall: '#b0644a', trim: '#b0644a', blank: true, h: 3.2 },
+  367670619: { ...CHC_SHED, wall: '#cfcac0', blank: true, decorate: chcGrilles(1, 0) },
+  367674467: { h: 5.8, floors: 2, blank: true, wall: '#cbc5b8', trim: '#d6d2c8', plinth: '#e4e2dc', roof: 'gable', roofCol: '#8a6a5a', eave: 0.4, pitch: 0.3, chimneys: 0, decorate: chcGrilles(2) }, // fronte cieco con due grigliati a fiori
+  367674386: { h: 7.8, floors: 2, ground: 'garage', garage: '#8a3a2a', garages: 1, wall: '#d9c77a', trim: '#efe6c8', shutter: '#a04a3a', roof: 'hip', roofCol: '#8f5a46' },
+  367673188: { h: 7.2, floors: 2, ...CHC_OLD },
+  367673425: { h: 7.6, floors: 2, ...CHC_OLD, wall: '#b9b5aa' },
+  367671557: { ...CHC_SHED, ...CHC_OLD, h: 3.4, floors: 1, winW: 0.5, winH: 0.5 },
+  367674189: { ...CHC_SHED },
+  367670040: { h: 9.2, floors: 3, groundH: 3.0, wall: '#cdbb72', trim: '#e2d8b8', shutter: '#a4583e', shutterType: 'roller', balcony: true, railCol: '#5a3a2a', roof: 'hip', roofCol: '#8a5a46', decorate: pentPorch('#9a5040') },
+  367672140: { h: 9.2, floors: 3, groundH: 3.0, wall: '#cdbb72', trim: '#e2d8b8', shutter: '#a4583e', shutterType: 'roller', roof: 'hip', roofCol: '#8a5a46' },
+  367670617: { ...CHC_SHED, wall: '#ece8de' },
+  367673682: { ...CHC_SHED, wall: '#ece8de' },
+  367673418: { h: 7.2, floors: 2, groundH: 3.4, ground: 'portico', arches: true, porticoPlain: true, bay: 3.4, porticoDepth: 2.0, wall: '#efe9da', trim: '#f6f2e8', shutter: '#3e5a46', roof: 'gable', roofCol: '#9a5a44', eave: 0.5, chimneys: 1 },
+  367671927: { h: 7.8, floors: 2, wall: '#efe6cf', trim: '#f6f0e2', shutter: '#4a6a4a', roof: 'gable', roofCol: '#9a5a44', eave: 0.5, chimneys: 2 },
+  367672542: { h: 8.0, floors: 2, wall: '#ece2c8', trim: '#f4eedc', shutter: '#4a6a4a', roof: 'gable', roofCol: '#9a5a44', eave: 0.5, chimneys: 1 },
+  367671619: { h: 6.6, floors: 2, wall: '#efe6d4', trim: '#f6f0e4', shutter: '#8a5a3a', shutterType: 'roller', balcony: true, railCol: '#3a3a38', roof: 'hip', roofCol: '#8f5a46', eave: 0.9 },
+  367671831: { ...CHC_SHED, wall: '#e8e4da' },
+  367673260: { h: 6.3, floors: 2, wall: '#c8c8c4', trim: '#d8d8d4', shutter: '#2f6a4a', roof: 'gable', roofCol: '#8a6a5a', eave: 0.5 },
+  367671250: { ...CHC_SHED, wall: '#c8c8c4' },
+  367673455: { h: 8.8, floors: 3, wall: '#ddd5c4', trim: '#e8e2d4', shutter: '#9a5a44', shutterType: 'roller', roof: 'hip', roofCol: '#8a5a46', decorate: chcSlabs('#c4bba8') },
+  367671224: { h: 9.4, floors: 3, ground: 'garage', garage: '#b07a3a', garages: 1, wall: '#c9c3ae', trim: '#dcd6c4', shutter: '#e8e6e0', shutterType: 'roller', roof: 'hip', roofCol: '#7e5a4a' },
+  367672898: { h: 7.0, floors: 2, wall: '#e4d7aa', trim: '#e9c7b0', shutter: '#ecebe6', shutterType: 'roller', roof: 'hip', roofCol: '#7e6a5c', eave: 0.9, decorate: quoins('#e9c7b0') },
+  367673035: { h: 9.4, floors: 3, wall: '#dedcd6', trim: '#c98a68', surround: 0.14, shutter: '#6a3a2a', roof: 'hip', roofCol: '#7e6a5c', eave: 0.7 },
+  367673678: { h: 6.6, floors: 2, wall: '#e9d48a', trim: '#f2e8c8', shutter: '#7a9a8a', shutterType: 'roller', roof: 'hip', roofCol: '#7e6a5c', decorate: pentPorch('#9a5a44', 1.2) },
+  367672537: { h: 9.0, floors: 3, wall: '#d9c27a', trim: '#efe6c4', surround: 0.14, shutter: '#4a7060', roof: 'hip', roofCol: '#7e6a5c', eave: 0.6 },
+  367672502: { h: 7.6, floors: 2, wall: '#e9b49a', trim: '#f4ece2', shutter: '#efece6', shutterType: 'roller', longBalcony: [1], railCol: '#d8d8d4', railStep: 0.2, roof: 'hip', roofCol: '#6e6660', eave: 1.0, pitch: 0.28 },
+  367675222: { h: 7.2, floors: 2, wall: '#ebdcc4', trim: '#f4ece0', shutter: '#e8e4da', shutterType: 'roller', balcony: true, railCol: '#e8e8e4', roof: 'hip', roofCol: '#8a5a46', eave: 0.8 },
+  367669936: { h: 7.4, floors: 2, wall: '#efe0a8', trim: '#f4ecd2', shutter: '#e8e4da', shutterType: 'roller', roof: 'hip', roofCol: '#8a5a46', eave: 0.8 },
+  367674201: { h: 7.6, floors: 2, wall: '#efe5cf', trim: '#f6f0e2', shutter: '#8a5a3a', shutterType: 'roller', balcony: true, railCol: '#3a3a38', roof: 'hip', roofCol: '#a3584a', eave: 0.9 },
+};
+
+// ================================================================ prime cinque vie fuori dal centro (rilievo Street View 2025-04; Stradella dei Gelsi senza foto: ortofoto)
+const v5BrickVents = (n = 3) => (kit, d) => { const { L, groundH, floorH } = d, y = groundH + floorH * 0.2; for (let k = 0; k < n; k++) { const x = L * (k + 0.5) / n; kit.box('brick', '#c08060', x - 0.45, x + 0.45, y, y + 1.0, 0, 0.04); for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) kit.box('dark', '#2a2420', x - 0.38 + i * 0.2, x - 0.26 + i * 0.2, y + 0.08 + j * 0.18, y + 0.18 + j * 0.18, 0.02, 0.045); } }; // gelosie in mattoni del fienile
+const V5_SPECS = {
+  // Stradella dei Gelsi (nessuna panoramica: case dall'ortofoto, in linea con le ville della zona)
+  367670196: { h: 7.0, floors: 2, wall: '#efeee8', trim: '#f4f2ec', shutter: '#8a5a3a', shutterType: 'roller', roof: 'gable', roofCol: '#a3644a', eave: 0.6, pitch: 0.4 },
+  367670287: { h: 6.5, floors: 2, wall: '#ead9b8', trim: '#f2eadb', shutter: '#6b4a3a', shutterType: 'roller', roof: 'hip', roofCol: '#9a5a44', eave: 0.9 },
+  367671354: { h: 8.8, floors: 3, wall: '#e9c56a', trim: '#f2e6c4', shutter: '#3e5c40', roof: 'hip', roofCol: '#8f5a46', eave: 0.8 },
+  367671566: { h: 8.6, floors: 2, groundH: 3.4, wall: '#efe8da', trim: '#f4f0e6', shutter: '#8a6a4a', shutterType: 'roller', balcony: true, railCol: '#3a3a38', roof: 'hip', roofCol: '#7e5040', eave: 1.0 },
+  367672417: { h: 9.0, floors: 3, wall: '#e6a98e', trim: '#f2e2d6', shutter: '#6a4a30', roof: 'hip', roofCol: '#8f5a46', eave: 0.8 },
+  367674882: { h: 9.0, floors: 3, wall: '#f0ece4', trim: '#f6f4ee', shutter: '#2e4a36', roof: 'hip', roofCol: '#9a5a44', eave: 0.8 },
+  367675677: { h: 7.5, floors: 1, wall: '#d6d2c8', trim: '#c9c5bb', blank: true, roof: 'flat', decorate: shedFront },
+  // Piazzetta dell'Aviere e via dei Bersaglieri
+  367671028: { h: 6.2, floors: 2, wall: '#c4c1b8', trim: '#d4d1c8', shutter: null, frame: '#4a4c4e', balcony: true, railCol: '#d9893e', roof: 'hip', roofCol: '#55524e', eave: 1.1, pitch: 0.28 },
+  367674371: { h: 4.0, floors: 1, wall: '#c4c1b8', trim: '#d4d1c8', shutter: null, frame: '#4a4c4e', roof: 'hip', roofCol: '#55524e', eave: 1.1, pitch: 0.28 },
+  367675217: { h: 7.4, floors: 2, groundH: 3.4, ground: 'portico', arches: true, porticoPlain: true, bay: 3.0, porticoDepth: 2.4, wall: '#e9a066', trim: '#f2d2b4', shutter: '#6a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#5a5450', eave: 1.3, pitch: 0.3, chimneys: 1 },
+  367671973: { h: 6.3, floors: 2, wall: '#cfc6b4', trim: '#e2dccc', shutter: '#3e6a4a', roof: 'hip', roofCol: '#7e6a5c', eave: 0.8 },
+  1421123508: { h: 7.6, floors: 2, wall: '#d8d2c4', trim: '#e6e2d8', shutter: '#8a5a3a', shutterType: 'roller', roof: 'hip', roofCol: '#8a5a46', eave: 0.9 },
+  367670729: { h: 3.8, floors: 1, wall: '#e9c0b0', trim: '#f4e4dc', shutter: '#7a4a30', roof: 'hip', roofCol: '#6e4a3e', eave: 0.9, pitch: 0.55, chimneys: 3 },
+  367671326: { ...CHC_SHED, wall: '#efe2b8' },
+  367672766: { ...CHC_SHED, wall: '#efe2b8' },
+  367675304: { h: 6.4, floors: 2, groundH: 3.2, ground: 'portico', porticoPlain: true, bay: 3.2, porticoDepth: 2.0, wall: '#efe2b8', trim: '#f6eed6', shutter: '#7a4a30', roof: 'hip', roofCol: '#8f5a46', eave: 0.9, chimneys: 1 },
+  // via delle Magnolie
+  367669927: { h: 7.6, floors: 2, wall: '#e0ddd6', trim: '#ece9e2', shutter: '#e6e4de', shutterType: 'roller', grates: true, roof: 'flat', decorate: floorBands('#b04a3a') },
+  367670528: { h: 4.2, floors: 1, wall: '#e0ddd6', trim: '#ece9e2', shutter: '#e6e4de', shutterType: 'roller', grates: true, roof: 'flat', decorate: floorBands('#b04a3a') },
+  367670245: { h: 7.4, floors: 2, wall: '#e2cfa8', trim: '#f0e6d2', plinth: '#8a8070', shutter: '#e8e4da', shutterType: 'roller', balcony: true, railCol: '#3a3a38', roof: 'hip', roofCol: '#8a5a46', eave: 0.6 },
+  367671677: { ...CHC_SHED },
+  367673785: { ...CHC_SHED, wall: '#e2c4b4' },
+  367673927: { h: 7.0, floors: 2, wall: '#ece4d4', trim: '#f4eee2', shutter: '#8a5a3a', shutterType: 'roller', roof: 'hip', roofCol: '#8f5a46' },
+  367675626: { h: 9.6, floors: 3, wall: '#efe7b8', trim: '#f6f0d8', shutter: '#8a5a3a', balcony: true, railCol: '#3a3a38', roof: 'hip', roofCol: '#8f5a46', eave: 0.7 },
+  367675743: { h: 7.2, floors: 2, wall: '#e3b4b4', trim: '#f2e2e0', shutter: '#7a5a4a', shutterType: 'roller', balcony: true, railCol: '#3a3a38', roof: 'hip', roofCol: '#8a5a46', eave: 0.7 },
+  // via Breda: dall'innesto su via Roma verso ovest, poi a nord verso i campi
+  367670010: { h: 4.8, floors: 1, groundH: 4.8, plinth: '#d8d4cc', wall: '#e9d6c8', trim: '#f4ece4', shutter: '#8a5a3a', roof: 'hip', roofCol: '#8f5a46', eave: 0.9, decorate: outerStair('#e8e6e0') },
+  367670629: { ...CHC_SHED, wall: '#a9a69e', trim: '#a9a69e', blank: true, roof: 'flat' },
+  367671143: { h: 8.4, floors: 3, wall: '#e8dcc0', trim: '#efe6d2', shutter: '#8a6a4a', shutterType: 'roller', roof: 'gable', roofCol: '#6e5a4e', eave: 0.6 },
+  367671281: { ...CHC_SHED },
+  367671810: { h: 8.8, floors: 3, ...CHC_OLD, wall: '#d8cfc0', shutter: '#6a5a48' },
+  367672405: { h: 6.7, floors: 2, wall: '#e9dfc8', trim: '#f2ece0', shutter: '#8a4a30', longBalcony: [1], railCol: '#cfc6b0', railStep: 0.3, roof: 'hip', roofCol: '#7e6a5c', eave: 0.9 },
+  367672604: { h: 3.6, floors: 1, wall: '#f0ebe0', trim: '#f6f2ea', shutter: '#d09a50', shutterType: 'roller', roof: 'hip', roofCol: '#a3644a', eave: 0.7, chimneys: 1 },
+  367672896: { h: 6.6, floors: 2, wall: '#e4a07a', trim: '#f2ddc8', shutter: '#e0c8a0', shutterType: 'roller', roof: 'hip', roofCol: '#8a5a46', eave: 0.6, decorate: chcGrilles(1) },
+  367673432: { ...CHC_SHED, wall: '#e4a07a' },
+  367673110: { h: 6.6, floors: 2, wall: '#efece2', trim: '#f6f4ee', shutter: '#e8e4da', shutterType: 'roller', roof: 'hip', roofCol: '#8a5a46' },
+  367673569: { ...CHC_SHED },
+  367674017: { ...CHC_SHED, ...CHC_BARN, h: 6.0, floors: 2 },
+  367674145: { h: 7.0, floors: 2, ground: 'shops', noShopSigns: true, frame: '#1f4a3a', wall: '#e8b4a0', trim: '#f4e2d8', shutter: '#2f6a4a', roof: 'hip', roofCol: '#8a5a46', eave: 0.6 },
+  367674195: { h: 9.4, floors: 3, wall: '#cfc6b0', trim: '#ddd6c4', plinth: '#a8a090', shutter: '#8a6a4a', longBalcony: [1], railCol: '#bdb5a2', railStep: 0.3, roof: 'hip', roofCol: '#7e6a5c', eave: 0.6 },
+  367674217: { ...CHC_SHED },
+  367674272: { h: 6.9, floors: 2, wall: '#e9cf86', trim: '#f2e8c8', shutter: '#e6dcc4', shutterType: 'roller', roof: 'hip', roofCol: '#7e6a5c', eave: 0.7, decorate: quoins('#f2e8c8') },
+  367674317: { h: 7.6, floors: 2, wall: '#ece0bf', trim: '#f4ecd8', shutter: '#9a5a3a', shutterType: 'roller', roof: 'gable', roofCol: '#7e6a5c', eave: 0.6 },
+  367674449: { h: 6.1, floors: 2, wall: '#ece0bf', trim: '#f4ecd8', shutter: '#9a5a3a', shutterType: 'roller', roof: 'hip', roofCol: '#7e6a5c', eave: 0.6 },
+  367674938: { h: 9.4, floors: 3, wall: '#ddd2b4', trim: '#e8dfc8', shutter: '#8a4a30', shutterType: 'roller', roof: 'hip', roofCol: '#6e6660', eave: 0.6, decorate: floorBands('#e8dfc8') },
+  367674961: { h: 4.0, floors: 1, wall: '#efe9de', trim: '#f6f2ea', shutter: '#8a5a3a', roof: 'hip', roofCol: '#7e5040', eave: 1.0, chimneys: 2, decorate: pentPorch('#7e5040', 2.4) },
+  367674962: { h: 6.9, floors: 2, ...CHC_BARN, wall: '#cfc8b8', decorate: decos(oldHouse, v5BrickVents(3)) },
+  367675127: { h: 6.4, floors: 2, wall: '#ece8de', trim: '#f4f2ea', shutter: '#8a6a4a', shutterType: 'roller', roof: 'hip', roofCol: '#8a5a46' },
+  367675613: { h: 3.6, floors: 1, wall: '#ece6d8', trim: '#f4f0e6', shutter: '#a87a4a', shutterType: 'roller', roof: 'hip', roofCol: '#a3644a', eave: 0.8, chimneys: 2 },
+  367675688: { h: 7.6, floors: 2, wall: '#b9714f', trim: '#efe8dc', shutter: '#d8b080', shutterType: 'roller', balcony: true, railCol: '#efe8dc', roof: 'hip', roofCol: '#8a5040', eave: 0.9, chimneys: 1, decorate: floorBands('#efe8dc') },
+  367676070: { h: 7.8, floors: 2, wall: '#b9714f', trim: '#efe8dc', shutter: '#d8b080', shutterType: 'roller', roof: 'hip', roofCol: '#8a5040', eave: 0.9, decorate: floorBands('#efe8dc') },
+  367675915: { ...CHC_SHED, wall: '#b9b6ae' },
+  367675957: { h: 7.2, floors: 2, wall: '#f0eee8', trim: '#f6f4ee', shutter: '#2f5a44', roof: 'hip', roofCol: '#8a5a46', eave: 0.7, chimneys: 2, decorate: pentPorch('#9a5a44', 2.4) },
+};
+
+const SPECS = { ...VC_SPECS, ...VV_SPECS, ...MC_SPECS, ...RM_SPECS, ...DT_SPECS, ...MG_SPECS, ...GX_SPECS, ...VR_SPECS, ...ME_SPECS, ...MB_SPECS, ...CH_SPECS, ...MZ_SPECS, ...SV_SPECS, ...SUD_SPECS, ...BP_SPECS, ...FN_SPECS, ...CQ_SPECS, ...PZ_SPECS, ...MZE_SPECS, ...CHC_SPECS, ...V5_SPECS };
 const CUSTOM = { 367671231: clockPavilion, 367670895: greenhouse, ...MALL_CUSTOM, ...DEALER_CUSTOM, ...NEGOZI_CUSTOM, ...CASEF_CUSTOM, ...IND_CUSTOM, ...PARCO_CUSTOM, ...CONDO_CUSTOM, ...MC_CUSTOM, ...VR_CUSTOM, ...MB_CUSTOM, ...SUD_CUSTOM, ...PZ_CUSTOM, ...MZE_CUSTOM, ...DS_CUSTOM, ...ZANELLA_CUSTOM, ...CANOVA_CUSTOM, ...CHIESA_VILLA_CUSTOM, ...FOGAZZARO_CUSTOM, ...RO_CUSTOM };
 const FENCE_STYLE = {
+  // prime cinque vie fuori dal centro (rilievo Street View 2025-04)
+  367671326: 'pebble', 367672766: 'pebble', 367675304: 'pebble', 367670729: 'brickRail', 367671028: 'concrete', 367674371: 'concrete', 367675217: 'concrete', 1421123508: 'railing',
+  367669927: 'mesh', 367670528: 'mesh', 367670245: 'concrete', 367675626: 'railing', 367675743: 'photinia',
+  367670010: 'mesh', 367672405: 'concrete', 367672604: 'pebble', 367675688: 'pebble', 367676070: 'pebble', 367672896: 'hedge', 367674961: 'photinia', 367675957: 'photinia', 367674938: 'mesh', 367674317: 'hedge', 367674449: 'hedge', 367674272: 'railing', 367674195: 'concrete', 367675613: 'concrete', 367674962: 'none',
   367670644: 'pebble', 367673365: 'pebble', 367670120: 'hedge',
   367671560: 'brickPebble', 367674105: 'hedge', 367671057: 'modern', 367672707: 'modern', 367670084: 'modern',
   367674465: 'mesh', 367673453: 'whiteRail', 367674409: 'whiteRail', 367671803: 'mesh', 367675668: 'mesh',
@@ -7188,6 +7349,27 @@ const STREETS = [
     ],
     polesFrom: 30, polesSide: 1,
     extras: pasubioExtras,
+  },
+  // prime cinque vie fuori dal centro: case dalle specifiche V5_SPECS, recinzioni dei lotti da FENCE_STYLE
+  {
+    key: 'breda', start: [-422.2, 191.4], W2: 2.8, noMarks: true, // da via Roma verso ovest, poi a nord fra i campi; sd -1 = sinistra
+    match: (r) => r.name === 'Via Breda',
+    sidewalk: null, fence: (q, s) => s > 4, junctionFrom: 8,
+  },
+  {
+    key: 'bersaglieri', start: [-114.6, 433.3], W2: 2.8, noMarks: true, // verso est fino alla piazzetta dell'Aviere
+    match: (r) => r.name === 'Via dei Bersaglieri',
+    sidewalk: null, fence: (q, s) => s > 4, junctionFrom: 8,
+  },
+  {
+    key: 'aviere', start: [-15.2, 409.5], W2: 3.0, noMarks: true, // piazzetta dell'Aviere: parcheggio e ville coi muretti in cemento
+    match: (r) => r.name === "Piazzetta dell'Aviere",
+    sidewalk: null, fence: (q, s) => s > 4, junctionFrom: 6,
+  },
+  {
+    key: 'gelsi', start: [241.1, -328.9], W2: 2.3, noMarks: true, // stradina privata verso sud (niente panoramiche: ortofoto)
+    match: (r) => r.name === 'Stradella dei Gelsi',
+    sidewalk: null, fence: (q, s) => s > 4, junctionFrom: 6,
   },
 ];
 
