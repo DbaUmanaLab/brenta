@@ -89,6 +89,7 @@ function stair(kit, uA, uB, yTop, z0, w, o = {}) {
     slope(kit, 'metal', o.rail, uA, 0.12, uB, yTop + 0.12, z - 0.012, z + 0.012, 0.03);
   }
 }
+export { bx, side, F, slope, prism, stair }; // anche per chiesavilla.js
 // grata a rombi davanti a una finestra (x centro, y davanzale)
 function diamondGrate(kit, x, y, w, h, col) {
   for (const xx of [x - w / 2, x + w / 2]) kit.box('metal', col, xx - 0.02, xx + 0.02, y, y + h, 0.04, 0.07);

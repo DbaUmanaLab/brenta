@@ -25,6 +25,7 @@ import { PARCO_CUSTOM, PARCO_MAIN, PARCO_EAST, casaParcoLot } from './casaparco.
 import { IND_CUSTOM, industriaLot, CASA_ID as IND_CASA, ECO_ID as IND_ECO, BIG_ID as IND_BIG, LONG_ID as IND_LONG, SHACK_ID as IND_SHACK, BRICO_ID as IND_BRICO } from './zonaindustriale.js';
 import { ZANELLA_CUSTOM, Z_IDS, zanellaLot, prepareZanella } from './zanella.js';
 import { CANOVA_CUSTOM, canovaLot, prepareCanova } from './canova.js';
+import { CHIESA_VILLA_CUSTOM, chiesaVillaLot, CHV } from './chiesavilla.js';
 import { FOGAZZARO_CUSTOM, fogazzaroLot } from './fogazzaro.js';
 import { RO_CUSTOM, RO_CLAIM, romaOvestLot, prepareRomaOvest } from './romaovest.js';
 import { surface, isSurface } from './casekit.js';
@@ -4678,7 +4679,7 @@ function piazzettaCavalleria({ kit, col, scene, pole, planeMesh, tryTree }) { //
 }
 
 const SPECS = { ...VC_SPECS, ...VV_SPECS, ...MC_SPECS, ...RM_SPECS, ...DT_SPECS, ...MG_SPECS, ...GX_SPECS, ...VR_SPECS, ...ME_SPECS, ...MB_SPECS, ...CH_SPECS, ...MZ_SPECS, ...SV_SPECS, ...SUD_SPECS, ...BP_SPECS, ...FN_SPECS, ...CQ_SPECS, ...PZ_SPECS, ...MZE_SPECS };
-const CUSTOM = { 367671231: clockPavilion, 367670895: greenhouse, ...MALL_CUSTOM, ...DEALER_CUSTOM, ...NEGOZI_CUSTOM, ...CASEF_CUSTOM, ...IND_CUSTOM, ...PARCO_CUSTOM, ...CONDO_CUSTOM, ...MC_CUSTOM, ...VR_CUSTOM, ...MB_CUSTOM, ...SUD_CUSTOM, ...PZ_CUSTOM, ...MZE_CUSTOM, ...DS_CUSTOM, ...ZANELLA_CUSTOM, ...CANOVA_CUSTOM, ...FOGAZZARO_CUSTOM, ...RO_CUSTOM };
+const CUSTOM = { 367671231: clockPavilion, 367670895: greenhouse, ...MALL_CUSTOM, ...DEALER_CUSTOM, ...NEGOZI_CUSTOM, ...CASEF_CUSTOM, ...IND_CUSTOM, ...PARCO_CUSTOM, ...CONDO_CUSTOM, ...MC_CUSTOM, ...VR_CUSTOM, ...MB_CUSTOM, ...SUD_CUSTOM, ...PZ_CUSTOM, ...MZE_CUSTOM, ...DS_CUSTOM, ...ZANELLA_CUSTOM, ...CANOVA_CUSTOM, ...CHIESA_VILLA_CUSTOM, ...FOGAZZARO_CUSTOM, ...RO_CUSTOM };
 const FENCE_STYLE = {
   367670644: 'pebble', 367673365: 'pebble', 367670120: 'hedge',
   367671560: 'brickPebble', 367674105: 'hedge', 367671057: 'modern', 367672707: 'modern', 367670084: 'modern',
@@ -6123,6 +6124,7 @@ function mallExtras(o) { // parcheggio, aiuole, alberi, lampioni, auto, totem, r
     const p = at(200, -1, o.W2 + 1.5); col.addPolygon(boxPolyRot(p.x, -p.y, 1.0, 0.4, 0), 9);
   }
   casaParcoLot(o, { at }); // casa nel parco dietro il muro in pietra: cancello, viale in porfido, giardino
+  chiesaVillaLot(o); // villa moderna di fronte alla casa di Marco: gabbioni, cancelli, vialetto, prato (chiesavilla.js)
   industriaLot(o, { at }); // zona artigianale di fronte al centro: piazzali, recinzioni, parcheggio del fai-da-te
   done();
 }
@@ -6131,10 +6133,10 @@ const STREETS = [
   {
     key: 'chiesa', start: [-50, -19], W2: 3,
     match: (r) => r.name === 'Via Chiesa' || (r.name === 'Piazza del Sagrato' && r.t === 'unclassified'),
-    sidewalk: (q) => q.x < 43, fence: (q, s, sd) => (sd < 0 ? (q.x >= 270 && q.x < 284.4) || q.x >= 402.5 : q.x >= 416), // in mezzo: pizzeria.js, chiesaest.js, verdi.js
+    sidewalk: (q) => q.x < 43, fence: (q, s, sd) => (sd < 0 ? q.x >= 402.5 : q.x >= 416), // in mezzo: pizzeria.js, chiesaest.js, chiesavilla.js, verdi.js
     zebras: [[-38, -22.5], [20.5, -12], [46, -9.5], [204, 8.5], [322, 31.5]],
     zones: [ // rilievo Street View (s lungo la via verso est; sd -1 = nord, +1 = sud)
-      { sd: -1, s0: 323, s1: 330, style: 'hedge' }, // prima: chiesaest2.js
+      // sd -1 fino a x 269,4: chiesaest2.js (siepe compresa); poi il vialetto e i gabbioni della villa (chiesavilla.js)
       { sd: -1, s0: 455, s1: 470, style: 'brickPebble' },
       { sd: -1, s0: 472, s1: 486, style: 'mesh' },
       { sd: -1, s0: 515, s1: 532, style: 'balustrade' },
@@ -6592,6 +6594,7 @@ const STREETS = [
       { sd: 1, s0: 0, s1: 160, style: 'none' },
     ],
     gardenTrees: 0,
+    claim: [CHV.ROSSA], // palazzina rossa a L in mezzo all'isolato (baricentro a 37 m dalla via; chiesavilla.js)
     extras: canovaExtras,
   },
   {
